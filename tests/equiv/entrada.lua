@@ -32,18 +32,16 @@ pico.init(true)
 pico.set.window{title="Ilha da Geladeira"}
 pico.set.effect{grid=false}
 pico.set.dim{'!', w=1280, h=720}
-pico.set.expert(true, 60)
+local PASSO = pico.set.expert(true, 60) * 1000   -- o mesmo passo fixo do main.lua
 math.randomseed()
 
 local jogo = JogoTeste:new()
 local tela = require(assert(CLASSES[os.getenv("EQ_TELA")], "EQ_TELA invalida")):new(jogo)
-local FPS, quadro = 60, 0       -- o mesmo passo fixo do main.lua
 
 -- os minigames devolvem as moedas ganhas por tempo() ou evento() quando terminam
 while not jogo.fim do
     local e = pico.input.event()
-    quadro = quadro + 1
-    local r = tela:tempo(((quadro * 1000000) // FPS) - (((quadro - 1) * 1000000) // FPS))
+    local r = tela:tempo(PASSO)
     if r ~= nil then jogo:termina(r) break end
     if e then
         if e.tag == 'quit' then break end

@@ -4,8 +4,10 @@
 -- funções do pico-sdl que trazem não determinismo ou produzem saída:
 --
 --   pico.input.event  -> entrega os eventos do roteiro, um quadro por chamada
---   pico.get.now      -> relógio virtual (quadro * 1000/60 ms, inteiro); os jogos
---                        usam passo fixo e não o leem mais, mas fica por garantia
+--   pico.get.now      -> relógio virtual: o quadro q acontece em q * período ms
+--                        (16 a 60 fps); os jogos usam passo fixo e não o leem,
+--                        mas o ambiente "real" da proposta (proposta_env) lê
+--   pico.set.expert   -> sem espera real; devolve o período, como o real
 --   math.randomseed   -> semente fixa (EQ_SEED), qualquer que seja o argumento
 --   pico.output.*     -> registra cada desenho do quadro no traço
 --
@@ -29,11 +31,14 @@
 
 local M = {}
 
-local FPS = 60
 local W, H = 1280, 720
 
+-- período do quadro em ms, como o pico.set.expert real o calcula (16 a 60
+-- fps); atualizado quando o jogo chama pico.set.expert
+local periodo = 16
+
 local function now_ms (q)
-    return (q * 1000) // FPS
+    return q * periodo
 end
 
 local function ler_roteiro (path)
@@ -154,7 +159,16 @@ function M.instalar (pico)
     end
 
     pico.input.delay = function () error("pico.input.delay não é instrumentado") end
-    pico.set.expert = function () end   -- o relógio virtual dita o ritmo
+    -- sem espera real (o roteiro dita o ritmo), mas devolve o período que o
+    -- pico aplicaria, em ms inteiros, como o pico.set.expert real (16 a 60 fps):
+    -- os jogos usam esse valor como passo fixo
+    pico.set.expert = function (on, fps)
+        if on and type(fps) == "number" and fps > 0 then
+            periodo = 1000 // fps
+            return periodo
+        end
+        return 0
+    end
 
     local quit = pico.quit
     pico.quit = function ()             -- o "Sair" do menu Lua

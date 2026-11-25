@@ -5,6 +5,12 @@
 -- antes de o ambiente atmos.env.pico carregá-lo.
 local dir = arg[0]:match("^(.*)/[^/]*$") or "."
 package.path = dir .. "/?.lua;" .. package.path
+-- EQ_AMBIENTE=<pasta>: os módulos dessa pasta têm prioridade (ex.: um
+-- ambiente.lua e um atmos.env.pico alternativos, como em proposta_env/)
+if os.getenv("EQ_AMBIENTE") then
+    local amb = os.getenv("EQ_AMBIENTE")
+    package.path = amb .. "/?.lua;" .. amb .. "/?/init.lua;" .. package.path
+end
 
 local pico = require "pico"
 local harness = require "harness"

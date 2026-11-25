@@ -8,6 +8,8 @@
 -- parte, como aviso.
 local fa, fb, max = arg[1], arg[2], tonumber(arg[3] or "5")
 
+local erros = {}
+
 local function ler (path)
     local t, n = {}, 0
     for linha in io.lines(path) do
@@ -16,6 +18,9 @@ local function ler (path)
         local lista, set, ord = {}, {}, {}
         for item in (resto .. " | "):gmatch("(.-) | ") do
             -- "FIM <resultado>" e "QUIT" são marcas do teste, não desenhos
+            -- (um "FIM ERRO" é anotado: os dois programas pararem com erro
+            -- não pode passar por "todos os quadros iguais")
+            if item:match("^FIM ERRO") then erros[#erros + 1] = path end
             if item:match("^FIM ") or item == "QUIT" then item = "" end
             if item ~= "" and not set[item] then
                 set[item] = true
@@ -58,6 +63,9 @@ end
 
 print(string.format("RESUMO: %d quadros, %d iguais, %d diferentes%s; %d iguais com ordem de desenho diferente",
     n, iguais, difs, primeira and (" (primeiro: " .. primeira .. ")") or "", ordem))
+for _, p in ipairs(erros) do
+    print("ERRO: o programa parou com erro (" .. p:gsub("^.*/", "") .. ")")
+end
 
 -- Janela de 1 quadro (só informativa): o quadro q do Lua bate com algum dos
 -- quadros q-1, q, q+1 do Atmos? Mede as defasagens de ordem dentro do quadro

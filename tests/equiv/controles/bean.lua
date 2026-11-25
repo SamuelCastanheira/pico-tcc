@@ -4,7 +4,7 @@
 -- pinguim, foge dos objetos, vai buscar o café que chega primeiro e entrega
 -- na plataforma com 3 cargas. Uma vez, insiste até sobrecarregar (6º café).
 -- Segura a seta enquanto quer andar e solta para parar (key / keyup).
-local G = 9.8 * (0.5 / 60) ^ 2      -- aceleração por quadro² (tempo a meia velocidade)
+local G = 9.8 * (0.5 * 0.016) ^ 2   -- aceleração por quadro² (passo de 16 ms, tempo a meia velocidade)
 local ALTURA = 0.72                  -- y em que a carga começa a tocar a hitbox do pinguim
 local sobrecarga_feita = false
 local antes = {}

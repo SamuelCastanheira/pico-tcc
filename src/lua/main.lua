@@ -12,26 +12,22 @@ pico.init(true)
 pico.set.window{title="Ilha da Geladeira"}
 pico.set.effect{grid=false}
 pico.set.dim{'!', w=1280, h=720}
-pico.set.expert(true, 60)
+-- em modo expert, o pico espera o próximo quadro; devolve o período que de
+-- fato aplica, em ms inteiros (16 ms a 60 fps, ou seja, 62,5 quadros por s)
+local PERIODO = pico.set.expert(true, 60)
 math.randomseed()
 
 local jogo = Jogo:new()
 
--- passo fixo (Nystrom, Game Loop): cada passo vale 1/60 s, qualquer que seja
--- o tempo real. O pico.input.event, em modo expert a 60 quadros por segundo,
--- já espera o próximo quadro. O passo q vale 16666 ou 16667 µs, e 60 passos
--- somam exatamente 1 s. O mesmo passo do ambiente da versão Atmos.
-local FPS = 60
-local quadro = 0
-
-local function passo (q)
-    return ((q * 1000000) // FPS) - (((q - 1) * 1000000) // FPS)
-end
+-- passo fixo (Nystrom, Game Loop): cada passo vale o período do quadro do
+-- pico, qualquer que seja o tempo real. Assim o tempo do jogo acompanha o
+-- real enquanto o quadro couber no período, e o jogo é determinístico. O
+-- mesmo passo do ambiente da versão Atmos.
+local PASSO = PERIODO * 1000                -- microssegundos
 
 while not jogo.fim do
     local e = pico.input.event()
-    quadro = quadro + 1
-    jogo:tempo(passo(quadro))               -- microssegundos
+    jogo:tempo(PASSO)
     if e then
         if e.tag == 'quit' then break end
         jogo:evento(e)
