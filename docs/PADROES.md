@@ -589,8 +589,8 @@ que é seu (posição). O pico-sdl guarda um layer por caminho de imagem, criado
 uma vez por partida (`bean_counters.lua:20-24`, `bean_counters.atm`); todas
 as cargas do mesmo tipo usam o mesmo layer. Bom ponto para o texto: o giro do
 café é um efeito do layer, então é compartilhado também, e cada carga
-precisa ajustá-lo antes de se desenhar (`carga.lua:63`, `carga.atm:51`); as
-pilhas o zeram (`pilha.lua:22`, `pilha.atm`).
+precisa ajustá-lo antes de se desenhar (`carga.lua:67`, `carga.atm:55`); as
+pilhas o zeram (`pilha.lua:24`, `pilha.atm:21`).
 
 ```mermaid
 flowchart LR
