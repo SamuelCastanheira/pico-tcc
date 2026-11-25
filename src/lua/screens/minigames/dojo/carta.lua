@@ -6,14 +6,16 @@ local Temporizador = require("util.temporizador")
 
 local IMGS = "../../assets/imgs/dojo/"
 
+-- cada elemento vence o seguinte nesta tabela
+local VENCE = { GELO = "AGUA", AGUA = "FOGO", FOGO = "GELO" }
+
 local Carta = Objeto:extend()
 
-function Carta:init (dono, rect, img, elem, poder)
+-- tipo: a entrada do baralho (elemento, poder, imagem), compartilhada
+function Carta:init (dono, rect, tipo)
     self.dono = dono                -- "player" ou "enemy"
     self.rect = rect
-    self.img = img
-    self.elem = elem
-    self.poder = poder
+    self.tipo = tipo
     self.batalha = (dono == "player") and {'%', x=0.8, y=0.3, w=0.2, h=0}
                                        or {'%', x=0.2, y=0.3, w=0.2, h=0}
     self.resultado = nil            -- 1, 0 ou -1, depois de jogada
@@ -32,16 +34,13 @@ end
 
 -- 1 se ganha da outra, -1 se perde, 0 se empata
 function Carta:compara (outra)
-    if self.elem == outra.elem then
-        if self.poder > outra.poder then return 1 end
-        if self.poder < outra.poder then return -1 end
+    local a, b = self.tipo, outra.tipo
+    if a.elem == b.elem then
+        if a.poder > b.poder then return 1 end
+        if a.poder < b.poder then return -1 end
         return 0
     end
-    if (self.elem == "GELO" and outra.elem == "AGUA") or
-       (self.elem == "AGUA" and outra.elem == "FOGO") or
-       (self.elem == "FOGO" and outra.elem == "GELO") then
-        return 1
-    end
+    if VENCE[a.elem] == b.elem then return 1 end
     return -1
 end
 
@@ -58,10 +57,10 @@ end
 
 function Carta:desenha ()
     if not self.resultado then
-        local img = (self.dono == "player") and self.img or (IMGS.."carta_azul.png")
+        local img = (self.dono == "player") and self.tipo.img or (IMGS.."carta_azul.png")
         pico.output.draw.image(img, self.rect)
     else
-        pico.output.draw.image(self.img, self.batalha)
+        pico.output.draw.image(self.tipo.img, self.batalha)
         local marca = (self.resultado > -1) and "ok.png" or "x.png"
         pico.output.draw.image(IMGS..marca, self.batalha)
     end

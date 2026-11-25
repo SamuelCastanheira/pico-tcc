@@ -87,21 +87,22 @@ func sorteiaCartas(id, deck, dojo) {
         val idx = math.random(1, #cartas)
         if !usadas@idx {
             set usadas@idx = true
-            val c = cartas@idx
-            spawn @(deck) Carta(id, pos(id, #deck), c.img, c.elem, c.power, dojo)
+            spawn @(deck) Carta(id, pos(id, #deck), cartas@idx, dojo)
         }
     }
 }
 
 ;; 1 se p vence e, -1 se perde, 0 se empata
 func comparaCartas(p, e) {
+    val a = p.pub.tipo
+    val b = e.pub.tipo
     ifs {
-        p.pub.elem == e.pub.elem => ifs {
-            p.pub.power > e.pub.power => 1
-            p.pub.power < e.pub.power => -1
+        a.elem == b.elem => ifs {
+            a.power > b.power => 1
+            a.power < b.power => -1
             else => 0
         }
-        VENCE@(p.pub.elem) == e.pub.elem => 1
+        VENCE@(a.elem) == b.elem => 1
         else => -1
     }
 }

@@ -20,13 +20,14 @@ function Menu:init (jogo)
     }
 end
 
+-- devolve o id do botão clicado: a próxima tela
 function Menu:evento (e)
     for _, b in ipairs(self.botoes) do
         if b:clicado(e) then
-            self.jogo:menu_escolheu(b.id)
-            return
+            return b.id
         end
     end
+    return nil
 end
 
 function Menu:desenha ()

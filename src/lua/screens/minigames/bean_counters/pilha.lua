@@ -1,7 +1,7 @@
 -- Pilha de sacos de café na plataforma.
 local Objeto = require("util.objeto")
 
-local IMG = "../../assets/imgs/bean_counters/Coffe_bag.webp"
+local IMG = require("screens.minigames.bean_counters.tipos").CAFE.img
 
 local Pilha = Objeto:extend()
 

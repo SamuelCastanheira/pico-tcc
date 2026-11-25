@@ -34,15 +34,19 @@ function Centro:init (jogo)
     self:novo_pinguim()
 end
 
+-- o Centro tem duas fases, e "atual" é o objeto da fase: na praça, o
+-- pinguim; no minigame, o minigame. Os dois respondem a tempo, evento e
+-- desenha, e devolvem um valor quando a fase acaba (o id do prédio, as
+-- moedas ganhas)
 function Centro:novo_pinguim ()
     pico.set.window{title="Centro"}
-    self.minigame = nil
-    self.pinguim = Pinguim:new(self.jogo, self.predios)
+    self.fase = "praca"
+    self.atual = Pinguim:new(self.jogo, self.predios)
 end
 
 function Centro:inicia_minigame (id)
-    self.pinguim = nil
-    self.minigame = require(MINIGAMES[id]):new()
+    self.fase = "minigame"
+    self.atual = require(MINIGAMES[id]):new()
 end
 
 function Centro:termina_minigame (moedas)
@@ -50,32 +54,33 @@ function Centro:termina_minigame (moedas)
     self:novo_pinguim()
 end
 
-function Centro:tempo (dt)
-    if self.minigame then
-        local moedas = self.minigame:tempo(dt)
-        if moedas then self:termina_minigame(moedas) end
+function Centro:fim_da_fase (r)
+    if self.fase == "praca" then
+        self:inicia_minigame(r)
     else
-        local id = self.pinguim:tempo(dt)
-        if id then self:inicia_minigame(id) end
+        self:termina_minigame(r)
     end
 end
 
+function Centro:tempo (dt)
+    local r = self.atual:tempo(dt)
+    if r ~= nil then self:fim_da_fase(r) end
+    return nil
+end
+
+-- devolve "MENU" com Escape, de qualquer fase
 function Centro:evento (e)
     for _, p in ipairs(self.predios) do
-        if p:clicado(e) and self.pinguim then
-            self.pinguim:escolhe_destino(p.id)
+        if self.fase == "praca" and p:clicado(e) then
+            self.atual:escolhe_destino(p.id)
         end
     end
     if e.tag == 'key.dn' and e.key == 'Escape' then
-        self.jogo:volta_menu()
-        return
+        return "MENU"
     end
-    if self.minigame then
-        local moedas = self.minigame:evento(e)
-        if moedas then self:termina_minigame(moedas) end
-    else
-        self.pinguim:evento(e)
-    end
+    local r = self.atual:evento(e)
+    if r ~= nil then self:fim_da_fase(r) end
+    return nil
 end
 
 function Centro:desenha ()
@@ -87,11 +92,7 @@ function Centro:desenha ()
     for _, p in ipairs(self.predios) do
         p:desenha()
     end
-    if self.minigame then
-        self.minigame:desenha()
-    else
-        self.pinguim:desenha()
-    end
+    self.atual:desenha()
 end
 
 return Centro

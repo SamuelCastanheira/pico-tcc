@@ -9,10 +9,15 @@
 --             pinguim com um saco a mais que a carga máxima)
 local BASE = "../../assets/imgs/bean_counters/"
 
+local CAFE = { img = BASE.."Coffe_bag.webp", cafe = true, atingido = BASE.."penguin6.webp" }
+
 -- a ordem importa: a carga sorteia o tipo pela posição na lista
-return {
+local TIPOS = {
     { img = BASE.."Anvil.webp",              cafe = false, atingido = BASE.."penguin_anvil.webp" },
     { img = BASE.."Flower_pot.webp",         cafe = false, atingido = BASE.."penguin_pot.webp" },
-    { img = BASE.."Coffe_bag.webp",          cafe = true,  atingido = BASE.."penguin6.webp" },
+    CAFE,
     { img = BASE.."Fish_bean_counters.webp", cafe = false, atingido = BASE.."penguin_fish.webp" },
 }
+TIPOS.CAFE = CAFE           -- as pilhas da plataforma desenham sacos de café
+
+return TIPOS

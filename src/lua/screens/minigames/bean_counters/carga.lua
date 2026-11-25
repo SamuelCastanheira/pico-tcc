@@ -1,6 +1,7 @@
 -- Carga lançada do caminhão: sai de (0,85; 0,5) num lançamento oblíquo que
 -- cai num ponto sorteado da neve. Pode ser saco de café ou objeto.
 local Objeto = require("util.objeto")
+local Temporizador = require("util.temporizador")
 
 local TIPOS = require("screens.minigames.bean_counters.tipos")
 -- lançamento oblíquo em frações da tela: g em frações por s²; o tempo da
@@ -50,7 +51,7 @@ end
 
 -- posição exata no instante t; some ao passar do chão
 function Carga:tempo (dt)
-    self.t = self.t + ((dt * ESCALA_TEMPO) / 1000000)
+    self.t = self.t + ((dt * ESCALA_TEMPO) / Temporizador.S)
     self.rect.x = self.lancamento.x + (self.vel.x * self.t)
     self.rect.y = (self.lancamento.y + (self.vel.y * self.t)) + ((G * math.pow(self.t, 2)) / 2)
     if self.rect.y > CHAO then

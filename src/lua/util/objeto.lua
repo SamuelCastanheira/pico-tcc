@@ -12,6 +12,12 @@
 --   tempo(dt)   o relógio avançou dt microssegundos
 --   evento(e)   chegou um evento de entrada (mouse, teclado)
 --   desenha()   desenha a entidade no quadro corrente
+--
+-- Convenção das telas: tempo e evento devolvem nil enquanto a tela continua
+-- e um valor quando ela termina (a próxima tela, o prédio escolhido, as
+-- moedas ganhas). Quem a hospeda (Jogo, Centro) faz a troca depois que o
+-- método retorna. Avisos que não encerram a tela (moedas, cor, placar) são
+-- chamadas de método no hospedeiro.
 local Objeto = {}
 Objeto.__index = Objeto
 

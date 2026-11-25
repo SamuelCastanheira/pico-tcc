@@ -15,24 +15,22 @@ function Jogo:init ()
     self.tela = Menu:new(self)
 end
 
--- chamado pelo menu: "CENTRO", "PERSON" ou "SAIR"
-function Jogo:menu_escolheu (opcao)
-    if opcao == "SAIR" then
+-- troca de tela quando a tela corrente termina, devolvendo a próxima: o menu
+-- devolve "CENTRO", "PERSON" ou "SAIR"; o centro e a personalização, "MENU"
+function Jogo:troca_tela (proxima)
+    if proxima == "SAIR" then
         self.fim = true
-        return
-    end
-    pico.push()
-    if opcao == "CENTRO" then
-        self.tela = Centro:new(self)
+    elseif proxima == "MENU" then
+        pico.pop()
+        self.tela = Menu:new(self)
     else
-        self.tela = Personalizacao:new(self)
+        pico.push()
+        if proxima == "CENTRO" then
+            self.tela = Centro:new(self)
+        else
+            self.tela = Personalizacao:new(self)
+        end
     end
-end
-
--- chamado pela tela aberta a partir do menu, quando ela termina
-function Jogo:volta_menu ()
-    pico.pop()
-    self.tela = Menu:new(self)
 end
 
 function Jogo:ganha_moedas (n)
@@ -43,8 +41,18 @@ function Jogo:escolhe_cor (cor)
     self.cor_pinguim = cor
 end
 
-function Jogo:tempo (dt)   self.tela:tempo(dt)   end
-function Jogo:evento (e)   self.tela:evento(e)   end
-function Jogo:desenha ()   self.tela:desenha()   end
+function Jogo:tempo (dt)
+    local proxima = self.tela:tempo(dt)
+    if proxima ~= nil then self:troca_tela(proxima) end
+end
+
+function Jogo:evento (e)
+    local proxima = self.tela:evento(e)
+    if proxima ~= nil then self:troca_tela(proxima) end
+end
+
+function Jogo:desenha ()
+    self.tela:desenha()
+end
 
 return Jogo

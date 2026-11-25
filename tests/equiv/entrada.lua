@@ -13,7 +13,8 @@ local CLASSES = {
     pega_puffle   = "screens.minigames.pega_puffles.pega_puffles",
 }
 
--- faz o papel do Jogo: guarda moedas e cor, e encerra quando a tela termina
+-- faz o papel do Jogo: guarda moedas e cor; a tela termina devolvendo um
+-- valor em tempo() ou evento() (a próxima tela, as moedas), e o teste acaba
 local JogoTeste = Objeto:extend()
 function JogoTeste:init ()
     self.moedas = 0
@@ -24,8 +25,6 @@ function JogoTeste:termina (res)
     self.fim = true
     EQ_RESULTADO = string.format("%s moedas=%s", tostring(res), tostring(self.moedas))
 end
-function JogoTeste:menu_escolheu (op) self:termina(op) end
-function JogoTeste:volta_menu () self:termina(nil) end
 function JogoTeste:ganha_moedas (n) self.moedas = self.moedas + n end
 function JogoTeste:escolhe_cor (c) self.cor_pinguim = c end
 

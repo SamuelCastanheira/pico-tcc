@@ -3,14 +3,15 @@ val XClickable = require "util/components/xclickable"
 
 ;; carta: na mão até ser jogada (:present); depois, 2 s no campo de batalha
 ;; com o resultado. As cartas do jogador avisam o Dojo quando clicadas.
-task Carta(id, rect, path, elem, power, dojo)
+;; tipo: a entrada do baralho (elemento, poder, imagem), compartilhada
+task Carta(id, rect, tipo, dojo)
 {
     set pub = [
         id = id,
         rect = rect,
-        elem = elem,
-        power = power
+        tipo = tipo
     ]
+    val path = tipo.img
 
     val battle_rect = if (id == :player) => ['%', x=0.8, y=0.3, w=0.2, h=0] =>
         ['%', x=0.2, y=0.3, w=0.2, h=0]

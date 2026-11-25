@@ -1,6 +1,8 @@
 -- Puffle: foge do mouse, se afasta dos vizinhos muito próximos e desliza
 -- nas paredes do cercado. Se sai do mapa, foge de vez.
 local Objeto = require("util.objeto")
+local Temporizador = require("util.temporizador")
+local Vetor = require("util.vetor")
 
 local VEL = 0.30            -- fração da tela por segundo
 local DIST_MAX = 0.2        -- distância em que o mouse assusta
@@ -12,20 +14,16 @@ function Puffle:init (img, x, y)
     self.img = img
     self.rect = {'%', x = x, y = y, w = 0.05, h = 0.05}
     self.direcao = {x = 0, y = 0}
-    self.fugiu = false
-end
-
-local function magnitude (v)
-    return math.sqrt((v.x * v.x) + (v.y * v.y))
+    self.viva = true        -- false quando foge do mapa
 end
 
 -- foge do mouse quando ele está a até DIST_MAX: a direção é -(mouse - puffle)
 function Puffle:fuga_mouse (mouse)
-    local delta = {x = mouse.x - self.rect.x, y = mouse.y - self.rect.y}
-    local dist = magnitude(delta)
+    local delta = Vetor.subtract(mouse, self.rect)
+    local dist = Vetor.magnitude(delta)
     if dist > 0.001 and dist <= DIST_MAX then
         local destino = {x = mouse.x - (2 * delta.x), y = mouse.y - (2 * delta.y)}
-        return {x = destino.x - self.rect.x, y = destino.y - self.rect.y}
+        return Vetor.subtract(destino, self.rect)
     end
     return {x = 0, y = 0}
 end
@@ -45,24 +43,23 @@ end
 -- tira a componente que entra na parede e reduz a direção a 10%
 function Puffle:desliza (parede, d)
     local normal = self:normal_parede(parede)
-    local r = {x = d.x, y = d.y}
-    local dot = (r.x * normal.x) + (r.y * normal.y)
+    local r = d
+    local dot = Vetor.dot(r, normal)
     if dot < 0 then
-        r.x = r.x - (dot * normal.x)
-        r.y = r.y - (dot * normal.y)
+        r = Vetor.subtract(r, Vetor.multiply(normal, dot))
     end
-    return {x = r.x * 0.1, y = r.y * 0.1}
+    return Vetor.multiply(r, 0.1)
 end
 
 -- fase 1 do quadro: direção com as posições de todos ainda paradas
 function Puffle:calcula_direcao (mouse, puffles, paredes)
     local d = self:fuga_mouse(mouse)
     for _, outro in ipairs(puffles) do
-        if outro ~= self and not outro.fugiu then
-            local delta = {x = outro.rect.x - self.rect.x, y = outro.rect.y - self.rect.y}
-            local dist = magnitude(delta)
+        if outro ~= self and outro.viva then
+            local delta = Vetor.subtract(outro.rect, self.rect)
+            local dist = Vetor.magnitude(delta)
             if dist < VIZINHO and dist > 0 then
-                d = {x = d.x - (delta.x * 0.5), y = d.y - (delta.y * 0.5)}
+                d = Vetor.subtract(d, Vetor.multiply(delta, 0.5))
             end
         end
     end
@@ -84,21 +81,18 @@ end
 -- fase 2: foge se já está fora do mapa; senão anda, sem entrar nas paredes
 function Puffle:anda (dt, paredes)
     if self:fora_do_mapa() then
-        self.fugiu = true
+        self.viva = false
         return
     end
-    local d = self.direcao
-    local mag = magnitude(d)
-    local k = VEL * (dt / 1000000)
-    local passo = (mag > 0) and {x = (d.x / mag) * k, y = (d.y / mag) * k} or {x = 0, y = 0}
+    local passo = Vetor.multiply(Vetor.normalize(self.direcao), VEL * (dt / Temporizador.S))
     for _, parede in ipairs(paredes) do
         local prox = {'%', x = self.rect.x + passo.x, y = self.rect.y + passo.y,
                       w = self.rect.w, h = self.rect.h}
         if pico.vs.rect.rect(prox, parede) then
             local n = self:normal_parede(parede)
-            local dot = (passo.x * n.x) + (passo.y * n.y)
+            local dot = Vetor.dot(passo, n)
             if dot < 0 then
-                passo = {x = passo.x - (dot * n.x), y = passo.y - (dot * n.y)}
+                passo = Vetor.subtract(passo, Vetor.multiply(n, dot))
             end
         end
     end

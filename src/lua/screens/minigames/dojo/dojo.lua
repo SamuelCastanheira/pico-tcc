@@ -42,8 +42,7 @@ function Dojo:sorteia (dono)
         local idx = math.random(1, #BARALHO)
         if not usadas[idx] then
             usadas[idx] = true
-            local c = BARALHO[idx]
-            mao[#mao + 1] = Carta:new(dono, rect_mao(dono, #mao), c.img, c.elem, c.poder)
+            mao[#mao + 1] = Carta:new(dono, rect_mao(dono, #mao), BARALHO[idx])
         end
     end
     return mao

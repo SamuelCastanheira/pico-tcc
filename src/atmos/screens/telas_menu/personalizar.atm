@@ -67,7 +67,7 @@ task Personalizar () {
     }
 
     await Botao(
-        :PERSON,
+        :VOLTAR,
         ['%', x=0.3, y=0.8, w=0.3, h=0],
         "../../assets/imgs/botoes/b_voltar.png",
         "../../assets/imgs/botoes/b_voltar_clicado.png",

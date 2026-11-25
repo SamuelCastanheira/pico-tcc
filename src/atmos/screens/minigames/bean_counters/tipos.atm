@@ -12,10 +12,14 @@ func img (nome) {
     string.format("../../assets/imgs/bean_counters/%s.webp", nome)
 }
 
-;; a ordem importa: a carga sorteia o tipo pela posição na lista
+val cafe = [img = img("Coffe_bag"), cafe = true, atingido = img("penguin6")]
+
+;; a ordem importa: a carga sorteia o tipo pela posição na lista; CAFE: as
+;; pilhas da plataforma desenham sacos de café
 [
     [img = img("Anvil"),              cafe = false, atingido = img("penguin_anvil")],
     [img = img("Flower_pot"),         cafe = false, atingido = img("penguin_pot")],
-    [img = img("Coffe_bag"),          cafe = true,  atingido = img("penguin6")],
-    [img = img("Fish_bean_counters"), cafe = false, atingido = img("penguin_fish")]
+    cafe,
+    [img = img("Fish_bean_counters"), cafe = false, atingido = img("penguin_fish")],
+    CAFE = cafe
 ]

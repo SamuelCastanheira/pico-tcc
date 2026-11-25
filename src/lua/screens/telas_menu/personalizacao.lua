@@ -24,7 +24,7 @@ function Personalizacao:init (jogo)
     self:cria_quadro()
     self.fundo = {'%', x=0.5, y=0.5, w=1, h=1}
     self.r_pinguim = {'%', x=0.3, y=0.35, w=0.3, h=0}
-    self.voltar = Botao:new("PERSON", {'%', x=0.3, y=0.8, w=0.3, h=0},
+    self.voltar = Botao:new("VOLTAR", {'%', x=0.3, y=0.8, w=0.3, h=0},
                             IMGS.."botoes/b_voltar.png", IMGS.."botoes/b_voltar_clicado.png")
 end
 
@@ -59,6 +59,7 @@ function Personalizacao:cor_clicada ()
     return escolhida
 end
 
+-- a cor clicada vale na hora; o botão voltar encerra a tela
 function Personalizacao:evento (e)
     if e.tag == 'mouse.button.dn' then
         local cor = self:cor_clicada()
@@ -67,8 +68,9 @@ function Personalizacao:evento (e)
         end
     end
     if self.voltar:clicado(e) then
-        self.jogo:volta_menu()
+        return "MENU"
     end
+    return nil
 end
 
 function Personalizacao:desenha ()

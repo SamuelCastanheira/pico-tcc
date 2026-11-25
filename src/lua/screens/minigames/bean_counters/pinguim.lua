@@ -93,7 +93,7 @@ function Pinguim:tempo (dt)
         self.rect.h = 0.25
     elseif not self.tonto and self.dir ~= 0 then
         local fator = ((CARGA_MAXIMA + 1) - self.carga) / (CARGA_MAXIMA + 1)
-        local x = self.rect.x + ((self.dir * VEL * fator) * (dt / 1000000))
+        local x = self.rect.x + ((self.dir * VEL * fator) * (dt / Temporizador.S))
         x = math.min(math.max(x, 0.25), 0.8)
         self.rect.x = x
         self.hitbox.x = x

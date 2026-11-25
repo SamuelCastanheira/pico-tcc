@@ -4,6 +4,7 @@
 local Objeto = require("util.objeto")
 local Temporizador = require("util.temporizador")
 local Puffle = require("screens.minigames.pega_puffles.puffle")
+local lista = require("util.lista")
 
 local IMGS = "../../assets/imgs/puffle_roundup/"
 local CORES = { "amarelo", "azul", "branco", "vermelho", "verde",
@@ -40,11 +41,9 @@ function PegaPuffles:tempo (dt)
     end
     for _, p in ipairs(self.puffles) do
         p:anda(dt, self.paredes)
-        if p.fugiu then self.fugiram = self.fugiram + 1 end
+        if not p.viva then self.fugiram = self.fugiram + 1 end
     end
-    for i = #self.puffles, 1, -1 do
-        if self.puffles[i].fugiu then table.remove(self.puffles, i) end
-    end
+    lista.tira_mortos(self.puffles)
 
     self.capturados = 0
     for _, p in ipairs(self.puffles) do

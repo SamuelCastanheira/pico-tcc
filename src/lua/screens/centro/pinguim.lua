@@ -1,6 +1,8 @@
 -- Pinguim do centro: anda até o ponto clicado; quando um prédio é clicado,
 -- ele vira o destino, e o pinguim entra nele ao encostar na sua hitbox.
 local Objeto = require("util.objeto")
+local Temporizador = require("util.temporizador")
+local Vetor = require("util.vetor")
 
 local VELOCIDADE = 0.2      -- fração da tela por segundo
 local CHEGOU = 0.01         -- distância em que o pinguim para no ponto
@@ -36,7 +38,7 @@ function Pinguim:tempo (dt)
         end
     end
     if self.ponto then
-        local s = dt / 1000000
+        local s = dt / Temporizador.S
         if self:distancia(self.ponto) <= (VELOCIDADE * s) then
             -- o passo que alcança o ponto para nele (não passa)
             self.rect.x, self.rect.y = self.ponto.x, self.ponto.y
@@ -54,22 +56,16 @@ function Pinguim:tempo (dt)
 end
 
 function Pinguim:distancia (p)
-    local dx, dy = p.x - self.rect.x, p.y - self.rect.y
-    return math.sqrt((dx * dx) + (dy * dy))
+    return Vetor.magnitude(Vetor.subtract(p, self.rect))
 end
 
 -- cada clique dá um novo ponto e uma nova direção
 function Pinguim:evento (e)
     if e.tag ~= 'mouse.button.dn' then return end
     local ponto = pico.get.mouse('%')
-    local dx, dy = ponto.x - self.rect.x, ponto.y - self.rect.y
-    local mag = math.sqrt((dx * dx) + (dy * dy))
-    if mag > 0 then
-        self.vel = {x = (dx / mag) * VELOCIDADE, y = (dy / mag) * VELOCIDADE}
-    else
-        self.vel = {x = 0, y = 0}
-    end
-    if mag <= CHEGOU then
+    local delta = Vetor.subtract(ponto, self.rect)
+    self.vel = Vetor.multiply(Vetor.normalize(delta), VELOCIDADE)
+    if Vetor.magnitude(delta) <= CHEGOU then
         self.ponto = nil
     else
         self.ponto = ponto
@@ -80,7 +76,7 @@ end
 function Pinguim:direcao ()
     local setor = 2
     local v = self.vel
-    if math.sqrt((v.x * v.x) + (v.y * v.y)) ~= 0 then
+    if Vetor.magnitude(v) ~= 0 then
         setor = math.floor((math.atan2(v.y, v.x) + (math.pi/8)) / (math.pi/4)) % 8
     end
     return (90 - (setor * 45)) % 360
