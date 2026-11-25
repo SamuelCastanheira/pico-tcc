@@ -43,7 +43,8 @@ PROGRAMAS = [
      ["screens/minigames/pega_puffles/pega_puffles.atm",
       "screens/minigames/pega_puffles/puffle.atm"]),
     ("utilitários e componentes",
-     ["util/objeto.lua", "util/temporizador.lua", "util/botao.lua", "util/lista.lua"],
+     ["util/objeto.lua", "util/temporizador.lua", "util/botao.lua", "util/lista.lua",
+      "util/vetor.lua"],
      ["util/vetor.atm"] + ["util/components/" + f for f in
       ("image.atm", "image_hover.atm", "botao.atm", "xclickable.atm", "xcollidable.atm")]),
 ]

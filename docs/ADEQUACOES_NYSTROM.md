@@ -1,0 +1,765 @@
+# Adequações aos padrões de Nystrom
+
+Situação em 25/11/2026. Este documento registra as correções feitas no código
+depois de uma leitura da versão Lua contra *Game Programming Patterns*
+(Nystrom, 2014): o que mudou, de que código para que código, e por quê.
+
+A leitura separou os desvios em três grupos:
+
+- **A, corrigidos aqui**: dívidas pequenas, baratas de pagar. Duas delas
+  (A2 e A3) favoreciam o Atmos nas métricas sem relação com a abordagem;
+- **B, não corrigidos de propósito**: são o custo da abordagem e o objeto de
+  estudo do TCC (seção 8);
+- **C, não se aplicam**: padrões que um jogo deste tamanho não pede (seção 8).
+
+Onde a mesma dívida existia no Atmos, ela foi corrigida também, para a
+comparação continuar justa. As duas versões seguem equivalentes quadro a
+quadro (seção 9).
+
+| # | Adequação | Padrão ou princípio (Nystrom) | Lua | Atmos |
+|---|---|---|---|---|
+| A1 | Fases explícitas no Centro | State, *Enums and Switches* | `centro.lua` | — (já é estrutural) |
+| A2 | A carta aponta para o seu tipo; a regra dos elementos vira dado | Type Object | `dojo.lua`, `carta.lua` | `dojo.atm`, `carta.atm` |
+| A3 | Utilitário de vetor | duplicação; simetria com `vetor.atm` | `util/vetor.lua`, `centro/pinguim.lua`, `puffle.lua` | — (já existia) |
+| A4 | Unidade de tempo sem número mágico | Update Method, *Passing time* | 4 arquivos | — (já usa `1s`) |
+| A5 | Um só mecanismo de remoção | Update Method, *modifying the object list* | `pega_puffles.lua`, `puffle.lua` | — (a task termina) |
+| A6 | Transição de tela pelo valor devolvido | State, *Where are the state objects?*; interface consistente | `objeto.lua`, `jogo.lua`, `menu.lua`, `personalizacao.lua`, `centro.lua` | — (já é `await Menu()`) |
+| A7 | Miudezas: imagem do café num lugar só; id do botão voltar | duplicação | `tipos.lua`, `pilha.lua`, `personalizacao.lua` | `tipos.atm`, `pilha.atm`, `personalizar.atm` |
+
+---
+
+## A1. Fases explícitas no Centro
+
+**Antes** (`src/lua/screens/centro/centro.lua`): a fase do Centro estava em
+dois campos que podem ser `nil`. "Na praça" era `pinguim ~= nil`; "no
+minigame" era `minigame ~= nil`. Nada impedia os dois juntos, ou nenhum, e
+cada método repetia o teste:
+
+```lua
+function Centro:novo_pinguim ()
+    pico.set.window{title="Centro"}
+    self.minigame = nil
+    self.pinguim = Pinguim:new(self.jogo, self.predios)
+end
+
+function Centro:inicia_minigame (id)
+    self.pinguim = nil
+    self.minigame = require(MINIGAMES[id]):new()
+end
+
+function Centro:tempo (dt)
+    if self.minigame then
+        local moedas = self.minigame:tempo(dt)
+        if moedas then self:termina_minigame(moedas) end
+    else
+        local id = self.pinguim:tempo(dt)
+        if id then self:inicia_minigame(id) end
+    end
+end
+
+function Centro:evento (e)
+    for _, p in ipairs(self.predios) do
+        if p:clicado(e) and self.pinguim then
+            self.pinguim:escolhe_destino(p.id)
+        end
+    end
+    if e.tag == 'key.dn' and e.key == 'Escape' then
+        self.jogo:volta_menu()
+        return
+    end
+    if self.minigame then
+        local moedas = self.minigame:evento(e)
+        if moedas then self:termina_minigame(moedas) end
+    else
+        self.pinguim:evento(e)
+    end
+end
+
+-- em desenha():
+    if self.minigame then
+        self.minigame:desenha()
+    else
+        self.pinguim:desenha()
+    end
+```
+
+**Depois**: um campo `fase` diz em que fase o Centro está, e um campo `atual`
+guarda o objeto da fase (o pinguim ou o minigame). Os dois respondem aos
+mesmos três métodos, então o Centro delega sem testar quem é; só o fim da
+fase depende dela:
+
+```lua
+-- o Centro tem duas fases, e "atual" é o objeto da fase: na praça, o
+-- pinguim; no minigame, o minigame. Os dois respondem a tempo, evento e
+-- desenha, e devolvem um valor quando a fase acaba (o id do prédio, as
+-- moedas ganhas)
+function Centro:novo_pinguim ()
+    pico.set.window{title="Centro"}
+    self.fase = "praca"
+    self.atual = Pinguim:new(self.jogo, self.predios)
+end
+
+function Centro:inicia_minigame (id)
+    self.fase = "minigame"
+    self.atual = require(MINIGAMES[id]):new()
+end
+
+function Centro:fim_da_fase (r)
+    if self.fase == "praca" then
+        self:inicia_minigame(r)
+    else
+        self:termina_minigame(r)
+    end
+end
+
+function Centro:tempo (dt)
+    local r = self.atual:tempo(dt)
+    if r ~= nil then self:fim_da_fase(r) end
+    return nil
+end
+
+-- devolve "MENU" com Escape, de qualquer fase
+function Centro:evento (e)
+    for _, p in ipairs(self.predios) do
+        if self.fase == "praca" and p:clicado(e) then
+            self.atual:escolhe_destino(p.id)
+        end
+    end
+    if e.tag == 'key.dn' and e.key == 'Escape' then
+        return "MENU"
+    end
+    local r = self.atual:evento(e)
+    if r ~= nil then self:fim_da_fase(r) end
+    return nil
+end
+
+-- em desenha():
+    self.atual:desenha()
+```
+
+**Justificativa.** No capítulo *State*, seção *Enums and Switches*, Nystrom
+troca booleanos mutuamente exclusivos por um único campo de estado, para que
+as combinações inválidas deixem de ser representáveis. O `atual` é o padrão
+*State* na forma mais simples: o Centro delega ao objeto da fase, como o
+`Jogo` já fazia com a `tela`. Não criamos uma classe por fase: o próprio
+Nystrom lembra que, às vezes, um `if` basta, e aqui só a transição depende
+da fase. As condicionais do Centro caem de 16 para 12.
+
+**Atmos.** Nada muda: as fases já são a posição no código
+(`loop { ... await Pinguim(...); ... await BeanCounters() ... }`).
+
+---
+
+## A2. A carta aponta para o seu tipo; a regra dos elementos vira dado
+
+**Antes**: a carta copiava os campos do baralho, e a regra "gelo vence água,
+água vence fogo, fogo vence gelo" estava em código no Lua, enquanto o Atmos
+já a tinha numa tabela (`VENCE`). As duas versões copiavam os campos.
+
+`src/lua/screens/minigames/dojo/dojo.lua`:
+
+```lua
+            local c = BARALHO[idx]
+            mao[#mao + 1] = Carta:new(dono, rect_mao(dono, #mao), c.img, c.elem, c.poder)
+```
+
+`src/lua/screens/minigames/dojo/carta.lua`:
+
+```lua
+function Carta:init (dono, rect, img, elem, poder)
+    self.dono = dono                -- "player" ou "enemy"
+    self.rect = rect
+    self.img = img
+    self.elem = elem
+    self.poder = poder
+    ...
+
+function Carta:compara (outra)
+    if self.elem == outra.elem then
+        if self.poder > outra.poder then return 1 end
+        if self.poder < outra.poder then return -1 end
+        return 0
+    end
+    if (self.elem == "GELO" and outra.elem == "AGUA") or
+       (self.elem == "AGUA" and outra.elem == "FOGO") or
+       (self.elem == "FOGO" and outra.elem == "GELO") then
+        return 1
+    end
+    return -1
+end
+```
+
+`src/atmos/screens/minigames/dojo/dojo.atm` e `carta.atm`:
+
+```
+            val c = cartas@idx
+            spawn @(deck) Carta(id, pos(id, #deck), c.img, c.elem, c.power, dojo)
+
+task Carta(id, rect, path, elem, power, dojo)
+{
+    set pub = [
+        id = id,
+        rect = rect,
+        elem = elem,
+        power = power
+    ]
+
+func comparaCartas(p, e) {
+    ifs {
+        p.pub.elem == e.pub.elem => ifs {
+            p.pub.power > e.pub.power => 1
+            p.pub.power < e.pub.power => -1
+            else => 0
+        }
+        VENCE@(p.pub.elem) == e.pub.elem => 1
+        else => -1
+    }
+}
+```
+
+**Depois**: a carta guarda uma referência à entrada do baralho (o tipo), e o
+Lua ganha a mesma tabela `VENCE` do Atmos.
+
+`dojo.lua`:
+
+```lua
+            mao[#mao + 1] = Carta:new(dono, rect_mao(dono, #mao), BARALHO[idx])
+```
+
+`carta.lua`:
+
+```lua
+-- cada elemento vence o seguinte nesta tabela
+local VENCE = { GELO = "AGUA", AGUA = "FOGO", FOGO = "GELO" }
+
+-- tipo: a entrada do baralho (elemento, poder, imagem), compartilhada
+function Carta:init (dono, rect, tipo)
+    self.dono = dono                -- "player" ou "enemy"
+    self.rect = rect
+    self.tipo = tipo
+    ...
+
+function Carta:compara (outra)
+    local a, b = self.tipo, outra.tipo
+    if a.elem == b.elem then
+        if a.poder > b.poder then return 1 end
+        if a.poder < b.poder then return -1 end
+        return 0
+    end
+    if VENCE[a.elem] == b.elem then return 1 end
+    return -1
+end
+```
+
+`dojo.atm` e `carta.atm`:
+
+```
+            spawn @(deck) Carta(id, pos(id, #deck), cartas@idx, dojo)
+
+;; tipo: a entrada do baralho (elemento, poder, imagem), compartilhada
+task Carta(id, rect, tipo, dojo)
+{
+    set pub = [
+        id = id,
+        rect = rect,
+        tipo = tipo
+    ]
+    val path = tipo.img
+
+func comparaCartas(p, e) {
+    val a = p.pub.tipo
+    val b = e.pub.tipo
+    ifs {
+        a.elem == b.elem => ifs {
+            a.power > b.power => 1
+            a.power < b.power => -1
+            else => 0
+        }
+        VENCE@(a.elem) == b.elem => 1
+        else => -1
+    }
+}
+```
+
+**Justificativa.** *Type Object*: o que é comum a todas as cartas de um tipo
+fica num objeto compartilhado, e cada carta guarda só o que é seu (dono,
+posição, resultado). É a mesma forma que os tipos de carga do Bean Counters
+já têm (`tipos.lua`). Com a regra como dado nas duas versões, a diferença de
+condicionais no Dojo deixa de vir de uma escolha de escrita e passa a vir só
+da abordagem.
+
+**Para o texto.** A Listagem `lst:compara` da seção 2.2 mostra o
+`Carta:compara` antigo; atualize-a para a versão acima.
+
+---
+
+## A3. Utilitário de vetor
+
+**Antes**: o Atmos tinha `util/vetor.atm`; o Lua repetia a conta da
+magnitude em quatro lugares e escrevia à mão subtrações, produtos escalares e
+normalizações.
+
+`src/lua/screens/centro/pinguim.lua`:
+
+```lua
+function Pinguim:distancia (p)
+    local dx, dy = p.x - self.rect.x, p.y - self.rect.y
+    return math.sqrt((dx * dx) + (dy * dy))
+end
+
+-- em evento():
+    local ponto = pico.get.mouse('%')
+    local dx, dy = ponto.x - self.rect.x, ponto.y - self.rect.y
+    local mag = math.sqrt((dx * dx) + (dy * dy))
+    if mag > 0 then
+        self.vel = {x = (dx / mag) * VELOCIDADE, y = (dy / mag) * VELOCIDADE}
+    else
+        self.vel = {x = 0, y = 0}
+    end
+    if mag <= CHEGOU then
+
+-- em direcao():
+    if math.sqrt((v.x * v.x) + (v.y * v.y)) ~= 0 then
+```
+
+`src/lua/screens/minigames/pega_puffles/puffle.lua`:
+
+```lua
+local function magnitude (v)
+    return math.sqrt((v.x * v.x) + (v.y * v.y))
+end
+
+-- em calcula_direcao():
+            local delta = {x = outro.rect.x - self.rect.x, y = outro.rect.y - self.rect.y}
+            local dist = magnitude(delta)
+            if dist < VIZINHO and dist > 0 then
+                d = {x = d.x - (delta.x * 0.5), y = d.y - (delta.y * 0.5)}
+            end
+
+-- em anda():
+    local d = self.direcao
+    local mag = magnitude(d)
+    local k = VEL * (dt / 1000000)
+    local passo = (mag > 0) and {x = (d.x / mag) * k, y = (d.y / mag) * k} or {x = 0, y = 0}
+    ...
+            local dot = (passo.x * n.x) + (passo.y * n.y)
+            if dot < 0 then
+                passo = {x = passo.x - (dot * n.x), y = passo.y - (dot * n.y)}
+            end
+```
+
+**Depois**: `src/lua/util/vetor.lua`, com as mesmas operações e os mesmos
+nomes de `util/vetor.atm` (só as usadas):
+
+```lua
+local Vetor = {}
+
+function Vetor.magnitude (v)
+    return math.sqrt((v.x * v.x) + (v.y * v.y))
+end
+
+function Vetor.normalize (v)
+    local mag = Vetor.magnitude(v)
+    if mag > 0 then
+        return {x = v.x / mag, y = v.y / mag}
+    end
+    return {x = 0, y = 0}
+end
+
+function Vetor.subtract (v1, v2)
+    return {x = v1.x - v2.x, y = v1.y - v2.y}
+end
+
+function Vetor.multiply (v, escalar)
+    return {x = v.x * escalar, y = v.y * escalar}
+end
+
+function Vetor.dot (v1, v2)
+    return (v1.x * v2.x) + (v1.y * v2.y)
+end
+
+return Vetor
+```
+
+E os usos:
+
+```lua
+-- centro/pinguim.lua
+function Pinguim:distancia (p)
+    return Vetor.magnitude(Vetor.subtract(p, self.rect))
+end
+
+    local ponto = pico.get.mouse('%')
+    local delta = Vetor.subtract(ponto, self.rect)
+    self.vel = Vetor.multiply(Vetor.normalize(delta), VELOCIDADE)
+    if Vetor.magnitude(delta) <= CHEGOU then
+
+    if Vetor.magnitude(v) ~= 0 then
+
+-- puffle.lua
+            local delta = Vetor.subtract(outro.rect, self.rect)
+            local dist = Vetor.magnitude(delta)
+            if dist < VIZINHO and dist > 0 then
+                d = Vetor.subtract(d, Vetor.multiply(delta, 0.5))
+            end
+
+    local passo = Vetor.multiply(Vetor.normalize(self.direcao), VEL * (dt / Temporizador.S))
+    ...
+            local dot = Vetor.dot(passo, n)
+            if dot < 0 then
+                passo = Vetor.subtract(passo, Vetor.multiply(n, dot))
+            end
+```
+
+(`fuga_mouse` e `desliza` também passaram a usar `subtract`, `dot` e
+`multiply`.)
+
+**Justificativa.** Duplicação, e de novo simetria: uma versão tinha a
+abstração e a outra não, o que inflava as linhas e as funções do Lua por
+escolha de escrita. As contas são as mesmas, operação por operação (a
+multiplicação em ponto flutuante é comutativa), por isso o resultado é
+idêntico bit a bit, e a equivalência confirma isso.
+
+---
+
+## A4. Unidade de tempo sem número mágico
+
+**Antes**: `Temporizador.S` existia, mas quatro arquivos dividiam por
+`1000000` direto:
+
+```lua
+-- bean_counters/carga.lua
+    self.t = self.t + ((dt * ESCALA_TEMPO) / 1000000)
+-- centro/pinguim.lua
+        local s = dt / 1000000
+-- bean_counters/pinguim.lua
+        local x = self.rect.x + ((self.dir * VEL * fator) * (dt / 1000000))
+-- pega_puffles/puffle.lua
+    local k = VEL * (dt / 1000000)
+```
+
+**Depois**:
+
+```lua
+    self.t = self.t + ((dt * ESCALA_TEMPO) / Temporizador.S)
+        local s = dt / Temporizador.S
+        local x = self.rect.x + ((self.dir * VEL * fator) * (dt / Temporizador.S))
+    local passo = Vetor.multiply(Vetor.normalize(self.direcao), VEL * (dt / Temporizador.S))
+```
+
+**Justificativa.** No *Update Method*, seção *Passing time*, o tempo do passo
+é parte do contrato entre o laço e os objetos. A unidade (microssegundos,
+como o relógio do Atmos) deve morar num lugar só. O Atmos já escreve `1s`.
+
+---
+
+## A5. Um só mecanismo de remoção
+
+**Antes**: as cargas e as cartas morrem com `viva = false` e saem com
+`lista.tira_mortos`; o Pega Puffles tinha um campo próprio (`fugiu`) e o
+próprio laço de remoção:
+
+```lua
+-- puffle.lua
+    self.fugiu = false
+    ...
+        if outro ~= self and not outro.fugiu then
+    ...
+    if self:fora_do_mapa() then
+        self.fugiu = true
+        return
+    end
+
+-- pega_puffles.lua
+        if p.fugiu then self.fugiram = self.fugiram + 1 end
+    end
+    for i = #self.puffles, 1, -1 do
+        if self.puffles[i].fugiu then table.remove(self.puffles, i) end
+    end
+```
+
+**Depois**:
+
+```lua
+-- puffle.lua
+    self.viva = true        -- false quando foge do mapa
+    ...
+        if outro ~= self and outro.viva then
+    ...
+    if self:fora_do_mapa() then
+        self.viva = false
+        return
+    end
+
+-- pega_puffles.lua
+        if not p.viva then self.fugiram = self.fugiram + 1 end
+    end
+    lista.tira_mortos(self.puffles)
+```
+
+**Justificativa.** No *Update Method*, seção *Be careful modifying the object
+list while updating*, Nystrom recomenda marcar o objeto como morto durante a
+atualização e retirá-lo depois, percorrendo a lista de trás para a frente.
+O jogo já fazia isso; agora faz do mesmo jeito em todo lugar.
+
+---
+
+## A6. Transição de tela pelo valor devolvido
+
+**Antes**: havia dois mecanismos de transição. Os minigames e o pinguim da
+praça **devolviam** um valor em `tempo`/`evento` quando terminavam; o menu, a
+personalização e o Escape do Centro **chamavam** o `Jogo`, que trocava a tela
+enquanto o método da tela antiga ainda executava:
+
+```lua
+-- jogo.lua
+function Jogo:menu_escolheu (opcao)
+    if opcao == "SAIR" then
+        self.fim = true
+        return
+    end
+    pico.push()
+    if opcao == "CENTRO" then
+        self.tela = Centro:new(self)
+    else
+        self.tela = Personalizacao:new(self)
+    end
+end
+
+function Jogo:volta_menu ()
+    pico.pop()
+    self.tela = Menu:new(self)
+end
+
+function Jogo:tempo (dt)   self.tela:tempo(dt)   end
+function Jogo:evento (e)   self.tela:evento(e)   end
+
+-- menu.lua
+function Menu:evento (e)
+    for _, b in ipairs(self.botoes) do
+        if b:clicado(e) then
+            self.jogo:menu_escolheu(b.id)     -- troca a tela daqui de dentro
+            return
+        end
+    end
+end
+
+-- personalizacao.lua
+    if self.voltar:clicado(e) then
+        self.jogo:volta_menu()
+    end
+
+-- centro.lua
+    if e.tag == 'key.dn' and e.key == 'Escape' then
+        self.jogo:volta_menu()
+        return
+    end
+```
+
+**Depois**: uma convenção só, escrita na classe base. A tela devolve a
+próxima tela quando termina, e quem a hospeda faz a troca depois que o
+método retorna. Chamadas ao hospedeiro ficam para avisos que não encerram a
+tela (moedas, cor, placar):
+
+```lua
+-- util/objeto.lua
+-- Convenção das telas: tempo e evento devolvem nil enquanto a tela continua
+-- e um valor quando ela termina (a próxima tela, o prédio escolhido, as
+-- moedas ganhas). Quem a hospeda (Jogo, Centro) faz a troca depois que o
+-- método retorna. Avisos que não encerram a tela (moedas, cor, placar) são
+-- chamadas de método no hospedeiro.
+
+-- jogo.lua
+-- troca de tela quando a tela corrente termina, devolvendo a próxima: o menu
+-- devolve "CENTRO", "PERSON" ou "SAIR"; o centro e a personalização, "MENU"
+function Jogo:troca_tela (proxima)
+    if proxima == "SAIR" then
+        self.fim = true
+    elseif proxima == "MENU" then
+        pico.pop()
+        self.tela = Menu:new(self)
+    else
+        pico.push()
+        if proxima == "CENTRO" then
+            self.tela = Centro:new(self)
+        else
+            self.tela = Personalizacao:new(self)
+        end
+    end
+end
+
+function Jogo:tempo (dt)
+    local proxima = self.tela:tempo(dt)
+    if proxima ~= nil then self:troca_tela(proxima) end
+end
+
+function Jogo:evento (e)
+    local proxima = self.tela:evento(e)
+    if proxima ~= nil then self:troca_tela(proxima) end
+end
+
+-- menu.lua
+-- devolve o id do botão clicado: a próxima tela
+function Menu:evento (e)
+    for _, b in ipairs(self.botoes) do
+        if b:clicado(e) then
+            return b.id
+        end
+    end
+    return nil
+end
+
+-- personalizacao.lua
+    if self.voltar:clicado(e) then
+        return "MENU"
+    end
+    return nil
+
+-- centro.lua
+    if e.tag == 'key.dn' and e.key == 'Escape' then
+        return "MENU"
+    end
+```
+
+O ponto de entrada dos testes (`tests/equiv/entrada.lua`) perdeu os dois
+métodos que imitavam o `Jogo` (`menu_escolheu`, `volta_menu`): ele já tratava
+o valor devolvido.
+
+**Justificativa.**
+
+- **Interface consistente.** O gancho `tempo` tinha significados diferentes
+  conforme a classe; agora o contrato está escrito no `Objeto` e vale para
+  todas as telas.
+- **O estado não é trocado de dentro dele mesmo.** No capítulo *State*, seção
+  *Where are the state objects?*, Nystrom avisa para não destruir o estado
+  corrente enquanto o tratador dele ainda executa: a troca deve acontecer
+  depois que o tratador retorna. Em Lua o código antigo funcionava (o coletor
+  de lixo não libera a tela no meio do método, e o método retornava logo),
+  mas dependia disso.
+- **Simetria com o Atmos.** No Atmos, a tela é uma task que termina com um
+  valor (`var v = await Menu()`), e o fluxo decide a próxima. O Lua agora
+  tem a mesma forma, com o laço no lugar do `await`.
+
+---
+
+## A7. Miudezas
+
+**Imagem do café num lugar só.** As pilhas da plataforma repetiam o caminho
+da imagem do café, que já está nos tipos de carga.
+
+Antes:
+
+```lua
+-- bean_counters/pilha.lua
+local IMG = "../../assets/imgs/bean_counters/Coffe_bag.webp"
+```
+
+```
+;; bean_counters/pilha.atm
+    val img = "../../assets/imgs/bean_counters/Coffe_bag.webp"
+```
+
+Depois:
+
+```lua
+-- bean_counters/tipos.lua
+local CAFE = { img = BASE.."Coffe_bag.webp", cafe = true, atingido = BASE.."penguin6.webp" }
+
+local TIPOS = {
+    { img = BASE.."Anvil.webp",              cafe = false, atingido = BASE.."penguin_anvil.webp" },
+    { img = BASE.."Flower_pot.webp",         cafe = false, atingido = BASE.."penguin_pot.webp" },
+    CAFE,
+    { img = BASE.."Fish_bean_counters.webp", cafe = false, atingido = BASE.."penguin_fish.webp" },
+}
+TIPOS.CAFE = CAFE           -- as pilhas da plataforma desenham sacos de café
+
+-- bean_counters/pilha.lua
+local IMG = require("screens.minigames.bean_counters.tipos").CAFE.img
+```
+
+```
+;; bean_counters/tipos.atm
+val cafe = [img = img("Coffe_bag"), cafe = true, atingido = img("penguin6")]
+[
+    [img = img("Anvil"),              cafe = false, atingido = img("penguin_anvil")],
+    [img = img("Flower_pot"),         cafe = false, atingido = img("penguin_pot")],
+    cafe,
+    [img = img("Fish_bean_counters"), cafe = false, atingido = img("penguin_fish")],
+    CAFE = cafe
+]
+
+;; bean_counters/pilha.atm
+val tipos = require "screens/minigames/bean_counters/tipos"
+    val img = tipos.CAFE.img
+```
+
+**Id do botão voltar.** O botão voltar da personalização tinha o id
+`"PERSON"`, que é o id do botão do menu que abre a tela (resto de copiar e
+colar). Passou a `"VOLTAR"` (`:VOLTAR` no Atmos). O id não era lido em
+nenhum dos dois lugares, então o comportamento não muda.
+
+---
+
+## 8. O que ficou como está, e por quê
+
+**Grupo B: o custo da abordagem, para discutir no Capítulo 5.**
+
+- **Estados em campos que podem ser `nil`** (`tonto`, `bloqueio`, `fim` no
+  Bean Counters; `espera` no Dojo; `resultado`, `prazo`, `viva` na carta).
+  São máquinas de estados implícitas, e o próprio Nystrom descreve o custo no
+  *Update Method* (seção *You have to store state to resume where you left
+  off each frame*): é o *stack ripping*. Classes de estado trocariam os testes
+  de `nil` por classes, e o estado continuaria fora da pilha. As ações de
+  entrada e de saída do "tonto" ficam em métodos diferentes
+  (`bean_counters/pinguim.lua`, `pega` e `tempo`); no Atmos, uma acima da
+  outra, separadas por `await 2s`.
+- **O pinguim do Bean Counters é a classe monolítica do capítulo
+  *Component*** (entrada, movimento, colisão, avisos e sprite numa classe só),
+  e o `Botao` junta destaque e clique. No Atmos, cada preocupação é uma task,
+  e a reutilização vem de componentes compostos (`XCollidable`, `XClickable`,
+  `Image_Hover`). Componentes em Lua seriam engenharia demais para este
+  tamanho, como o próprio Nystrom avisa; o achado é que no Atmos a composição
+  sai barata.
+- **O "Observer" do Bean Counters é um observador único (delegação)**, e a
+  notificação é síncrona e muda o mundo no meio da atualização:
+  `ao_ser_atingido` troca o `lancamento` durante o `Pinguim:tempo`, e por
+  isso o `BeanCounters:tempo` compara `lancamento == self.lancamento`.
+  Nystrom alerta para observadores que alteram o estado durante a notificação.
+- **Estado global do pico-sdl.** O layer corrente é estado global, que cada
+  objeto troca e restaura; os construtores mudam o título da janela e criam
+  layers; a personalização só funciona entre `pico.push()` e `pico.pop()`.
+  É o que o capítulo *Singleton* critica, mas vem da biblioteca e vale para
+  as duas versões: entra nas ameaças à validade.
+
+**Grupo C: não se aplicam.** Command, Event Queue, Service Locator, Object
+Pool, Spatial Partition, Data Locality, Dirty Flag e Bytecode: não há
+entrada remapeável, desfazer, desacoplamento no tempo, serviços a localizar
+nem objetos em quantidade que justifiquem otimização (o capítulo de
+introdução do livro desaconselha abstração especulativa). O passo de tempo
+continua variável nas duas versões, como no ambiente do Atmos; o relógio
+virtual do teste de equivalência é um passo fixo, e é por isso que o replay é
+determinístico, pelo motivo que Nystrom dá no *Game Loop*.
+
+## 9. Verificação e efeito nas métricas
+
+Equivalência (`tests/equiv/run.sh`): os 10 roteiros com as sementes 2, 3 e 7
+e com a semente de cada roteiro (1; 9 no `bean_counters_jogo`; 4 no
+`bean_counters_sobrecarga`), 40 execuções, todos os quadros iguais.
+
+Métricas (`python3 tools/metricas.py`, que agora conta `util/vetor.lua`):
+
+| Programa | LOC Lua antes → depois | LOC Atmos antes → depois | if Lua antes → depois |
+|---|---:|---:|---:|
+| fluxo de telas | 62 → 69 | 21 → 21 | 5 → 8 |
+| personalização | 68 → 69 | 80 → 80 | 4 → 4 |
+| praça | 169 → 160 | 142 → 142 | 16 → 12 |
+| Dojo | 152 → 147 | 108 → 109 | 16 → 16 |
+| Bean Counters | 284 → 288 | 262 → 265 | 22 → 22 |
+| Pega Puffles | 159 → 153 | 174 → 174 | 13 → 12 |
+| base e componentes | 63 → 84 | 64 → 64 | 1 → 2 |
+| **total** | **991 → 1004** | **887 → 891** | |
+
+O Lua cresce 13 linhas no total: o `vetor.lua` (21 linhas) e a troca de tela
+explícita no `Jogo` somam mais do que as repetições removidas. A leitura dos
+números não muda: o Atmos fica cerca de 11% menor, e as condicionais caem
+onde há fases.

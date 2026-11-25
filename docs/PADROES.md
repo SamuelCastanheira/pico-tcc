@@ -30,7 +30,7 @@ Caminhos relativos a `src/lua/` e `src/atmos/`. Estado do código em
 | Update Method + Dispatching Hierarchies | Nystrom + Pingus | cada objeto repassa `tempo`/`desenha` aos filhos | a árvore de tasks recebe o `emit` sem repasse | 5 (hierarquia de despacho) |
 | State / Finite State Machines | Nystrom + Pingus | campos (`espera`, `tonto`, `bloqueio`, `ponto`) testados a cada quadro | posição no código (`await`, `watching`, `toggle`) | 5 (exemplo principal) |
 | Continuation Passing | Pingus | o minigame devolve as moedas por `tempo()`; o `Centro` decide o passo seguinte | `moedas += await Minigame()`: a continuação é a linha seguinte | 5 |
-| Lifespan Hierarchies | Pingus | campos `viva`, `lista.tira_mortos`, `self.minigame = nil` | tasks filhas morrem com a mãe (Escape aborta o minigame); pools | 5 |
+| Lifespan Hierarchies | Pingus | campos `viva`, `lista.tira_mortos`, `self.atual` trocado ao fim da fase | tasks filhas morrem com a mãe (Escape aborta o minigame); pools | 5 |
 | Signaling Mechanisms / Observer | Pingus + Nystrom | métodos de observador (`ao_coletar`...) | `emit`/`await` (`:pinguim.coleta`, `:pilha.cheia`) | 5 |
 | Component | Nystrom | herança: `Predio` estende `Botao` | composição: `Image`, `Image_Hover`, `XClickable`, `XCollidable` | 4.3 e 5 |
 | Subclass Sandbox | Nystrom | `Objeto` dá `tempo`/`evento`/`desenha` às subclasses | — (tasks no lugar de classes) | 4.2 |
@@ -95,8 +95,8 @@ estímulo aos filhos. No Pingus, a cadeia de despacho (`update` e `draw`
 descendo pela hierarquia) é um dos cinco padrões: em Céu ela some, porque o
 evento chega a todos.
 
-- Lua: `Jogo:tempo` (`jogo.lua:46`) → `Centro:tempo` (`centro.lua:53`) →
-  `BeanCounters:tempo` (`bean_counters.lua:65`) → `Carga:tempo`,
+- Lua: `Jogo:tempo` (`jogo.lua:44`) → `Centro:tempo` (`centro.lua:65`) →
+  `BeanCounters:tempo` (`bean_counters.lua:66`) → `Carga:tempo`,
   `Pinguim:tempo`. O mesmo para `desenha`. Cada nível precisa repassar, e a
   ordem do repasse é a ordem da atualização.
 - Atmos: nenhum repasse. O `emit` percorre a árvore de tasks na ordem do
@@ -325,8 +325,9 @@ flowchart TD
 
 - Atmos: `screens/centro/pinguim.atm:28-77`; o destino chega pelo
   `:clicked` dos prédios (`predio.atm`), a chegada pelo `:collided`.
-- Lua: `centro.lua:63` (`evento`), `pinguim.lua:27` (`escolhe_destino`),
-  `:62` (`evento`), `:32` (`tempo`). Estado: `ponto`, `vel`, `destino`.
+- Lua: `centro.lua:72` (`evento`), `pinguim.lua:29` (`escolhe_destino`),
+  `:63` (`evento`), `:34` (`tempo`). Estado: `ponto`, `vel`, `destino`; no
+  Centro, `fase` (`"praca"` ou `"minigame"`) e `atual` (o objeto da fase).
 
 ```mermaid
 stateDiagram-v2
@@ -353,15 +354,15 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-    EV["Centro:evento e"] --> PC{"Predio:clicado e?"}
-    PC -- sim --> ED["Pinguim:escolhe_destino id"]
+    EV["Centro:evento e"] --> PC{"fase praca e Predio:clicado e?"}
+    PC -- sim --> ED["atual:escolhe_destino id"]
     PC -- não --> ES
     ED --> ES{"Escape?"}
-    ES -- sim --> VM["Jogo:volta_menu"]
-    ES -- não --> PE["Pinguim:evento e: novo ponto e velocidade"]
-    TE["Centro:tempo dt"] --> PT["Pinguim:tempo dt"]
+    ES -- sim --> VM["devolve MENU ao Jogo"]
+    ES -- não --> PE["atual:evento e: novo ponto e velocidade"]
+    TE["Centro:tempo dt"] --> PT["atual:tempo dt (o pinguim)"]
     PT --> CH{"Predio:colide e id == destino?"}
-    CH -- sim --> IM["Centro:inicia_minigame id"]
+    CH -- sim --> IM["devolve o id: Centro:fim_da_fase, inicia_minigame"]
     CH -- não --> MV{"tem ponto?"}
     MV -- sim --> PA{"o passo alcança o ponto?"}
     PA -- sim --> NP["vai para o ponto, ponto = nil"]
@@ -398,7 +399,7 @@ flowchart LR
 ```mermaid
 flowchart TD
     EV["Menu:evento e"] --> CL["Botao:clicado e, para cada botão"]
-    CL -- "o primeiro clicado" --> ME["Jogo:menu_escolheu id"]
+    CL -- "o primeiro clicado" --> ME["devolve o id: Jogo:troca_tela"]
     DE["Menu:desenha"] --> BD["Botao:desenha"]
     BD --> EC["Botao:em_cima: mouse sobre o retângulo?"]
 ```
@@ -411,9 +412,10 @@ com as moedas; o menu leva à praça ou à personalização, que voltam ao menu.
 
 - Atmos: `screens/centro/centro.atm:37-50` e `main.atm:18-25`. A
   continuação é a linha seguinte ao `await`.
-- Lua: `centro.lua:43-51` (`inicia_minigame`, `termina_minigame`) e
-  `jogo.lua:19-36` (`menu_escolheu`, `volta_menu`). A continuação é um
-  método chamado quando o valor volta.
+- Lua: `centro.lua:47-63` (`inicia_minigame`, `termina_minigame`,
+  `fim_da_fase`) e `jogo.lua:20-34` (`troca_tela`). A tela devolve um valor
+  em `tempo` ou `evento` quando termina, e o hospedeiro chama a continuação
+  depois que o método retorna (convenção escrita em `util/objeto.lua`).
 
 ```mermaid
 stateDiagram-v2
@@ -429,14 +431,14 @@ stateDiagram-v2
 
 ```mermaid
 flowchart TD
-    CT["Centro:tempo dt"] --> MT["minigame:tempo dt"]
+    CT["Centro:tempo dt"] --> MT["atual:tempo dt (o minigame)"]
     MT --> RV{"devolveu moedas?"}
-    RV -- sim --> TM["Centro:termina_minigame"]
+    RV -- sim --> TM["Centro:fim_da_fase: termina_minigame"]
     TM --> GM["Jogo:ganha_moedas"]
     TM --> NP["Centro:novo_pinguim"]
-    MN["Menu:evento"] --> JE["Jogo:menu_escolheu"]
+    MN["Menu:evento devolve o id"] --> JE["Jogo:troca_tela"]
     JE --> NT["Jogo.tela = Centro ou Personalizacao"]
-    VO["Escape ou Voltar"] --> VM["Jogo:volta_menu"]
+    VO["Escape ou Voltar devolvem MENU"] --> VM["Jogo:troca_tela"]
     VM --> NM["Jogo.tela = Menu"]
 ```
 
@@ -450,9 +452,9 @@ estrutura; no Lua, de código que zera referências e remove mortos.
   cargas e o pinguim. As cartas (`carta.atm:30`, `watching 2s`) e as cargas
   (`carga.atm:63`, `await until`) terminam sozinhas e saem da pool.
 - Lua: `viva = false` e `lista.tira_mortos` (`util/lista.lua:6`), chamado em
-  `dojo.lua` e `bean_counters.lua`; `self.minigame = nil` em
-  `centro.lua:37`; `Jogo:volta_menu` troca a tela, e a antiga fica sem
-  referência.
+  `dojo.lua`, `bean_counters.lua` e `pega_puffles.lua`; o Centro troca
+  `self.atual` ao fim da fase (`centro.lua:41-50`), e o `Jogo:troca_tela`
+  troca a tela: o objeto antigo fica sem referência.
 
 **Armadilha encontrada (anotar no texto).** A pool `predios` é criada no
 corpo do `Centro` (`centro.atm:17`), fora do laço, e o minigame roda num
@@ -570,9 +572,11 @@ linha na tabela.
 
 - Lua: `bean_counters/tipos.lua` (cada tipo de carga com imagem, se é café e
   a imagem do pinguim atingido; a carga guarda uma referência ao tipo, em
-  `carga.lua:15`), `BARALHO` (`dojo/dojo.lua:12`).
+  `carga.lua:15`), `BARALHO` (`dojo/dojo.lua:12`; a carta guarda a entrada
+  do baralho em `self.tipo`) e `VENCE` (`dojo/carta.lua:10`).
 - Atmos: `bean_counters/tipos.atm` (a mesma tabela; a carga guarda o tipo em
-  `pub.tipo`), `cartas` e `VENCE` (`dojo/dojo.atm:6,14`).
+  `pub.tipo`), `cartas` e `VENCE` (`dojo/dojo.atm:6,14`; a carta guarda a
+  entrada do baralho em `pub.tipo`).
 
 Antes, o tipo de carga era só um nome, e os dados dele ficavam espalhados:
 a lista de nomes na carga, a mesma lista repetida na criação dos layers e a
