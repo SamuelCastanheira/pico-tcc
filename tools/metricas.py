@@ -34,21 +34,32 @@ PROGRAMAS = [
      ["screens/minigames/dojo/dojo.atm", "screens/minigames/dojo/carta.atm"]),
     ("bean counters",
      ["screens/minigames/bean_counters/" + f for f in
-      ("bean_counters.lua", "pinguim.lua", "carga.lua", "pilha.lua", "plataforma.lua")],
+      ("bean_counters.lua", "pinguim.lua", "carga.lua", "tipos.lua", "pilha.lua", "plataforma.lua")],
      ["screens/minigames/bean_counters/" + f for f in
-      ("bean_counters.atm", "pinguim.atm", "carga.atm", "pilha.atm", "plataforma.atm")]),
+      ("bean_counters.atm", "pinguim.atm", "carga.atm", "tipos.atm", "pilha.atm", "plataforma.atm")]),
     ("pega puffles",
      ["screens/minigames/pega_puffles/pega_puffles.lua",
       "screens/minigames/pega_puffles/puffle.lua"],
      ["screens/minigames/pega_puffles/pega_puffles.atm",
       "screens/minigames/pega_puffles/puffle.atm"]),
     ("utilitários e componentes",
-     ["util/objeto.lua", "util/temporizador.lua", "util/botao.lua"],
+     ["util/objeto.lua", "util/temporizador.lua", "util/botao.lua", "util/lista.lua"],
      ["util/vetor.atm"] + ["util/components/" + f for f in
       ("image.atm", "image_hover.atm", "botao.atm", "xclickable.atm", "xcollidable.atm")]),
 ]
-# Arquivos que existem mas não são usados pelo programa (cor.atm não é requerido).
-NAO_USADOS = ["screens/telas_menu/cor.atm"]
+# Fora da contagem de propósito: ambiente.lua é a cópia do atmos.env.pico
+# (biblioteca do Atmos) com o relógio real, não código do jogo.
+FORA = {ATM / "ambiente.lua"}
+
+
+def nao_contados():
+    """Arquivos de código em src/ que nenhum programa acima conta."""
+    contados = {LUA / f for _, ls, _ in PROGRAMAS for f in ls}
+    contados |= {ATM / f for _, _, as_ in PROGRAMAS for f in as_}
+    todos = [p for base in (LUA, ATM) for p in base.rglob("*")
+             if p.suffix in (".lua", ".atm")]
+    return sorted(str(p.relative_to(RAIZ)) for p in todos
+                  if p not in contados and p not in FORA)
 
 
 def linhas_codigo(texto, coment):
@@ -150,7 +161,9 @@ def main():
             print("- Lua, campos atribuídos: " + ", ".join(f"`{x}`" for x in sorted(l["campos"])))
             print("- Atmos, alvos de `set`: " + ", ".join(f"`{x}`" for x in sorted(a["sets"])))
             print()
-    print("Arquivos presentes e não usados: " + ", ".join(f"`{x}`" for x in NAO_USADOS))
+    resto = nao_contados()
+    if resto:
+        print("Arquivos fora da contagem: " + ", ".join(f"`{x}`" for x in resto))
 
 
 if __name__ == "__main__":

@@ -34,8 +34,8 @@ Caminhos relativos a `src/lua/` e `src/atmos/`. Estado do código em
 | Signaling Mechanisms / Observer | Pingus + Nystrom | métodos de observador (`ao_coletar`...) | `emit`/`await` (`:pinguim.coleta`, `:pilha.cheia`) | 5 |
 | Component | Nystrom | herança: `Predio` estende `Botao` | composição: `Image`, `Image_Hover`, `XClickable`, `XCollidable` | 4.3 e 5 |
 | Subclass Sandbox | Nystrom | `Objeto` dá `tempo`/`evento`/`desenha` às subclasses | — (tasks no lugar de classes) | 4.2 |
-| Type Object | Nystrom | `TIPOS`, `BARALHO`, `IMG_ATINGIDO` | `tipos`, `cartas`, `VENCE` | 4 (dados das regras) |
-| Flyweight | Nystrom | um layer por imagem, compartilhado pelas cargas | idem | 4 (e o efeito colateral do giro) |
+| Type Object | Nystrom | `tipos.lua` (tipos de carga), `BARALHO` | `tipos.atm`, `cartas`, `VENCE` | 4 (dados das regras) |
+| Flyweight | Nystrom | a carga aponta para o seu tipo; um layer por tipo, compartilhado | idem | 4 (e o efeito colateral do giro) |
 | Object Pool (relacionado) | Nystrom | listas `cargas`, `puffles` | `tasks(n)`: pools com limite e tempo de vida | 3 (pools do Atmos) |
 
 Não aparecem: Command, Event Queue (o `emit` do Atmos é síncrono, não uma
@@ -568,10 +568,16 @@ No Atmos não há equivalente: cada task é uma unidade com o próprio fluxo.
 Os tipos são dados, não classes: um novo tipo de carga ou de carta é uma
 linha na tabela.
 
-- Lua: `TIPOS` (`bean_counters/carga.lua:6`), `IMG_ATINGIDO`
-  (`bean_counters/pinguim.lua:15`), `BARALHO` (`dojo/dojo.lua:12`).
-- Atmos: `tipos` (`bean_counters/carga.atm:1`), `cartas` e `VENCE`
-  (`dojo/dojo.atm:6,14`).
+- Lua: `bean_counters/tipos.lua` (cada tipo de carga com imagem, se é café e
+  a imagem do pinguim atingido; a carga guarda uma referência ao tipo, em
+  `carga.lua:15`), `BARALHO` (`dojo/dojo.lua:12`).
+- Atmos: `bean_counters/tipos.atm` (a mesma tabela; a carga guarda o tipo em
+  `pub.tipo`), `cartas` e `VENCE` (`dojo/dojo.atm:6,14`).
+
+Antes, o tipo de carga era só um nome, e os dados dele ficavam espalhados:
+a lista de nomes na carga, a mesma lista repetida na criação dos layers e a
+imagem do pinguim atingido numa tabela à parte no pinguim (no Atmos, um
+`match` com quatro casos). A tabela de tipos junta tudo num lugar.
 
 ```mermaid
 flowchart LR
@@ -584,17 +590,23 @@ flowchart LR
 
 ## 10. Flyweight (Nystrom)
 
-Os dados pesados (a textura) são compartilhados; cada instância guarda só o
-que é seu (posição). O pico-sdl guarda um layer por caminho de imagem, criado
-uma vez por partida (`bean_counters.lua:20-24`, `bean_counters.atm`); todas
-as cargas do mesmo tipo usam o mesmo layer. Bom ponto para o texto: o giro do
-café é um efeito do layer, então é compartilhado também, e cada carga
-precisa ajustá-lo antes de se desenhar (`carga.lua:67`, `carga.atm:55`); as
-pilhas o zeram (`pilha.lua:24`, `pilha.atm:21`).
+Os dados comuns são compartilhados; cada instância guarda só o que é seu
+(posição, velocidade). Cada carga aponta para o seu tipo (seção 9), e o
+layer da imagem de cada tipo é criado uma vez por partida
+(`bean_counters.lua:23-25`, `bean_counters.atm:25-27`): todas as cargas do
+mesmo tipo usam o mesmo layer. A motivação não é a memória, irrisória com
+poucas cargas (e o pico-sdl já guarda as imagens por caminho), mas a API: o
+efeito de rotação se aplica a um layer, e criar de novo um layer que já
+existe aborta. Bom ponto para o texto: por isso o giro do café também é
+compartilhado, e cada carga precisa ajustá-lo antes de se desenhar
+(`carga.lua:65`, `carga.atm:50`); as pilhas o zeram (`pilha.lua:24`,
+`pilha.atm:21`).
 
 ```mermaid
 flowchart LR
-    L["layer Coffe_bag.webp: textura e giro"] --- C1["Carga 1: posição"]
+    T["tipo Coffe_bag: imagem, café, imagem do pinguim atingido"] --- L["layer Coffe_bag.webp: textura e giro"]
+    T --- C1
+    L --- C1["Carga 1: posição"]
     L --- C2["Carga 2: posição"]
     L --- P["Pilhas: posições, giro 0"]
 ```
