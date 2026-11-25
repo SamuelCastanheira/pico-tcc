@@ -6,6 +6,7 @@ local Objeto = require("util.objeto")
 local Temporizador = require("util.temporizador")
 local Pinguim = require("screens.minigames.bean_counters.pinguim")
 local Carga = require("screens.minigames.bean_counters.carga")
+local TIPOS = require("screens.minigames.bean_counters.tipos")
 local Plataforma = require("screens.minigames.bean_counters.plataforma")
 local lista = require("util.lista")
 
@@ -19,8 +20,8 @@ function BeanCounters:init ()
     self.caminhao = {'%', x=1, y=1, w=0.20, h=0.85, anchor='SE'}
     self.neve     = {'%', x=0.5, y=1, w=1, h=0.4, anchor='S'}
     -- layers das cargas (o café gira), criados uma vez por partida
-    for _, tipo in ipairs{"Anvil", "Flower_pot", "Coffe_bag", "Fish_bean_counters"} do
-        pico.layer.image{path = string.format("%s%s.webp", BASE, tipo)}
+    for _, tipo in ipairs(TIPOS) do
+        pico.layer.image{path = tipo.img}
     end
     self.plataforma = Plataforma:new({'%', x=0.13, y=0.86, w=0.30, h=0.15}, BASE.."plataforma.png")
     self.cargas = {}

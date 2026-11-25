@@ -1,6 +1,7 @@
 val Image = require "util/components/image"
 val Pinguim = require "screens/minigames/bean_counters/pinguim"
 val Carga = require "screens/minigames/bean_counters/carga"
+val tipos = require "screens/minigames/bean_counters/tipos"
 val Plataforma = require "screens/minigames/bean_counters/plataforma"
 
 task BeanCounters() {
@@ -21,8 +22,8 @@ task BeanCounters() {
     }
 
     ;; layers das cargas (o café gira), criados uma vez por partida
-    loop _, tipo in ["Anvil", "Flower_pot", "Coffe_bag", "Fish_bean_counters"] {
-        pico.layer.image[path = string.format("../../assets/imgs/bean_counters/%s.webp", tipo)]
+    loop _, tipo in tipos {
+        pico.layer.image[path = tipo.img]
     }
 
     pin plataforma = tasks()

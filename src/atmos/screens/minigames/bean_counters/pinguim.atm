@@ -46,18 +46,13 @@ task Pinguim(rect, hitbox, cargas, plataforma, jogo) {
     ;; objeto, derruba (perde vida e fica 2 s atordoado)
     spawn {
         loop ret on :collided until (it.oth.pub.id != :Plataforma) {
-            if (ret.oth.pub.id == :Coffe_bag) && (carga < carga_maxima) {
+            if ret.oth.pub.tipo.cafe && (carga < carga_maxima) {
                 emit @(jogo) :pinguim.coleta
                 set carga = carga + 1
                 set img = img_carga(carga)
                 abort(ret.oth)
             } else {
-                set img = match ret.oth.pub.id {
-                    :Coffe_bag  => img_carga(carga_maxima + 1)
-                    :Flower_pot => "../../assets/imgs/bean_counters/penguin_pot.webp"
-                    :Anvil      => "../../assets/imgs/bean_counters/penguin_anvil.webp"
-                    :Fish_bean_counters => "../../assets/imgs/bean_counters/penguin_fish.webp"
-                }
+                set img = ret.oth.pub.tipo.atingido
                 abort(ret.oth)
                 set carga = 0
                 set pub.vidas = pub.vidas - 1

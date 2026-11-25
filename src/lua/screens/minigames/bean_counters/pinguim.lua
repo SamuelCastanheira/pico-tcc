@@ -12,12 +12,6 @@ local Temporizador = require("util.temporizador")
 local BASE = "../../assets/imgs/bean_counters/"
 local CARGA_MAXIMA = 5
 local VEL = 0.8             -- fração da tela por segundo, sem carga
-local IMG_ATINGIDO = {
-    Flower_pot         = BASE.."penguin_pot.webp",
-    Anvil              = BASE.."penguin_anvil.webp",
-    Fish_bean_counters = BASE.."penguin_fish.webp",
-    Coffe_bag          = string.format(BASE.."penguin%d.webp", CARGA_MAXIMA + 1),
-}
 
 local Pinguim = Objeto:extend()
 
@@ -58,7 +52,7 @@ function Pinguim:pega (carga)
         self:atualiza_img()
         carga:some()
     else
-        self.img = IMG_ATINGIDO[carga.tipo]
+        self.img = carga.tipo.atingido
         carga:some()
         self.carga = 0
         self.vidas = self.vidas - 1

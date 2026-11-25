@@ -1,0 +1,21 @@
+;; Tipos de carga do Bean Counters (Type Object): o que é comum a todas as
+;; cargas de um tipo. Cada carga guarda uma referência ao seu tipo, e o layer
+;; da imagem de cada tipo é criado uma vez por partida e compartilhado pelas
+;; cargas (Flyweight).
+;;
+;;   img       imagem da carga (também é o nome do layer)
+;;   cafe      se o pinguim pode pegar
+;;   atingido  imagem do pinguim derrubado por esta carga (no café, o
+;;             pinguim com um saco a mais que a carga máxima)
+
+func img (nome) {
+    string.format("../../assets/imgs/bean_counters/%s.webp", nome)
+}
+
+;; a ordem importa: a carga sorteia o tipo pela posição na lista
+[
+    [img = img("Anvil"),              cafe = false, atingido = img("penguin_anvil")],
+    [img = img("Flower_pot"),         cafe = false, atingido = img("penguin_pot")],
+    [img = img("Coffe_bag"),          cafe = true,  atingido = img("penguin6")],
+    [img = img("Fish_bean_counters"), cafe = false, atingido = img("penguin_fish")]
+]

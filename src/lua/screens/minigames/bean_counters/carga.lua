@@ -2,8 +2,7 @@
 -- cai num ponto sorteado da neve. Pode ser saco de café ou objeto.
 local Objeto = require("util.objeto")
 
-local BASE = "../../assets/imgs/bean_counters"
-local TIPOS = { "Anvil", "Flower_pot", "Coffe_bag", "Fish_bean_counters" }
+local TIPOS = require("screens.minigames.bean_counters.tipos")
 -- lançamento oblíquo em frações da tela: g em frações por s²; o tempo da
 -- carga corre a meia velocidade (ESCALA_TEMPO) para a queda ficar visível
 local G = 9.8
@@ -13,8 +12,7 @@ local CHAO = 0.9
 local Carga = Objeto:extend()
 
 function Carga:init ()
-    self.tipo = TIPOS[math.random(1, #TIPOS)]
-    self.img = string.format("%s/%s.webp", BASE, self.tipo)
+    self.tipo = TIPOS[math.random(1, #TIPOS)]      -- referência compartilhada
     self.viva = true
     self.t = 0
 
@@ -42,7 +40,7 @@ function Carga:init ()
 end
 
 function Carga:e_cafe ()
-    return self.tipo == "Coffe_bag"
+    return self.tipo.cafe
 end
 
 -- pega pelo pinguim (sai do jogo)
@@ -64,11 +62,11 @@ function Carga:desenha ()
     if self:e_cafe() then
         -- o saco de café gira acompanhando a direção do movimento
         local giro = math.deg(math.atan2(self.vel.y + (G * self.t), self.vel.x)) - self.giro0
-        pico.set.layer(self.img)
+        pico.set.layer(self.tipo.img)
         pico.set.effect{rotate = {angle = math.floor(giro + 0.5), anchor = 'C'}}
         pico.set.layer("world")
     end
-    pico.output.draw.layer(self.img, self.rect)
+    pico.output.draw.layer(self.tipo.img, self.rect)
 end
 
 return Carga
