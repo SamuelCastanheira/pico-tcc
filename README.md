@@ -125,7 +125,8 @@ src/
 assets/       imagens do jogo, compartilhadas pelas duas versões
 tests/equiv/  teste de equivalência por replay determinístico (Lua x Atmos)
 tools/        metricas.py: métricas de comparação entre as duas versões
-docs/         ANALISE_TCC.md, EQUIVALENCIA.md, PADROES.md, ADEQUACOES_NYSTROM.md e capturas
+docs/         ANALISE_TCC.md, EQUIVALENCIA.md, PADROES.md, ADEQUACOES_NYSTROM.md,
+              PROPOSTA_ENV_PICO.md e capturas
 ```
 
 | Tela | Lua (`src/lua/`) | Atmos (`src/atmos/`) |
@@ -176,6 +177,9 @@ de [`docs/ANALISE_TCC.md`](docs/ANALISE_TCC.md).
   Pingus em Céu) no código, com diagramas das duas versões.
 - [`docs/ADEQUACOES_NYSTROM.md`](docs/ADEQUACOES_NYSTROM.md): correções feitas
   para seguir os padrões de Nystrom, com o código antes e depois.
+- [`docs/PROPOSTA_ENV_PICO.md`](docs/PROPOSTA_ENV_PICO.md): proposta de
+  correção do relógio e de passo fixo no `atmos.env.pico`, com a medição e o
+  teste de equivalência.
 
 ## Licença
 

@@ -733,40 +733,36 @@ function M.step ()
     antes = agora
 ```
 
-**Depois**: cada passo vale 1/60 s, qualquer que seja o tempo real. Para os
-60 passos de um segundo somarem exatamente 1 s em microssegundos inteiros, o
-passo *q* vale 16666 ou 16667 µs:
+**Depois**: cada passo vale o período do quadro que o pico de fato aplica, o
+valor que `pico.set.expert` devolve em ms inteiros: a 60 fps, 16 ms (62,5
+quadros por segundo). Um passo de 1/60 s (16,67 ms) faria o tempo do jogo
+andar 4% mais rápido que o real, porque o pico espera 16 ms por quadro (foi a
+primeira versão deste item, corrigida pela medição em `PROPOSTA_ENV_PICO.md`).
 
 `src/lua/main.lua`:
 
 ```lua
-local FPS = 60
-local quadro = 0
-
-local function passo (q)
-    return ((q * 1000000) // FPS) - (((q - 1) * 1000000) // FPS)
-end
+-- em modo expert, o pico espera o próximo quadro; devolve o período que de
+-- fato aplica, em ms inteiros (16 ms a 60 fps, ou seja, 62,5 quadros por s)
+local PERIODO = pico.set.expert(true, 60)
+...
+local PASSO = PERIODO * 1000                -- microssegundos
 
 while not jogo.fim do
     local e = pico.input.event()
-    quadro = quadro + 1
-    jogo:tempo(passo(quadro))               -- microssegundos
+    jogo:tempo(PASSO)
 ```
 
 `src/atmos/ambiente.lua`:
 
 ```lua
-local quadro = 0
-
-local function passo (q)
-    return ((q * 1000000) // M.fps) - (((q - 1) * 1000000) // M.fps)
-end
+pico.init(true)
+local periodo = pico.set.expert(true, M.fps)    -- ms por quadro
 
 function M.step ()
     local e = pico.input.event()
-    quadro = quadro + 1
-    M.now = (quadro * 1000) // M.fps
-    emit(passo(quadro))                 -- microssegundos
+    M.now = M.now + periodo
+    emit(periodo * 1000)                -- microssegundos
 ```
 
 O ponto de entrada dos testes (`tests/equiv/entrada.lua`) usa o mesmo passo.
@@ -776,9 +772,10 @@ step*, Nystrom desaconselha o passo variável: ele torna o jogo não
 determinístico e a física instável, e a maioria dos desenvolvedores de jogos
 prefere o passo fixo. Antes, só o teste de equivalência tinha passo fixo (pelo
 relógio virtual); agora o jogo real faz o mesmo que o teste. O modo *expert*
-do pico-sdl, a 60 quadros por segundo, já espera o próximo quadro, então o
-laço não precisa dormir. Se um quadro demorar mais que 1/60 s, o jogo
-desacelera em vez de pular adiante; neste jogo isso não acontece na prática.
+do pico-sdl já espera o próximo quadro, então o laço não precisa dormir, e
+como o passo é o período que ele aplica, o tempo do jogo acompanha o real
+(medido: 120 quadros, 1920 ms de jogo em 1920 ms reais). Se um quadro
+demorar mais que o período, o jogo desacelera em vez de pular adiante; neste jogo isso não acontece na prática.
 Não adotamos a forma com recuperação de atraso (várias atualizações por
 desenho), que complicaria os dois laços por um problema que o jogo não tem.
 
@@ -789,8 +786,10 @@ passo informa, não como o código o usa: `await 2s`, `loop us on :clock` e o
 **O ambiente instalado continua sem servir.** O `atmos.env.pico` emite o `ms`
 devolvido por `pico.input.event()`, que conta só a espera e deixa de fora o
 processamento do quadro, e roda a 30 quadros por segundo. O `ambiente.lua`
-continua necessário, agora mais simples (sem `pico.get.now`). Uma opção de
-passo fixo no `atmos.env.pico` o tornaria dispensável.
+continua necessário, agora mais simples (sem `pico.get.now`). A proposta em
+`PROPOSTA_ENV_PICO.md` (uma correção e uma opção de passo fixo no
+`atmos.env.pico`) o tornaria dispensável; o teste de equivalência com ela
+está lá.
 
 ---
 
@@ -834,27 +833,27 @@ introdução do livro desaconselha abstração especulativa).
 ## 9. Verificação e efeito nas métricas
 
 Equivalência (`tests/equiv/run.sh`): os 10 roteiros com as sementes 2, 3 e 7
-e com a semente de cada roteiro (1; 83 no `bean_counters_jogo`; 4 no
+e com a semente de cada roteiro (1; 83 no `bean_counters_jogo`; 24 no
 `bean_counters_sobrecarga`), 40 execuções, todos os quadros iguais, depois
-de A1 a A7 e de novo depois de A8. Com o passo fixo (A8), dois roteiros
+de A1 a A7 e de novo depois de A8. Com o passo fixo (A8), os três roteiros
 gerados para o relógio antigo deixaram de chegar ao fim pretendido e foram
-gerados de novo (`EQUIVALENCIA.md`, seção 4). A8 acrescenta 3 linhas ao
-`main.lua` (a função do passo); o `ambiente.lua` do Atmos fica fora da contagem.
+gerados de novo (`EQUIVALENCIA.md`, seção 4). A8 tira 2 linhas do
+`main.lua`; o `ambiente.lua` do Atmos fica fora da contagem.
 
 Métricas (`python3 tools/metricas.py`, que agora conta `util/vetor.lua`):
 
 | Programa | LOC Lua antes → depois | LOC Atmos antes → depois | if Lua antes → depois |
 |---|---:|---:|---:|
-| fluxo de telas | 62 → 72 | 21 → 21 | 5 → 8 |
+| fluxo de telas | 62 → 67 | 21 → 21 | 5 → 8 |
 | personalização | 68 → 69 | 80 → 80 | 4 → 4 |
 | praça | 169 → 160 | 142 → 142 | 16 → 12 |
 | Dojo | 152 → 147 | 108 → 109 | 16 → 16 |
 | Bean Counters | 284 → 288 | 262 → 265 | 22 → 22 |
 | Pega Puffles | 159 → 153 | 174 → 174 | 13 → 12 |
 | base e componentes | 63 → 84 | 64 → 64 | 1 → 2 |
-| **total** | **991 → 1007** | **887 → 891** | |
+| **total** | **991 → 1002** | **887 → 891** | |
 
-O Lua cresce 16 linhas no total: o `vetor.lua` (21 linhas), a troca de tela
-explícita no `Jogo` e o passo fixo somam mais do que as repetições removidas.
-A leitura dos números não muda: o Atmos fica cerca de 12% menor, e as
-condicionais caem onde há fases.
+O Lua cresce 11 linhas no total: o `vetor.lua` (21 linhas) e a troca de tela
+explícita no `Jogo` somam mais do que as repetições removidas. A leitura dos
+números não muda: o Atmos fica cerca de 11% menor, e as condicionais caem
+onde há fases.

@@ -50,8 +50,9 @@ ausência é coerente com o tamanho do jogo.
 
 O laço de jogo separa o tempo do jogo do tempo real e repete: processar
 entrada, atualizar, desenhar. As duas versões fazem o mesmo passo, na mesma
-ordem, com passo fixo de 1/60 s (a forma que Nystrom recomenda; o modo
-*expert* do pico-sdl espera o próximo quadro).
+ordem, com passo fixo igual ao período do quadro do pico (16 ms a 60 fps; a
+forma que Nystrom recomenda; o modo *expert* do pico-sdl espera o próximo
+quadro).
 
 - Lua: `main.lua:31` (o `while`), com `jogo:tempo(dt)`, `jogo:evento(e)` e
   `jogo:desenha()`.

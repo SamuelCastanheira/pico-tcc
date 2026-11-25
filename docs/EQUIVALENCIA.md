@@ -49,10 +49,11 @@ emite `:draw`. O `main.lua` agora faz o mesmo: `jogo:tempo(dt)`, depois
 `jogo:evento(e)`, depois `jogo:desenha()`, com as trocas de tela imediatas.
 Por isso não há mais defasagem de um quadro nas transições.
 
-**Passo fixo.** Cada passo vale 1/60 s, qualquer que seja o tempo real: o
-passo *q* vale `(q·10⁶ // 60) − ((q−1)·10⁶ // 60)` µs (16666 ou 16667), e 60
-passos somam exatamente 1 s. O `pico.input.event()`, em modo *expert* a 60
-quadros/s, já espera o próximo quadro. O `main.lua` faz isso, e o Atmos usa um
+**Passo fixo.** Cada passo vale o período do quadro que o pico de fato
+aplica, o valor que `pico.set.expert` devolve em ms inteiros: 16 ms a 60 fps
+(62,5 quadros/s), qualquer que seja o tempo real. O `pico.input.event()`, em
+modo *expert*, já espera o próximo quadro, e o tempo do jogo acompanha o real
+enquanto o quadro couber no período (`PROPOSTA_ENV_PICO.md`, seção 2). O `main.lua` faz isso, e o Atmos usa um
 ambiente próprio (`src/atmos/ambiente.lua`), igual ao `atmos.env.pico`
 instalado, mas com o passo fixo e a 60 quadros/s. É o que Nystrom recomenda no
 capítulo *Game Loop*, pelo determinismo: o jogo real faz agora o mesmo que o
@@ -79,7 +80,7 @@ teste, em `tests/equiv/harness.lua`):
 
 | Fonte | No teste |
 |---|---|
-| relógio real e espera do modo *expert* | as duas versões usam passo fixo e não leem o relógio; o teste só entrega um evento por quadro. O harness ainda substitui `pico.get.now` por um relógio virtual, por garantia |
+| relógio real e espera do modo *expert* | as duas versões usam passo fixo (o período devolvido por `pico.set.expert`) e não leem o relógio. O harness troca `pico.set.expert` por uma versão sem espera que devolve o mesmo período, e `pico.get.now` por um relógio virtual (quadro × período), que só o modo de tempo real do ambiente proposto lê |
 | `math.random` | `math.randomseed` semeia sempre com `EQ_SEED`. As duas versões semeiam uma vez, no início |
 | entrada do usuário | vem do roteiro: um evento por quadro, no máximo; o mouse é posicionado com o `pico.set.mouse` real |
 | ordem de `pairs` | o Lua 5.4 sorteia a semente do hash de strings, e a ordem de `pairs` em chaves string pode mudar entre execuções. As paredes do cercado viraram uma lista de ordem fixa nas duas versões (U8); não restou `pairs` sobre estado |
@@ -87,6 +88,10 @@ teste, em `tests/equiv/harness.lua`):
 
 **Isolamento.** `tests/equiv/entrada.lua` e `entrada.atm` começam direto numa
 tela (`# tela: <nome>` no roteiro) e terminam quando ela termina.
+
+**Erros.** Se uma das versões para com erro, o comparador escreve `ERRO`
+depois do resumo: dois programas que param no primeiro quadro não podem
+passar por "todos os quadros iguais".
 
 ## 3. Arquivos e como reproduzir
 
@@ -99,6 +104,7 @@ tela (`# tela: <nome>` no roteiro) e terminam quando ela termina.
 | `tests/equiv/run.sh` | roda um roteiro nas duas versões e compara |
 | `tests/equiv/roteiros/*.txt` | roteiros |
 | `tests/equiv/gen_cercar.py`, `controles/bean.lua` | geradores de roteiros (pastoreio dos puffles; jogador do Bean Counters) |
+| `tests/equiv/proposta_env/` | `atmos.env.pico` proposto, o `ambiente.lua` que o configura e `medir_tempo.lua` (`PROPOSTA_ENV_PICO.md`); usado com `EQ_AMBIENTE` |
 | `tests/equiv/out/` | traços gerados (fora do git) |
 
 ```bash
@@ -143,26 +149,35 @@ SDL_VIDEODRIVER=offscreen EQ_TELA=bean_counters EQ_SEED=41 EQ_ROTEIRO=roteiro_va
 | `smoke.txt` | jogo inteiro | *hover* no menu, "Jogar", entrada no centro | 40/40 |
 | `person.txt` | personalização | *hover* sobre cores (sem efeito), clique numa cor, outra cor, "Voltar" | 80/80 |
 | `centro.txt` | centro | caminhada, troca de destino, chegada ao Dojo pela hitbox e o Dojo aninhado | 600/600 |
-| `dojo.txt` | Dojo | três rodadas até o prêmio (100 moedas) | 520/520 |
-| `bean_counters.txt` | Bean Counters | idas e vindas segurando as setas, até perder as vidas | 638/638 |
-| `bean_counters_jogo.txt` (semente 83) | Bean Counters | jogador gerado: enche as duas pilhas e vence (110 moedas, 2 vidas); sobrecarrega uma vez | 3720/3720 |
-| `bean_counters_sobrecarga.txt` (semente 4) | Bean Counters | jogador gerado: pega o 6º café, é derrubado e perde as 3 vidas | 3463/3463 |
+| `dojo.txt` | Dojo | três rodadas até o prêmio (100 moedas) | 525/525 |
+| `bean_counters.txt` | Bean Counters | idas e vindas segurando as setas, até perder as vidas | 900/900 |
+| `bean_counters_jogo.txt` (semente 83) | Bean Counters | jogador gerado: enche as duas pilhas e vence (110 moedas, 2 vidas); sobrecarrega uma vez | 3876/3876 |
+| `bean_counters_sobrecarga.txt` (semente 24) | Bean Counters | jogador gerado: pega o 6º café, é derrubado e perde as 3 vidas | 1908/1908 |
 | `pega_puffle.txt` | Pega Puffles | o mouse numa curva: empurrões entre puffles e 3 fugas | 901/901 |
-| `pega_puffle_cercar.txt` | Pega Puffles | pastoreio (gerado para a velocidade 0,3 e o passo fixo): paredes, capturas, 2 fugas e vitória (80 moedas) | 3941/3941 |
+| `pega_puffle_cercar.txt` | Pega Puffles | pastoreio (gerado para a velocidade 0,3 e o passo de 16 ms): paredes, 5 capturas, 1 fuga, fim pelo tempo de 100 s (50 moedas) | 6250/6250 |
 | `fluxo.txt` | jogo inteiro | personaliza a cor, ganha o Dojo, volta ao centro, sai do Pega Puffles e do Bean Counters com Escape, "Sair" | 1550/1550 |
 
 Com as sementes 2, 3 e 7, todos os roteiros também dão todos os quadros
 iguais (40 execuções).
 
 **Passo fixo (25/11/2026).** Com o passo fixo (seção 2), o tempo de cada
-quadro mudou um pouco (de 16 ou 17 ms para 16666 ou 16667 µs). As duas
-versões continuaram iguais quadro a quadro, mas dois roteiros gerados
-deixaram de chegar ao fim pretendido, porque foram calculados para o relógio
-antigo: no `bean_counters_jogo` o jogador perdia a última vida a um café da
-vitória, e no `pega_puffle_cercar` o pastoreio não fechava. Os dois foram
-gerados de novo: o primeiro com o mesmo controlador, numa semente em que ele
-vence (83); o segundo com o `gen_cercar.py`. As mutações da seção 4.1 não
-foram refeitas com o passo fixo.
+quadro mudou de 16 ou 17 ms para 16 ms exatos (o período do pico a 60 fps).
+As duas versões continuaram iguais quadro a quadro, mas os três roteiros
+gerados deixaram de chegar ao fim pretendido, porque foram calculados para o
+relógio antigo, e foram gerados de novo: `bean_counters_jogo` e
+`bean_counters_sobrecarga` com o mesmo controlador (`controles/bean.lua`,
+agora com a gravidade por quadro de 16 ms), nas sementes 83 e 24;
+`pega_puffle_cercar` com o `gen_cercar.py`. O pastoreio gerado não fecha mais
+o cercado antes do fim do tempo (com o passo de 16 ms e intervalos de 20, 30
+e 40 quadros): o roteiro agora termina pelo tempo de 100 s, com 5 capturas.
+Isso cobre o fim por tempo, que antes não tinha roteiro, mas deixa o fim por
+"todos capturados" sem roteiro. As mutações da seção 4.1 não foram refeitas
+com o passo fixo.
+
+**Ambiente proposto.** Os roteiros também foram rodados com a versão Atmos
+usando o `atmos.env.pico` proposto em `PROPOSTA_ENV_PICO.md`, no lugar do
+`ambiente.lua` (`EQ_AMBIENTE`), nos modos de passo fixo e de tempo real:
+todos os quadros iguais.
 
 **Vitória no Bean Counters.** Com o movimento contínuo e a hitbox menor
 (seção 5.4), o controlador enche as duas pilhas de 10 no roteiro
