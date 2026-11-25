@@ -1,4 +1,4 @@
-require "ambiente"     ;; atmos.env.pico com o relógio real (ver ambiente.lua)
+require "ambiente"     ;; atmos.env.pico com passo fixo (ver ambiente.lua)
 set pico = require "pico"
 
 

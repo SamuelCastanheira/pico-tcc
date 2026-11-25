@@ -4,7 +4,8 @@
 -- funções do pico-sdl que trazem não determinismo ou produzem saída:
 --
 --   pico.input.event  -> entrega os eventos do roteiro, um quadro por chamada
---   pico.get.now      -> relógio virtual (quadro * 1000/60 ms, inteiro)
+--   pico.get.now      -> relógio virtual (quadro * 1000/60 ms, inteiro); os jogos
+--                        usam passo fixo e não o leem mais, mas fica por garantia
 --   math.randomseed   -> semente fixa (EQ_SEED), qualquer que seja o argumento
 --   pico.output.*     -> registra cada desenho do quadro no traço
 --

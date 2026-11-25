@@ -1,7 +1,7 @@
 ;; Ponto de entrada de teste da versão Atmos: o mesmo início do main.atm, mas
 ;; aguardando direto a tela EQ_TELA. Quando a tela termina, o teste termina
 ;; (FIM <resultado>), para comparar cada minigame isoladamente.
-require "ambiente"     ;; atmos.env.pico com o relógio real (ver ambiente.lua)
+require "ambiente"     ;; atmos.env.pico com passo fixo (ver ambiente.lua)
 set pico = require "pico"
 
 pico.set.window [ title="Ilha da Geladeira" ]

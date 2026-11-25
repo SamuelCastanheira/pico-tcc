@@ -1,8 +1,8 @@
 -- Ilha Geladeira, versão Lua: laço de jogo com objetos.
 --
--- A cada quadro: o relógio avança (tempo), depois chega o evento de entrada,
--- se houver (evento), e então tudo é desenhado. É a mesma ordem do ambiente
--- atmos.env.pico da versão Atmos.
+-- A cada quadro: o relógio avança um passo fixo (tempo), depois chega o
+-- evento de entrada, se houver (evento), e então tudo é desenhado. É a mesma
+-- ordem do ambiente da versão Atmos (src/atmos/ambiente.lua).
 -- roda com "lua main.lua" ou "pico-lua main.lua" (que já carrega o pico)
 pico = pico or require("pico")
 
@@ -17,15 +17,21 @@ math.randomseed()
 
 local jogo = Jogo:new()
 
--- o tempo de cada passo é o tempo real entre os passos: o ms devolvido por
--- pico.input.event conta só a espera, sem o tempo gasto no quadro
-local antes = pico.get.now()
+-- passo fixo (Nystrom, Game Loop): cada passo vale 1/60 s, qualquer que seja
+-- o tempo real. O pico.input.event, em modo expert a 60 quadros por segundo,
+-- já espera o próximo quadro. O passo q vale 16666 ou 16667 µs, e 60 passos
+-- somam exatamente 1 s. O mesmo passo do ambiente da versão Atmos.
+local FPS = 60
+local quadro = 0
+
+local function passo (q)
+    return ((q * 1000000) // FPS) - (((q - 1) * 1000000) // FPS)
+end
 
 while not jogo.fim do
     local e = pico.input.event()
-    local agora = pico.get.now()
-    jogo:tempo((agora - antes) * 1000)      -- microssegundos
-    antes = agora
+    quadro = quadro + 1
+    jogo:tempo(passo(quadro))               -- microssegundos
     if e then
         if e.tag == 'quit' then break end
         jogo:evento(e)

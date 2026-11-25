@@ -37,14 +37,13 @@ math.randomseed()
 
 local jogo = JogoTeste:new()
 local tela = require(assert(CLASSES[os.getenv("EQ_TELA")], "EQ_TELA invalida")):new(jogo)
-local antes = pico.get.now()
+local FPS, quadro = 60, 0       -- o mesmo passo fixo do main.lua
 
 -- os minigames devolvem as moedas ganhas por tempo() ou evento() quando terminam
 while not jogo.fim do
     local e = pico.input.event()
-    local agora = pico.get.now()
-    local r = tela:tempo((agora - antes) * 1000)
-    antes = agora
+    quadro = quadro + 1
+    local r = tela:tempo(((quadro * 1000000) // FPS) - (((quadro - 1) * 1000000) // FPS))
     if r ~= nil then jogo:termina(r) break end
     if e then
         if e.tag == 'quit' then break end
