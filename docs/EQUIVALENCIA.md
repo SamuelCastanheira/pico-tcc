@@ -49,15 +49,22 @@ emite `:draw`. O `main.lua` agora faz o mesmo: `jogo:tempo(dt)`, depois
 `jogo:evento(e)`, depois `jogo:desenha()`, com as trocas de tela imediatas.
 Por isso não há mais defasagem de um quadro nas transições.
 
-**O tempo de cada passo é o tempo real.** O `ms` devolvido por
-`pico.input.event()` conta só a espera, não o tempo gasto processando o
+**Passo fixo.** Cada passo vale 1/60 s, qualquer que seja o tempo real: o
+passo *q* vale `(q·10⁶ // 60) − ((q−1)·10⁶ // 60)` µs (16666 ou 16667), e 60
+passos somam exatamente 1 s. O `pico.input.event()`, em modo *expert* a 60
+quadros/s, já espera o próximo quadro. O `main.lua` faz isso, e o Atmos usa um
+ambiente próprio (`src/atmos/ambiente.lua`), igual ao `atmos.env.pico`
+instalado, mas com o passo fixo e a 60 quadros/s. É o que Nystrom recomenda no
+capítulo *Game Loop*, pelo determinismo: o jogo real faz agora o mesmo que o
+teste.
+
+Histórico: o `atmos.env.pico` instalado emite o `ms` devolvido por
+`pico.input.event()`, que conta só a espera, não o tempo gasto processando o
 quadro (medido: com 5 ms de trabalho por quadro, 1 s real virava 0,67 s de
 jogo; com 12 ms, 0,25 s). As duas versões usavam esse valor, e a que gasta
-mais por quadro (o Atmos) andava mais devagar no jogo real. Agora o tempo é a
-diferença entre chamadas de `pico.get.now()`: no `main.lua`, e no Atmos por um
-ambiente próprio (`src/atmos/ambiente.lua`), igual ao `atmos.env.pico`
-instalado, mas com esse relógio. No teste, o relógio virtual dá o mesmo valor
-pelos dois caminhos.
+mais por quadro (o Atmos) andava mais devagar no jogo real. A primeira
+correção usou o tempo real entre chamadas de `pico.get.now()`; o passo fixo a
+substituiu.
 
 **O tempo do Atmos, reproduzido no Lua.** No runtime do Atmos, um `await` de
 tempo começa do zero (não herda o excedente do anterior), soma os `:clock`
@@ -72,7 +79,7 @@ teste, em `tests/equiv/harness.lua`):
 
 | Fonte | No teste |
 |---|---|
-| relógio real e espera do modo *expert* | relógio virtual: o quadro *q* acontece em `floor(q·1000/60)` ms; o `pico.input.event` devolve a diferença (16 ou 17 ms). As duas versões rodam a 60 quadros/s também no jogo real |
+| relógio real e espera do modo *expert* | as duas versões usam passo fixo e não leem o relógio; o teste só entrega um evento por quadro. O harness ainda substitui `pico.get.now` por um relógio virtual, por garantia |
 | `math.random` | `math.randomseed` semeia sempre com `EQ_SEED`. As duas versões semeiam uma vez, no início |
 | entrada do usuário | vem do roteiro: um evento por quadro, no máximo; o mouse é posicionado com o `pico.set.mouse` real |
 | ordem de `pairs` | o Lua 5.4 sorteia a semente do hash de strings, e a ordem de `pairs` em chaves string pode mudar entre execuções. As paredes do cercado viraram uma lista de ordem fixa nas duas versões (U8); não restou `pairs` sobre estado |
@@ -138,14 +145,24 @@ SDL_VIDEODRIVER=offscreen EQ_TELA=bean_counters EQ_SEED=41 EQ_ROTEIRO=roteiro_va
 | `centro.txt` | centro | caminhada, troca de destino, chegada ao Dojo pela hitbox e o Dojo aninhado | 600/600 |
 | `dojo.txt` | Dojo | três rodadas até o prêmio (100 moedas) | 520/520 |
 | `bean_counters.txt` | Bean Counters | idas e vindas segurando as setas, até perder as vidas | 638/638 |
-| `bean_counters_jogo.txt` (semente 9) | Bean Counters | jogador gerado: enche as duas pilhas e vence (115 moedas); sobrecarrega uma vez | 4165/4165 |
+| `bean_counters_jogo.txt` (semente 83) | Bean Counters | jogador gerado: enche as duas pilhas e vence (110 moedas, 2 vidas); sobrecarrega uma vez | 3720/3720 |
 | `bean_counters_sobrecarga.txt` (semente 4) | Bean Counters | jogador gerado: pega o 6º café, é derrubado e perde as 3 vidas | 3463/3463 |
 | `pega_puffle.txt` | Pega Puffles | o mouse numa curva: empurrões entre puffles e 3 fugas | 901/901 |
-| `pega_puffle_cercar.txt` | Pega Puffles | pastoreio (gerado para a velocidade 0,3): paredes, capturas, 2 fugas e vitória (80 moedas) | 3301/3301 |
+| `pega_puffle_cercar.txt` | Pega Puffles | pastoreio (gerado para a velocidade 0,3 e o passo fixo): paredes, capturas, 2 fugas e vitória (80 moedas) | 3941/3941 |
 | `fluxo.txt` | jogo inteiro | personaliza a cor, ganha o Dojo, volta ao centro, sai do Pega Puffles e do Bean Counters com Escape, "Sair" | 1550/1550 |
 
-Com as sementes 2, 3 e 7, `centro`, `dojo`, `bean_counters`, `pega_puffle` e
-`fluxo` também dão todos os quadros iguais.
+Com as sementes 2, 3 e 7, todos os roteiros também dão todos os quadros
+iguais (40 execuções).
+
+**Passo fixo (25/11/2026).** Com o passo fixo (seção 2), o tempo de cada
+quadro mudou um pouco (de 16 ou 17 ms para 16666 ou 16667 µs). As duas
+versões continuaram iguais quadro a quadro, mas dois roteiros gerados
+deixaram de chegar ao fim pretendido, porque foram calculados para o relógio
+antigo: no `bean_counters_jogo` o jogador perdia a última vida a um café da
+vitória, e no `pega_puffle_cercar` o pastoreio não fechava. Os dois foram
+gerados de novo: o primeiro com o mesmo controlador, numa semente em que ele
+vence (83); o segundo com o `gen_cercar.py`. As mutações da seção 4.1 não
+foram refeitas com o passo fixo.
 
 **Vitória no Bean Counters.** Com o movimento contínuo e a hitbox menor
 (seção 5.4), o controlador enche as duas pilhas de 10 no roteiro

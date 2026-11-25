@@ -50,9 +50,10 @@ ausência é coerente com o tamanho do jogo.
 
 O laço de jogo separa o tempo do jogo do tempo real e repete: processar
 entrada, atualizar, desenhar. As duas versões fazem o mesmo passo, na mesma
-ordem, e usam o tempo real entre passos (`pico.get.now`).
+ordem, com passo fixo de 1/60 s (a forma que Nystrom recomenda; o modo
+*expert* do pico-sdl espera o próximo quadro).
 
-- Lua: `main.lua:24` (o `while`), com `jogo:tempo(dt)`, `jogo:evento(e)` e
+- Lua: `main.lua:31` (o `while`), com `jogo:tempo(dt)`, `jogo:evento(e)` e
   `jogo:desenha()`.
 - Atmos: `ambiente.lua:24` (`M.step`), que emite o tempo, o evento e `draw`;
   quem reage são as tasks.

@@ -57,7 +57,7 @@ metadados (Crossref).
 | No Atmos, um escopo largo demais deixa tasks vivas além do que deveriam: os prédios da praça são criados no corpo do `Centro`, fora do laço, e por isso continuam vivos (desenhando e emitindo `:clicked`) enquanto o minigame roda dentro do `Centro`; um clique onde fica um prédio chegava ao Dojo como se fosse uma carta | `src/atmos/screens/centro/centro.atm:17-48` (a pool `predios` no bloco do `Centro`; o minigame no `await` dentro do laço); filtro em `dojo.atm:34`; no Lua, `centro.lua:63` só repassa o clique se houver pinguim. Correção estrutural possível: criar os prédios num bloco `do { ... await Pinguim(...) }` dentro do laço, para morrerem quando o pinguim chega (exige ajustar o Lua para manter a equivalência) | Cap. 5 (tempo de vida segue o escopo: vantagem e armadilha do Atmos; contraste com o repasse explícito do Lua) |
 | No Lua, a ordem das chamadas dentro do quadro é semântica, e um prazo criado num passo só pode contar no seguinte; no Atmos, isso vem do escalonador | `EQUIVALENCIA.md`, seções 2 e 4.1 (seis de oito mutações detectadas são desses detalhes) | Cap. 5 (custo do Lua) |
 | As duas versões fazem exatamente a mesma coisa, quadro a quadro | `EQUIVALENCIA.md`: todos os roteiros, quatro sementes, todos os quadros iguais | Cap. 4 e 5 (validade da comparação) |
-| Com versões limpas e equivalentes, o tamanho fica parecido (1004 × 891 linhas), mas as condicionais caem onde há fases (Bean Counters 22 × 7) | seção 6.2 | Cap. 5 |
+| Com versões limpas e equivalentes, o tamanho fica parecido (1007 × 891 linhas), mas as condicionais caem onde há fases (Bean Counters 22 × 7) | seção 6.2 | Cap. 5 |
 | O jogo estudado tem os cinco padrões do Pingus | `PADROES.md` (máquinas de estados, continuação, despacho, tempo de vida, sinalização, com diagramas) | Cap. 4 (critérios) e 5 |
 | A comparação é entre abordagens, não entre linguagens: o Atmos compila para Lua e imita a sua semântica | manual do Atmos, *DESIGN* ("mimics most of the semantics of Lua") | Cap. 1 e 4 |
 | Céu verifica a concorrência em tempo de compilação, ordena as *trails* pelo código e gerencia memória pelo escopo léxico | TECS 2017; manual do Céu v0.30, *Overview* | Cap. 6 |
@@ -236,12 +236,12 @@ próxima em `tempo`/`evento`, e o Centro guarda a fase num campo só
 ### 6.2 Métricas (`python3 tools/metricas.py`)
 
 Contagens léxicas, sem linhas em branco nem comentários. Fica de fora só o
-`ambiente.lua` (cópia do `atmos.env.pico` com o relógio real); o script
+`ambiente.lua` (cópia do `atmos.env.pico` com passo fixo); o script
 avisa se algum outro arquivo de `src/` não for contado.
 
 | Programa | LOC Lua | LOC Atmos | Atmos/Lua | funções Lua | tasks + funcs Atmos | if/elseif Lua | if/ifs Atmos |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| main e jogo (fluxo de telas) | 69 | 21 | 0,30 | 7 | 0+0 | 8 | 0 |
+| main e jogo (fluxo de telas) | 72 | 21 | 0,29 | 8 | 0+0 | 8 | 0 |
 | menu | 34 | 36 | 1,06 | 3 | 1+0 | 1 | 0 |
 | personalização | 69 | 80 | 1,16 | 6 | 1+2 | 4 | 1 |
 | praça | 160 | 142 | 0,89 | 17 | 4+2 | 12 | 3 |
@@ -249,7 +249,7 @@ avisa se algum outro arquivo de `src/` não for contado.
 | Bean Counters | 288 | 265 | 0,92 | 31 | 5+2 | 22 | 7 |
 | Pega Puffles | 153 | 174 | 1,14 | 12 | 2+4 | 12 | 11 |
 | base e componentes | 84 | 64 | 0,76 | 20 | 5+6 | 2 | 4 |
-| **total** | **1004** | **891** | **0,89** | | | | |
+| **total** | **1007** | **891** | **0,88** | | | | |
 
 | Programa | campos de estado Lua (`self.x =`) | `var` Atmos | alvos de `set` Atmos |
 |---|---:|---:|---:|
@@ -277,8 +277,8 @@ Construções de concorrência no Atmos:
 
 Leitura dos números:
 
-- **tamanho**: o Atmos tem 11% menos linhas (891 × 1004). A maior diferença
-  está no fluxo de telas (21 × 69), em que a troca de telas é um laço com
+- **tamanho**: o Atmos tem 12% menos linhas (891 × 1007). A maior diferença
+  está no fluxo de telas (21 × 72), em que a troca de telas é um laço com
   `await`;
 - **condicionais**: caem no Atmos onde há fases (Bean Counters 22 × 7, praça
   12 × 3, fluxo 8 × 0). No Dojo e no Pega Puffles ficam perto, porque ali os

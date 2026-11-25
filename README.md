@@ -141,7 +141,7 @@ docs/         ANALISE_TCC.md, EQUIVALENCIA.md, PADROES.md, ADEQUACOES_NYSTROM.md
 ## Teste de equivalência
 
 O teste roda as duas versões sem janela (driver `offscreen` do SDL), com o
-mesmo roteiro de entradas, relógio virtual e semente fixa, e compara o que
+mesmo roteiro de entradas, passo fixo e semente fixa, e compara o que
 cada uma desenha em cada quadro:
 
 ```bash
