@@ -27,8 +27,14 @@ function BeanCounters:init ()
     self.cargas = {}
     self.pinguim = Pinguim:new(self, self.cargas, self.plataforma)
     self.placar = 0
-    self.lancamento = Temporizador:new(0.5 * Temporizador.S)   -- próxima carga
-    self.fim = nil
+    -- duas máquinas de estados (Nystrom, State), cada uma com o seu prazo:
+    --   lancador: "lancando" (próxima carga em prazo_lancamento) ou "parado"
+    --             (o caminhão para 2 s depois que o pinguim é derrubado)
+    --   fase:     "jogando" ou "acabando" (0,5 s até devolver o placar)
+    self.lancador = "lancando"
+    self.prazo_lancamento = Temporizador:new(0.5 * Temporizador.S)
+    self.fase = "jogando"
+    self.prazo_fim = nil
 end
 
 -- avisos do pinguim ---------------------------------------------------------
@@ -44,37 +50,42 @@ function BeanCounters:ao_entregar ()
 end
 
 function BeanCounters:ao_ser_atingido ()
-    self.lancamento = Temporizador:new(2 * Temporizador.S)    -- o caminhão para 2 s
+    self.lancador = "parado"
+    self.prazo_lancamento = Temporizador:new(2 * Temporizador.S)
     if self.pinguim.vidas == 0 then self:acaba() end
 end
 
 function BeanCounters:acaba ()
-    if not self.fim then
-        self.fim = Temporizador:new(0.5 * Temporizador.S)
+    if self.fase == "jogando" then
+        self.fase = "acabando"
+        self.prazo_fim = Temporizador:new(0.5 * Temporizador.S)
     end
 end
 
 -------------------------------------------------------------------------------
 
+-- lança uma carga e marca a próxima (também ao fim dos 2 s parado)
 function BeanCounters:lanca ()
     self.cargas[#self.cargas + 1] = Carga:new()
-    self.lancamento = Temporizador:new((0.2 + (math.random() * 0.8)) * Temporizador.S)
+    self.lancador = "lancando"
+    self.prazo_lancamento = Temporizador:new((0.2 + (math.random() * 0.8)) * Temporizador.S)
 end
 
 -- devolve o placar quando o jogo acaba. A ordem dos passos é a da versão
--- Atmos; prazos criados durante o passo só contam a partir do próximo.
+-- Atmos; prazos criados durante o passo só contam a partir do próximo (o
+-- pinguim pode trocar o prazo do lançador ao ser derrubado, neste passo).
 function BeanCounters:tempo (dt)
-    local lancamento, fim = self.lancamento, self.fim
+    local prazo_lancamento, fase = self.prazo_lancamento, self.fase
     for _, c in ipairs(self.cargas) do
         c:tempo(dt)
     end
     lista.tira_mortos(self.cargas)
     self.pinguim:tempo(dt)
     lista.tira_mortos(self.cargas)
-    if lancamento == self.lancamento and lancamento:tempo(dt) then
+    if prazo_lancamento == self.prazo_lancamento and prazo_lancamento:tempo(dt) then
         self:lanca()
     end
-    if fim and fim:tempo(dt) then
+    if fase == "acabando" and self.prazo_fim:tempo(dt) then
         return self.placar
     end
     return nil

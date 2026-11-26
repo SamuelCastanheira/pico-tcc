@@ -18,6 +18,9 @@ function Carta:init (dono, rect, tipo)
     self.tipo = tipo
     self.batalha = (dono == "player") and {'%', x=0.8, y=0.3, w=0.2, h=0}
                                        or {'%', x=0.2, y=0.3, w=0.2, h=0}
+    -- estado (Nystrom, State): "mao" (de frente ou de costas, na mão) ou
+    -- "jogada" (no campo de batalha, com o resultado, por 2 s)
+    self.estado = "mao"
     self.resultado = nil            -- 1, 0 ou -1, depois de jogada
     self.prazo = nil
     self.viva = true
@@ -45,18 +48,19 @@ function Carta:compara (outra)
 end
 
 function Carta:joga (resultado)
+    self.estado = "jogada"
     self.resultado = resultado
     self.prazo = Temporizador:new(2 * Temporizador.S)
 end
 
 function Carta:tempo (dt)
-    if self.prazo and self.prazo:tempo(dt) then
+    if self.estado == "jogada" and self.prazo:tempo(dt) then
         self.viva = false
     end
 end
 
 function Carta:desenha ()
-    if not self.resultado then
+    if self.estado == "mao" then
         local img = (self.dono == "player") and self.tipo.img or (IMGS.."carta_azul.png")
         pico.output.draw.image(img, self.rect)
     else

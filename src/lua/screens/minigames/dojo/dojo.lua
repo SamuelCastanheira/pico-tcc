@@ -31,7 +31,11 @@ function Dojo:init ()
     self.vitorias = 0
     self.derrotas = 0
     self.rodada = 0
-    self.espera = nil       -- prazo do resultado da rodada (nil: esperando o clique)
+    -- máquina de estados da rodada (Nystrom, State): "escolhendo" (esperando
+    -- o clique numa carta) ou "mostrando" (o resultado fica 2 s na tela, até
+    -- prazo_resultado acabar)
+    self.fase = "escolhendo"
+    self.prazo_resultado = nil
     self.mao = { player = self:sorteia("player"), enemy = self:sorteia("enemy") }
 end
 
@@ -69,11 +73,12 @@ function Dojo:joga (carta)
     carta:joga(r)
     inimigo:joga(-r)
     self.rodada = self.rodada + 1
-    self.espera = Temporizador:new(2 * Temporizador.S)
+    self.fase = "mostrando"
+    self.prazo_resultado = Temporizador:new(2 * Temporizador.S)
 end
 
 function Dojo:evento (e)
-    if self.espera then return nil end
+    if self.fase ~= "escolhendo" then return nil end
     for _, c in ipairs(self.mao.player) do
         if c:clicada(e) then
             self:joga(c)
@@ -91,8 +96,9 @@ function Dojo:tempo (dt)
         end
         lista.tira_mortos(self.mao[dono])
     end
-    if self.espera and self.espera:tempo(dt) then
-        self.espera = nil
+    if self.fase == "mostrando" and self.prazo_resultado:tempo(dt) then
+        self.fase = "escolhendo"
+        self.prazo_resultado = nil
         if self.rodada == NUM_CARTAS then
             if self.vitorias > self.derrotas then return 100 end
             if self.vitorias == self.derrotas then return 50 end
