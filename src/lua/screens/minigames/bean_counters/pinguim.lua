@@ -9,7 +9,7 @@
 local Objeto = require("util.objeto")
 local Temporizador = require("util.temporizador")
 
-local BASE = "../../assets/imgs/bean_counters/"
+local BASE = require("util.caminhos").IMGS .. "bean_counters/"
 local CARGA_MAXIMA = 5
 local VEL = 0.8             -- fração da tela por segundo, sem carga
 

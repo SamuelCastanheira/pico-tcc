@@ -4,7 +4,7 @@
 local Objeto = require("util.objeto")
 local Temporizador = require("util.temporizador")
 
-local IMGS = "../../assets/imgs/dojo/"
+local IMGS = require("util.caminhos").IMGS .. "dojo/"
 
 -- cada elemento vence o seguinte nesta tabela
 local VENCE = { GELO = "AGUA", AGUA = "FOGO", FOGO = "GELO" }

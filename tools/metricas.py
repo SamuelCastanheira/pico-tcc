@@ -49,8 +49,9 @@ PROGRAMAS = [
       ("image.atm", "image_hover.atm", "botao.atm", "xclickable.atm", "xcollidable.atm")]),
 ]
 # Fora da contagem de propósito: ambiente.lua é a cópia do atmos.env.pico
-# (biblioteca do Atmos) com o relógio real, não código do jogo.
-FORA = {ATM / "ambiente.lua"}
+# (biblioteca do Atmos) com passo fixo, e util/caminhos.lua (igual nas duas
+# versões) só calcula a pasta das imagens; nenhum dos dois é lógica do jogo.
+FORA = {ATM / "ambiente.lua", ATM / "util/caminhos.lua", LUA / "util/caminhos.lua"}
 
 
 def nao_contados():

@@ -1,5 +1,6 @@
 val Image = require "util/components/image"
 val XClickable = require "util/components/xclickable"
+val IMGS = require("util/caminhos").IMGS
 
 ;; carta: na mão até ser jogada (:present); depois, 2 s no campo de batalha
 ;; com o resultado. As cartas do jogador avisam o Dojo quando clicadas.
@@ -16,7 +17,7 @@ task Carta(id, rect, tipo, dojo)
     val battle_rect = if (id == :player) => ['%', x=0.8, y=0.3, w=0.2, h=0] =>
         ['%', x=0.2, y=0.3, w=0.2, h=0]
 
-    val verso = "../../assets/imgs/dojo/carta_azul.png"
+    val verso = IMGS ++ "dojo/carta_azul.png"
 
     if (id == :player) => spawn XClickable(dojo, task)
 
@@ -29,7 +30,7 @@ task Carta(id, rect, tipo, dojo)
     spawn Image(battle_rect, path)
 
     watching 2s {
-        await Image(battle_rect, (if r.resul > -1 => "../../assets/imgs/dojo/ok.png" => "../../assets/imgs/dojo/x.png"))
+        await Image(battle_rect, (if r.resul > -1 => IMGS ++ "dojo/ok.png" => IMGS ++ "dojo/x.png"))
     }
 }
 

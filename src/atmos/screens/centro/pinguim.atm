@@ -1,6 +1,7 @@
 val Image = require "util/components/image"
 val XCollidable = require "util/components/xcollidable"
 val Vetor = require "util/vetor"
+val IMGS = require("util/caminhos").IMGS
 
 func get_direcao (vel) {
     var setor = 2       ;; parado: virado para o sul ("000"), como no Lua
@@ -19,7 +20,7 @@ val COM_SPRITE = [
 ]
 
 func get_img (vel) {
-    var base = "../../assets/imgs/pinguim"
+    var base = IMGS ++ "pinguim"
     var direcao = get_direcao(vel)
     val c = if COM_SPRITE@(cor_pinguim) => cor_pinguim => "amarelo"
     string.format("%s/%s/%03d.png", base, c, direcao) 

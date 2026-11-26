@@ -1,10 +1,11 @@
 val XCollidable = require "util/components/xcollidable"
+val IMGS = require("util/caminhos").IMGS
 
 val carga_maxima = 5
 val VEL = 0.8           ;; fração da tela por segundo, sem carga
 
 func img_carga (n) {
-    string.format("../../assets/imgs/bean_counters/penguin%d.webp", n)
+    string.format(IMGS ++ "bean_counters/penguin%d.webp", n)
 }
 
 ;; avisa o jogo (task BeanCounters) com :pinguim.coleta, :pinguim.entrega e

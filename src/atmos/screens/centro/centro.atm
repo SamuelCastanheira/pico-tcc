@@ -4,12 +4,13 @@ val Predio = require "screens/centro/predio"
 val Dojo = require "screens/minigames/dojo/dojo"
 val BeanCounters = require "screens/minigames/bean_counters/bean_counters"
 val PegaPuffles = require "screens/minigames/pega_puffles/pega_puffles"
+val IMGS = require("util/caminhos").IMGS
 
 task Centro(){
     spawn Image(r, img) where
     {
         r = [ '%', x=0.5, y=0.5, w=1, h=1]
-        img = "../../assets/imgs/centro.png"
+        img = IMGS ++ "centro.png"
     }
 
     spawn Moeda()
@@ -19,20 +20,20 @@ task Centro(){
     spawn @predios Predio(:BEAN,
         ['%', x=0.20, y=0.4, w=0.4, h=0.4],
         ['%', x=0.20, y=0.4, w=0.21, h=0.21],
-        "../../assets/imgs/coffe.png",
-        "../../assets/imgs/coffe_hover.png", task)
+        IMGS ++ "coffe.png",
+        IMGS ++ "coffe_hover.png", task)
     
     spawn @predios Predio(:DOJO, 
         ['%', x=0.72, y=0.39, w=0.35, h=0.35],
         ['%', x=0.72, y=0.39, w=0.21, h=0.21],
-        "../../assets/imgs/dojo/dojo.png",
-        "../../assets/imgs/dojo/dojo_hover.png", task)
+        IMGS ++ "dojo/dojo.png",
+        IMGS ++ "dojo/dojo_hover.png", task)
 
     spawn @predios Predio(:PUFF,
         ['%', x=0.5, y=0.4, w=0.35, h=0.35],
         ['%', x=0.5, y=0.4, w=0.21, h=0.21],
-        "../../assets/imgs/pet_shop.png",
-        "../../assets/imgs/pet_shop_hover.png", task)
+        IMGS ++ "pet_shop.png",
+        IMGS ++ "pet_shop_hover.png", task)
 
     watching :key.dn until (it.key == :Escape) {
         loop {
@@ -54,7 +55,7 @@ task Moeda()
 {
     spawn Image(r, img) where{
     r = ['%',x=0.05, y=0.05, w=0.05, h=0]
-    img = "../../assets/imgs/moeda.png"}
+    img = IMGS ++ "moeda.png"}
 
     loop on :draw
     {

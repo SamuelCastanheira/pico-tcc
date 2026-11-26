@@ -3,8 +3,14 @@
 -- A cada quadro: o relógio avança um passo fixo (tempo), depois chega o
 -- evento de entrada, se houver (evento), e então tudo é desenhado. É a mesma
 -- ordem do ambiente da versão Atmos (src/atmos/ambiente.lua).
--- roda com "lua main.lua" ou "pico-lua main.lua" (que já carrega o pico)
+-- roda com "lua main.lua" ou "pico-lua main.lua" (que já carrega o pico),
+-- de qualquer pasta
 pico = pico or require("pico")
+
+-- os módulos são procurados a partir da pasta deste arquivo, e não da pasta
+-- de onde o jogo foi chamado: "lua src/lua/main.lua" também funciona
+local PASTA = debug.getinfo(1, "S").source:gsub("^@", ""):match("^(.*)/[^/]*$") or "."
+package.path = PASTA .. "/?.lua;" .. package.path
 
 local Jogo = require("jogo")
 

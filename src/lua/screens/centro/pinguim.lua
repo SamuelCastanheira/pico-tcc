@@ -4,6 +4,7 @@ local Objeto = require("util.objeto")
 local Temporizador = require("util.temporizador")
 local Vetor = require("util.vetor")
 
+local IMGS = require("util.caminhos").IMGS
 local VELOCIDADE = 0.2      -- fração da tela por segundo
 local CHEGOU = 0.01         -- distância em que o pinguim para no ponto
 
@@ -84,7 +85,7 @@ end
 
 function Pinguim:desenha ()
     local cor = COM_SPRITE[self.jogo.cor_pinguim] and self.jogo.cor_pinguim or "amarelo"
-    local img = string.format("../../assets/imgs/pinguim/%s/%03d.png", cor, self:direcao())
+    local img = string.format("%spinguim/%s/%03d.png", IMGS, cor, self:direcao())
     pico.output.draw.image(img, self.rect)
 end
 

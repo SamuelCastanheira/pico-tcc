@@ -1,5 +1,6 @@
 val Image = require "util/components/image"
 val Botao = require "util/components/botao"
+val IMGS = require("util/caminhos").IMGS
 
 val cores = [
     "amarelo",
@@ -32,7 +33,7 @@ task Personalizar () {
 
     spawn Image(r, img) where {
         r = ['%', x=0.5, y=0.5, w=1, h=1]
-        img = "../../assets/imgs/background_personalizar.png"
+        img = IMGS ++ "background_personalizar.png"
     }
 
     ;; a cor clicada no quadro passa a ser a do pinguim (vale também no centro)
@@ -52,7 +53,7 @@ task Personalizar () {
     val r_pinguim = ['%', x=0.3, y=0.35, w=0.3, h=0]
     spawn {
         loop on :draw {
-            val base_pinguins = "../../assets/imgs/personalizar/pinguim"
+            val base_pinguins = IMGS ++ "personalizar/pinguim"
             pico.output.draw.image(string.format("%s_%s.png", base_pinguins, cor_pinguim), r_pinguim)
         }
     }
@@ -69,8 +70,8 @@ task Personalizar () {
     await Botao(
         :VOLTAR,
         ['%', x=0.3, y=0.8, w=0.3, h=0],
-        "../../assets/imgs/botoes/b_voltar.png",
-        "../../assets/imgs/botoes/b_voltar_clicado.png",
+        IMGS ++ "botoes/b_voltar.png",
+        IMGS ++ "botoes/b_voltar_clicado.png",
     )
 
 }
@@ -84,10 +85,10 @@ func cria_layer_quadro(){
     ]
 
     pico.set.layer(:quadro_gelo)
-    pico.output.draw.image("../../assets/imgs/personalizar/quadro.png",
+    pico.output.draw.image(IMGS ++ "personalizar/quadro.png",
         ['#', x=1, y=1, w=7, h=5, anchor='NW'])
     loop i, _ in cores {
-        val path = string.format("../../assets/imgs/personalizar/%d.png", i-1)
+        val path = string.format(IMGS ++ "personalizar/%d.png", i-1)
         pico.output.draw.image(path, cor_rect(i))
     }
     pico.set.layer(:world)

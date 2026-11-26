@@ -3,22 +3,23 @@ val Pinguim = require "screens/minigames/bean_counters/pinguim"
 val Carga = require "screens/minigames/bean_counters/carga"
 val tipos = require "screens/minigames/bean_counters/tipos"
 val Plataforma = require "screens/minigames/bean_counters/plataforma"
+val IMGS = require("util/caminhos").IMGS
 
 task BeanCounters() {
     pico.set.window [ title="Bean Counters" ]
     spawn Image(r, img) where {
         r = [ '%', x=0.5, y=0.5, w=1, h=1]
-        img = "../../assets/imgs/bean_counters/background.png"
+        img = IMGS ++ "bean_counters/background.png"
     }
 
     spawn Image(r, img) where {
         r = ['%', x=1, y=1, w=0.20, h=0.85, anchor='SE']
-        img = "../../assets/imgs/bean_counters/trucker.png"
+        img = IMGS ++ "bean_counters/trucker.png"
     }
 
     spawn Image(r, img) where {
         r = ['%', x=0.5, y=1, w=1, h=0.4, anchor='S']
-        img = "../../assets/imgs/bean_counters/neve.png"
+        img = IMGS ++ "bean_counters/neve.png"
     }
 
     ;; layers das cargas (o café gira), criados uma vez por partida
@@ -28,7 +29,7 @@ task BeanCounters() {
 
     pin plataforma = tasks()
     spawn @(plataforma) Plataforma(['%', x=0.13, y=0.86, w=0.30, h=0.15],
-    "../../assets/imgs/bean_counters/plataforma.png", task)
+    IMGS ++ "bean_counters/plataforma.png", task)
 
     pin cargas = tasks()
     

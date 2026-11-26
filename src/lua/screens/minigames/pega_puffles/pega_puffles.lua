@@ -6,7 +6,7 @@ local Temporizador = require("util.temporizador")
 local Puffle = require("screens.minigames.pega_puffles.puffle")
 local lista = require("util.lista")
 
-local IMGS = "../../assets/imgs/puffle_roundup/"
+local IMGS = require("util.caminhos").IMGS .. "puffle_roundup/"
 local CORES = { "amarelo", "azul", "branco", "vermelho", "verde",
                 "laranja", "rosa", "roxo", "preto", "marrom" }
 

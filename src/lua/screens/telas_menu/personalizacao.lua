@@ -1,7 +1,7 @@
 local Objeto = require("util.objeto")
 local Botao = require("util.botao")
 
-local IMGS = "../../assets/imgs/"
+local IMGS = require("util.caminhos").IMGS
 
 local cores = {
     "amarelo", "avermelhado", "azul_forte", "ciano", "cinza",

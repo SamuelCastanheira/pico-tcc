@@ -7,9 +7,10 @@
 ;;   cafe      se o pinguim pode pegar
 ;;   atingido  imagem do pinguim derrubado por esta carga (no café, o
 ;;             pinguim com um saco a mais que a carga máxima)
+val IMGS = require("util/caminhos").IMGS
 
 func img (nome) {
-    string.format("../../assets/imgs/bean_counters/%s.webp", nome)
+    string.format(IMGS ++ "bean_counters/%s.webp", nome)
 }
 
 val cafe = [img = img("Coffe_bag"), cafe = true, atingido = img("penguin6")]

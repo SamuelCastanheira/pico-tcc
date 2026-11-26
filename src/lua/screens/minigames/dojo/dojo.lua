@@ -6,7 +6,7 @@ local Temporizador = require("util.temporizador")
 local Carta = require("screens.minigames.dojo.carta")
 local lista = require("util.lista")
 
-local IMGS = "../../assets/imgs/dojo/"
+local IMGS = require("util.caminhos").IMGS .. "dojo/"
 local NUM_CARTAS = 3
 
 local BARALHO = {

@@ -1,3 +1,5 @@
+val pasta = (arg && arg@1 && string.match(arg@1, "^(.*)/")) || "."
+set package.path = pasta ++ "/?.lua;" ++ package.path     ;; roda de qualquer pasta
 require "ambiente"     ;; atmos.env.pico com passo fixo (ver ambiente.lua)
 set pico = require "pico"
 

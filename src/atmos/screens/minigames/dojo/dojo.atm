@@ -1,13 +1,14 @@
 val Image = require "util/components/image"
 val Carta = require "screens/minigames/dojo/carta"
+val IMGS = require("util/caminhos").IMGS
 
 val num_cartas = 3
 
 val cartas = [
-    [elem = :FOGO, power = 4, img = "../../assets/imgs/dojo/fogo_4.png"],
-    [elem = :FOGO, power = 7, img = "../../assets/imgs/dojo/fogo_7.png"],
-    [elem = :GELO, power = 5, img = "../../assets/imgs/dojo/gelo_5.png"],
-    [elem = :GELO, power = 6, img = "../../assets/imgs/dojo/gelo_6.png"],
+    [elem = :FOGO, power = 4, img = IMGS ++ "dojo/fogo_4.png"],
+    [elem = :FOGO, power = 7, img = IMGS ++ "dojo/fogo_7.png"],
+    [elem = :GELO, power = 5, img = IMGS ++ "dojo/gelo_5.png"],
+    [elem = :GELO, power = 6, img = IMGS ++ "dojo/gelo_6.png"],
 ]
 
 ;; cada elemento vence o seguinte nesta tabela
@@ -20,7 +21,7 @@ task Dojo(){
 
     spawn Image(r, img) where {
         r = [ '%', x=0.5, y=0.5, w=1, h=1]
-        img = "../../assets/imgs/dojo/background.png"
+        img = IMGS ++ "dojo/background.png"
     }
 
     pin playerDeck = tasks(num_cartas)

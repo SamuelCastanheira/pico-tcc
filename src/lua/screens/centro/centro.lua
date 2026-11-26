@@ -6,7 +6,7 @@ local Objeto = require("util.objeto")
 local Predio = require("screens.centro.predio")
 local Pinguim = require("screens.centro.pinguim")
 
-local IMGS = "../../assets/imgs/"
+local IMGS = require("util.caminhos").IMGS
 
 local MINIGAMES = {
     BEAN = "screens.minigames.bean_counters.bean_counters",

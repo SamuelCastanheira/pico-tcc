@@ -10,7 +10,7 @@ local TIPOS = require("screens.minigames.bean_counters.tipos")
 local Plataforma = require("screens.minigames.bean_counters.plataforma")
 local lista = require("util.lista")
 
-local BASE = "../../assets/imgs/bean_counters/"
+local BASE = require("util.caminhos").IMGS .. "bean_counters/"
 
 local BeanCounters = Objeto:extend()
 

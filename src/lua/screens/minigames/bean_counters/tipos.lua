@@ -7,7 +7,7 @@
 --   cafe      se o pinguim pode pegar
 --   atingido  imagem do pinguim derrubado por esta carga (no café, o
 --             pinguim com um saco a mais que a carga máxima)
-local BASE = "../../assets/imgs/bean_counters/"
+local BASE = require("util.caminhos").IMGS .. "bean_counters/"
 
 local CAFE = { img = BASE.."Coffe_bag.webp", cafe = true, atingido = BASE.."penguin6.webp" }
 

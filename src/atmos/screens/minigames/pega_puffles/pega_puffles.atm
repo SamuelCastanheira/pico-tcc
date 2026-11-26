@@ -1,17 +1,18 @@
 val Image = require "util/components/image"
 val Puffle = require "screens/minigames/pega_puffles/puffle"
+val IMGS = require("util/caminhos").IMGS
 
 val path_puffles = [
-    "../../assets/imgs/puffle_roundup/puffle_amarelo.png",
-    "../../assets/imgs/puffle_roundup/puffle_azul.png",
-    "../../assets/imgs/puffle_roundup/puffle_branco.png",
-    "../../assets/imgs/puffle_roundup/puffle_vermelho.png",
-    "../../assets/imgs/puffle_roundup/puffle_verde.png",
-    "../../assets/imgs/puffle_roundup/puffle_laranja.png",
-    "../../assets/imgs/puffle_roundup/puffle_rosa.png",
-    "../../assets/imgs/puffle_roundup/puffle_roxo.png",
-    "../../assets/imgs/puffle_roundup/puffle_preto.png",
-    "../../assets/imgs/puffle_roundup/puffle_marrom.png"
+    IMGS ++ "puffle_roundup/puffle_amarelo.png",
+    IMGS ++ "puffle_roundup/puffle_azul.png",
+    IMGS ++ "puffle_roundup/puffle_branco.png",
+    IMGS ++ "puffle_roundup/puffle_vermelho.png",
+    IMGS ++ "puffle_roundup/puffle_verde.png",
+    IMGS ++ "puffle_roundup/puffle_laranja.png",
+    IMGS ++ "puffle_roundup/puffle_rosa.png",
+    IMGS ++ "puffle_roundup/puffle_roxo.png",
+    IMGS ++ "puffle_roundup/puffle_preto.png",
+    IMGS ++ "puffle_roundup/puffle_marrom.png"
 ]
 
 task PegaPuffles () {
@@ -23,7 +24,7 @@ task PegaPuffles () {
 
     spawn Image(r, img) where {
         r = [ '%', x=0.5, y=0.5, w=1, h=1]
-        img = "../../assets/imgs/puffle_roundup/background.png"
+        img = IMGS ++ "puffle_roundup/background.png"
     }
 
     pin puffles = tasks(#path_puffles)
@@ -47,7 +48,7 @@ task PegaPuffles () {
     ;; as árvores cobrem os puffles, como no Lua
     spawn Image(r, img) where {
         r = [ '%', x=0.5, y=0.5, w=1, h=1]
-        img = "../../assets/imgs/puffle_roundup/arvores.png"
+        img = IMGS ++ "puffle_roundup/arvores.png"
     }
 
     spawn {
