@@ -1001,19 +1001,22 @@ Métricas (`python3 tools/metricas.py`, que agora conta `util/vetor.lua`):
 
 | Programa | LOC Lua antes → depois | LOC Atmos antes → depois | if Lua antes → depois |
 |---|---:|---:|---:|
-| fluxo de telas | 62 → 67 | 21 → 21 | 5 → 8 |
-| personalização | 68 → 69 | 80 → 80 | 4 → 4 |
-| praça | 169 → 160 | 142 → 142 | 16 → 12 |
-| Dojo | 152 → 152 | 108 → 109 | 16 → 16 |
-| Bean Counters | 284 → 312 | 262 → 265 | 22 → 23 |
-| Pega Puffles | 159 → 153 | 174 → 174 | 13 → 12 |
+| fluxo de telas | 62 → 69 | 21 → 23 | 5 → 8 |
+| personalização | 68 → 69 | 80 → 81 | 4 → 4 |
+| praça | 169 → 161 | 142 → 144 | 16 → 12 |
+| Dojo | 152 → 152 | 108 → 111 | 16 → 16 |
+| Bean Counters | 284 → 312 | 262 → 268 | 22 → 23 |
+| Pega Puffles | 159 → 153 | 174 → 175 | 13 → 12 |
 | base e componentes | 63 → 84 | 64 → 64 | 1 → 2 |
-| **total** | **991 → 1031** | **887 → 891** | |
+| **total** | **991 → 1034** | **887 → 903** | |
 
-O Lua cresce 40 linhas no total: o `vetor.lua` (21 linhas), a troca de tela
+O Lua cresce 43 linhas no total: o `vetor.lua` (21 linhas), a troca de tela
 explícita no `Jogo` e as máquinas de estados explícitas (A9: 29 linhas)
-somam mais do que as repetições removidas. A leitura dos números não muda: o
-Atmos fica cerca de 14% menor, e as condicionais caem onde há fases. A9
+somam mais do que as repetições removidas. O Atmos cresce 16, quase todas da
+linha que importa o caminho das imagens em cada arquivo (as imagens passaram
+a ser procuradas a partir da pasta do código, para o jogo rodar de qualquer
+pasta; não é uma adequação ao Nystrom). A leitura dos números não muda: o
+Atmos fica cerca de 13% menor, e as condicionais caem onde há fases. A9
 mostra um efeito a anotar no texto: seguir o padrão *State* deixa o Lua mais
 legível, mas maior.
 

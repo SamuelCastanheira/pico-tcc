@@ -102,19 +102,20 @@ O projeto foi testado com Lua 5.4.6, `pico-sdl dev-2` e `atmos-lang dev-4`
 ### Versão Lua
 
 ```bash
-cd src/lua && lua main.lua
+lua src/lua/main.lua
 ```
 
-(ou `pico-lua main.lua`)
+(ou `pico-lua src/lua/main.lua`)
 
 ### Versão Atmos
 
 ```bash
-cd src/atmos && atmos main.atm
+atmos src/atmos/main.atm
 ```
 
-Rode cada versão de dentro da sua pasta: as imagens são carregadas por
-caminhos relativos (`../../assets`).
+As duas versões rodam de qualquer pasta: os módulos e as imagens
+(`assets/`) são procurados a partir da pasta do código
+(`src/<versão>/util/caminhos.lua`).
 
 ## Estrutura
 
