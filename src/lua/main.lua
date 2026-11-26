@@ -25,15 +25,27 @@ math.randomseed()
 
 local jogo = Jogo:new()
 
--- passo fixo (Nystrom, Game Loop): cada passo vale o período do quadro do
--- pico, qualquer que seja o tempo real. Assim o tempo do jogo acompanha o
--- real enquanto o quadro couber no período, e o jogo é determinístico. O
--- mesmo passo do ambiente da versão Atmos.
+-- passo fixo com acúmulo do tempo real (Nystrom, Game Loop, "play catch
+-- up"): cada passo vale sempre PASSO, e o número de passos vem do tempo real.
+-- O pico.input.event volta antes do fim do quadro quando chega um evento (o
+-- mouse se movendo, por exemplo): contar um passo por chamada aceleraria o
+-- jogo a cada evento. O atraso acumulado tem um teto (MAX_PASSOS), para um
+-- quadro lento não virar uma avalanche de passos. O mesmo laço do ambiente
+-- da versão Atmos.
 local PASSO = PERIODO * 1000                -- microssegundos
+local MAX_PASSOS = 5
+local antes = pico.get.now()
+local atraso = 0                            -- ms reais ainda não simulados
 
 while not jogo.fim do
     local e = pico.input.event()
-    jogo:tempo(PASSO)
+    local agora = pico.get.now()
+    atraso = math.min(atraso + (agora - antes), MAX_PASSOS * PERIODO)
+    antes = agora
+    while atraso >= PERIODO do
+        jogo:tempo(PASSO)
+        atraso = atraso - PERIODO
+    end
     if e then
         if e.tag == 'quit' then break end
         jogo:evento(e)

@@ -8,11 +8,12 @@
 --     trabalho por quadro, o relógio do programa anda mais devagar que o real.
 --
 -- [2] Alternativa (opcional, desligada por padrão): passo fixo. Com
---     env.passo = 'fixo', cada passo emite o período do quadro que o pico de
---     fato aplica (o valor devolvido por pico.set.expert: 16 ms a 60 fps),
---     qualquer que seja o tempo real. O programa fica determinístico e o seu
---     tempo acompanha o real enquanto o quadro couber no período; se um
---     quadro demorar mais, o programa desacelera em vez de pular adiante.
+--     env.passo = 'fixo', cada :clock vale o período do quadro que o pico
+--     de fato aplica (o valor devolvido por pico.set.expert: 16 ms a 60 fps),
+--     e o número de :clock por passo vem do tempo real acumulado (Nystrom,
+--     "play catch up"), com um teto de 5 por passo. Não basta um :clock por
+--     chamada: pico.input.event volta antes do fim do quadro quando chega um
+--     evento, e o programa aceleraria a cada evento.
 --
 -- fps e passo podem ser mudados depois do require, antes do primeiro passo:
 --   local env = require "atmos.env.pico"
@@ -32,7 +33,8 @@ pico.init(true)
 local periodo = pico.set.expert(true, M.fps)    -- [2] ms por quadro
 
 local fps = M.fps           -- [2] fps aplicado ao pico (muda se M.fps mudar)
-local antes = pico.get.now() -- [1]
+local antes = pico.get.now() -- [1] e [2]
+local atraso = 0             -- [2] ms reais ainda não simulados
 
 function M.quit ()
     pico.init(false)
@@ -51,17 +53,20 @@ function M.step ()
         e = pico.input.event(0)
     else
         e = pico.input.event()
-        local us
+        local agora = pico.get.now()
         if M.passo == 'fixo' then               -- [2]
-            us = periodo * 1000
-            M.now = M.now + periodo
+            atraso = math.min(atraso + (agora - antes), 5 * periodo)
+            antes = agora
+            while atraso >= periodo do
+                M.now = M.now + periodo
+                emit(periodo * 1000)
+                atraso = atraso - periodo
+            end
         else                                    -- [1]
-            local agora = pico.get.now()
-            us = (agora - antes) * 1000
+            emit((agora - antes) * 1000)
             antes = agora
             M.now = agora
         end
-        emit(us)
     end
 
     if e then
