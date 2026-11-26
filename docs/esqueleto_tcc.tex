@@ -1,0 +1,312 @@
+% =============================================================================
+% Esqueleto do TCC: estrutura completa, parágrafo a parágrafo.
+%
+% Como usar: cada seção traz, em comentários, as ideias dos parágrafos (uma
+% linha "P1", "P2"... por parágrafo, na ordem), as fontes a citar e o
+% material pronto no repositório pico-tcc. Escreva o texto embaixo dos
+% comentários, na sua voz. O que já está escrito (introdução e a seção de
+% paradigmas) está marcado como [ESCRITO], com as pendências.
+%
+% Tamanho sugerido entre colchetes, para um TCC de 40 a 50 páginas.
+%
+% Rótulos: use estes em todo o texto (a introdução de hoje mistura
+% cap.background, cap.atmos e cap:...; troque pelos daqui).
+%   cap:introducao, cap:fundamentacao, sec:jogos, sec:paradigmas, sec:eventos,
+%   sec:corrotinas, sec:concorrencia-estruturada, sec:sincrona, cap:atmos,
+%   cap:metodologia, sec:equivalencia, cap:resultados, cap:relacionados,
+%   cap:conclusao
+%
+% Chaves do .bib usadas aqui (criar as que faltam; ver ANALISE_TCC.md 1 e 4):
+%   game-cycle (trocar por Salen e Zimmerman), game_program_patters (Nystrom,
+%   hoje aponta para o Cormen), evolution-off-lua (2025), lua-hopl (2007),
+%   programming-in-lua, structured-concurrenc-a-review (Chen e You, ICPP W
+%   2022), smith-nurseries, adya-cooperative, moura-coroutines,
+%   berry-preemption, esterel, sc-sant-anna, pingus-ceu, ceu-tecs,
+%   atmos-manual, bohm-jacopini, dijkstra-goto, booch-ooad,
+%   gamma-design-patterns, uwaterloo_oo_languages, raynal
+% =============================================================================
+
+% -----------------------------------------------------------------------------
+% RESUMO [ESCRITO; 1 p.]
+% Pendências: números de linhas (agora 1002 em Lua e 891 em Atmos; o "22 para
+% 7" continua); "Keywords" vira "Palavras-chave".
+% -----------------------------------------------------------------------------
+
+% =============================================================================
+\chapter{Introdução}\label{cap:introducao}
+% [ESCRITO; 2 p.]
+% Pendências: [2] do Observer aponta para o Cormen (corrigir a chave
+% game_program_patters); rótulos dos capítulos; cortar "Esses resultados
+% ajudam a compreender não apenas..., mas também..." (enchimento); se quiser,
+% uma frase com a pergunta de pesquisa explícita (em que as duas abordagens
+% diferem em expressividade, correção e custo, para o mesmo comportamento).
+% =============================================================================
+
+% =============================================================================
+\chapter{Fundamentação Teórica}\label{cap:fundamentacao}
+% [10 a 12 p.] Ordem igual à anunciada na introdução: laço de jogo, OO,
+% eventos, concorrência cooperativa, concorrência estruturada, síncrona.
+% Cada seção termina com uma frase de ponte para a seguinte.
+% =============================================================================
+
+% -----------------------------------------------------------------------------
+\section{Jogos: laço, atualização e estados}\label{sec:jogos}
+% [2 p.] Não redefinir o laço nem "comportamento" (a introdução já fez):
+% aprofundar.
+% P1 O laço: tratar a entrada, atualizar, desenhar; nunca espera a entrada
+%    (diferente do laço de eventos de uma interface). Uma passada = um quadro.
+%    Fonte: Nystrom, Game Loop. Exemplo: o while do main.lua.
+% P2 O tempo de cada passo: variável ou fixo; o passo fixo dá determinismo e
+%    física estável. O jogo usa passo fixo igual ao período do quadro do
+%    pico-sdl (16 ms a 60 fps). Fonte: Nystrom, Game Loop.
+%    Material: ADEQUACOES_NYSTROM.md A8.
+% P3 Update Method: cada objeto avança um passo por chamada; a ordem das
+%    atualizações importa, e criar ou remover objetos durante a atualização
+%    exige cuidado. Dizer aqui que cada chamada precisa retornar dentro do
+%    quadro (a seção de paradigmas depende disso). Fonte: Nystrom, Update
+%    Method. Gancho para o custo do Lua no cap:resultados.
+% P4 Máquinas de estados: a "sopa de flags", a definição (estados fixos, um
+%    ativo, entradas, transições), o padrão State. Exemplo: Jogo.tela (o
+%    Jogo delega à tela corrente). Fonte: Nystrom, State; o estudo do Pingus
+%    aponta as máquinas de estados como o padrão mais comum.
+% P5 Ponte: a etapa de um comportamento vira campo (Dojo: rodada, espera);
+%    a sec:eventos trata do custo disso.
+
+% -----------------------------------------------------------------------------
+\section{Programação Estruturada e Orientada a Objetos}\label{sec:paradigmas}
+% [ESCRITO; 3 p.] Hoje é a seção 2.1 do PDF; vira 2.2.
+% Pendências:
+%  - trocar a listagem do Carta:compara pela versão com VENCE (ADEQUACOES A2);
+%  - na subseção Objetos em Lua, a herança por delegação atribuída ao Self
+%    (lua-hopl), Nystrom citando o Self, e "mecanismo, não política"
+%    (ADEQUACOES_NYSTROM.md 11.4);
+%  - comentários da listagem do Objeto sem acento (ou literate no listings);
+%  - menos trios de exemplos e menos dois-pontos (soa artificial).
+
+% -----------------------------------------------------------------------------
+\section{Eventos e inversão de controle}\label{sec:eventos}
+% [2 p.]
+% P1 Programação orientada a eventos: o programa registra tratadores, e quem
+%    chama o código é o laço ou o ambiente (inversão de controle). Em jogos,
+%    os eventos são a entrada e o tempo.
+% P2 Adya et al.: separar gerência de tarefas de gerência de pilha. Com
+%    eventos e pilha manual, o estado de cada sequência é guardado entre as
+%    chamadas: stack ripping. A versão Lua é o caso "cooperativo com pilha
+%    manual"; a versão Atmos, "cooperativo com pilha automática".
+%    Fonte: adya-cooperative. Material: ANALISE_TCC.md 2 (primeiro achado).
+% P3 Exemplo: a rodada do Dojo em Lua, campo a campo (espera, rodada,
+%    resultado), sem repetir a introdução: aqui, o código.
+% P4 O Observer como comunicação entre objetos por avisos; Nystrom distingue
+%    o Observer (síncrono) do Event Queue (desacopla também no tempo).
+%    Fonte: Nystrom, Observer e Event Queue. Material: ADEQUACOES 10.2.
+% P5 Ponte: corrotinas guardam a pilha de cada sequência.
+
+% -----------------------------------------------------------------------------
+\section{Concorrência cooperativa e corrotinas}\label{sec:corrotinas}
+% [1,5 p.] Substitui a 2.1.4 atual (genérica e sobre concorrência
+% assíncrona, o oposto do Atmos): manter só o necessário, como contraste.
+% P1 Concorrência em poucas linhas: vários fluxos que progridem
+%    intercalados. Na preemptiva e assíncrona, a ordem não é determinada pelo
+%    programa (não determinismo, sincronização). Fonte: raynal.
+% P2 Na cooperativa, cada fluxo cede o controle explicitamente; não há
+%    intercalação no meio de uma operação.
+% P3 Corrotinas: de Moura e Ierusalimschy (assimétricas completas, com o
+%    poder de continuações one-shot); as de Lua são assimétricas e stackful.
+%    Fontes: moura-coroutines, lua-hopl.
+% P4 Elas entraram em Lua também a pedido de programadores de jogos, para
+%    suspender um personagem e continuá-lo depois (lua-hopl, seção 6.7;
+%    Grim Fandango). As tasks do Atmos são corrotinas de Lua.
+% P5 Ponte: corrotinas sozinhas não dizem quanto vive cada fluxo.
+
+% -----------------------------------------------------------------------------
+\section{Concorrência estruturada}\label{sec:concorrencia-estruturada}
+% [1,5 p.]
+% P1 Smith: o "go" solto é como o goto; nurseries prendem as tarefas a um
+%    bloco. Fonte: smith-nurseries.
+% P2 Definição: o tempo de vida de cada tarefa segue a estrutura do
+%    programa; uma tarefa termina com o bloco que a criou; cancelamento
+%    seguro. Ligar à regra dos blocos da sec:paradigmas.
+%    Fonte: structured-concurrenc-a-review.
+% P3 Chen e You defendem que ela nasce das corrotinas, não da programação
+%    estruturada. Exemplos em Kotlin, Swift, Trio (uma frase).
+% P4 Ponte: tarefas com escopo léxico são antigas nas linguagens síncronas
+%    (sc-sant-anna).
+
+% -----------------------------------------------------------------------------
+\section{Programação síncrona}\label{sec:sincrona}
+% [1,5 p.]
+% P1 Hipótese de sincronismo: as reações são instantâneas do ponto de vista
+%    lógico; o programa reage a uma sequência de instantes. Fonte: esterel.
+% P2 Esterel: composição paralela (termina quando todos terminam) e
+%    preempção. Fonte: esterel.
+% P3 Berry: preempção segura exige um modelo dependente do tempo; por isso a
+%    concorrência estruturada deveria ser síncrona. Jogos satisfazem a
+%    hipótese. Fontes: berry-preemption, sc-sant-anna.
+% P4 Linhagem até o Atmos: Esterel, Céu, Atmos (uma frase; o detalhe vai
+%    para cap:relacionados). Fonte: ceu-tecs.
+
+% =============================================================================
+\chapter{A Linguagem Atmos}\label{cap:atmos}
+% [6 a 7 p.] Fonte principal: atmos-manual (manual e guia), com versão e data
+% de acesso. Cada conceito com um trecho do jogo. Material: PADROES.md,
+% ADEQUACOES_NYSTROM.md 10, tests/emit/.
+% =============================================================================
+
+\section{Visão geral e ambiente}
+% P1 Experimental, compila para Lua, imita a semântica de Lua; as tasks são
+%    corrotinas de Lua. A comparação é entre abordagens, não entre linguagens.
+% P2 O ambiente emite, a cada passo, o relógio, a entrada e o draw. O jogo usa
+%    um ambiente próprio (ambiente.lua) com passo fixo; a proposta para o
+%    atmos.env.pico (correção do relógio e opção de passo fixo) está em
+%    PROPOSTA_ENV_PICO.md. Exemplo: main.atm (loop { await Menu() ... }).
+
+\section{Tasks, hierarquia e tempo de vida}
+% P1 spawn, task nomeada e bloco anônimo; a task fica presa ao bloco que a
+%    criou; termina com ele. Guia 3.2.
+% P2 pin, pools (tasks(n)), pub. O pin não é o que prende a task ao escopo
+%    (ANALISE_TCC.md 2). Exemplo: pools de cartas e cargas.
+% P3 A armadilha: um escopo largo demais deixa tasks vivas (os prédios
+%    durante o minigame). Pode ficar só anunciada aqui e ir para o cap 5.
+
+\section{Escalonamento determinístico}
+% P1 Ordem do código; cooperativo: a task que acorda executa até o próximo
+%    await (guia 3.1, com o exemplo 1, a1, 2, b1, 3, a2, b2, 4). É o que torna
+%    possível o teste de equivalência.
+
+\section{Eventos}
+% P1 await com padrões e emit; o emit é síncrono: "roda até o fim antes de
+%    passar à instrução seguinte" (manual). Material: ADEQUACOES 10.1,
+%    tests/emit/emit_sync.atm e emit_task.atm.
+% P2 Alcance: a task que emite e as descendentes; blocos anônimos contam
+%    como a task nomeada que os contém; emit @(task) para uma task
+%    específica. Exemplo: emit @(jogo) :pinguim.coleta, XClickable(alvo, me).
+% P3 Uma frase ligando ao Observer (o emit é o Observer como primitiva da
+%    linguagem); a discussão completa vai para o cap 5.
+
+\section{Compostos}
+% P1 par :any e :all, watching, loop on, toggle, cada um com o trecho do jogo
+%    (menu com par :any; Escape com watching; entrega com toggle).
+%    Material: PADROES.md 3.
+
+\section{Finalização, aborto e erros}
+% P1 defer e abort (desenrolam os blocos, executam os defer em ordem
+%    inversa, abortam as tasks presas).
+% P2 throw e catch; o erro sobe pela hierarquia de quem criou a task, não
+%    para quem emitiu; o catch não captura erros do Lua (não documentado,
+%    visto em teste). Traço bidimensional. Material: ADEQUACOES 10.3,
+%    tests/emit/erro_*.
+
+% =============================================================================
+\chapter{Metodologia e Implementações}\label{cap:metodologia}
+% [6 a 7 p.]
+% =============================================================================
+
+\section{O jogo Ilha Geladeira}
+% P1 Telas e minigames (menu, personalização, praça, Dojo, Bean Counters,
+%    Pega Puffles), com uma figura de cada (docs/imgs/). Regras em poucas
+%    linhas cada. Material: README.md.
+% P2 pico-sdl: desenho, entrada, modo expert; as duas versões usam as mesmas
+%    imagens.
+
+\section{A versão Lua}
+% P1 Classes sobre Objeto (tempo, evento, desenha); o Jogo troca de tela
+%    pelo valor devolvido; o Centro com fase explícita; o observador do Bean
+%    Counters; o Temporizador. Uma figura do fluxo (PADROES.md).
+
+\section{A versão Atmos}
+% P1 Uma task por entidade; componentes Image, Image_Hover, XClickable,
+%    XCollidable; o fluxo de telas como laço com await. Uma figura da árvore
+%    de tasks.
+
+\section{Revisão segundo os padrões de Nystrom}
+% P1 Rascunho pronto em ADEQUACOES_NYSTROM.md (resposta de 26/11):
+%    revisamos as duas versões, corrigimos as dívidas pequenas nas duas,
+%    igualamos as abstrações auxiliares (duas favoreciam o Atmos) e mantivemos
+%    os desvios próprios da abordagem. Os detalhes, no repositório.
+
+\section{Equivalência por replay determinístico}\label{sec:equivalencia}
+% P1 Ideia: mesmas entradas e tempo controlado devem produzir a mesma saída;
+%    o traço de cada quadro é o conjunto dos desenhos (caixa-preta).
+% P2 Fontes de não determinismo e como foram eliminadas (passo fixo,
+%    semente, entrada roteirizada, ordem de pairs).
+% P3 Roteiros, inclusive os gerados por controladores (o roteiro como fluxo
+%    de comandos, no sentido do Command de Nystrom). Resultados: todos os
+%    quadros iguais, 10 roteiros, 4 sementes. Mutações (sensibilidade).
+%    Material: EQUIVALENCIA.md.
+
+\section{Critérios de comparação}
+% P1 Os padrões de controle do estudo do Pingus (máquinas de estados,
+%    continuação, despacho, tempo de vida, sinalização).
+% P2 Métricas: linhas, condicionais, estado mutável, construções do Atmos
+%    (tools/metricas.py), e o custo de correção (erros encontrados).
+
+% =============================================================================
+\chapter{Resultados e Discussão}\label{cap:resultados}
+% [8 a 10 p.] O coração do TCC: cada seção com o par Lua x Atmos.
+% =============================================================================
+
+\section{Comparação por padrão}
+% Um parágrafo e um par de trechos (ou diagrama) por linha da tabela 6.3 do
+% ANALISE_TCC.md e do PADROES.md:
+% P1 Dojo, rodada (estado em campos x posição no código).
+% P2 Bean Counters, pinguim atordoado (entrada e saída do estado separadas x
+%    uma acima da outra com await 2s).
+% P3 Plataforma (bloqueio x toggle e await 250ms).
+% P4 Praça (ponto e destino x watching).
+% P5 Fim do minigame (continuação: método chamado x linha seguinte ao await).
+% P6 Hierarquia de tempo de vida (viva e tira_mortos x estrutura).
+% P7 Composição: o pinguim monolítico (Component) x uma task por
+%    preocupação e componentes compostos.
+
+\section{Métricas}
+% P1 Tabela (ANALISE_TCC.md 6.2) e leitura: tamanhos próximos, condicionais
+%    caem onde há fases; estado de controle de fase em campos x pontos de
+%    suspensão.
+
+\section{Comunicação e depuração}
+% P1 Observador único do Lua x emit; Observer "pesado e rígido" (Observers
+%    Today) e o observador como ponto do código (ADEQUACOES 10.4).
+% P2 Desacoplamento e alcance: mais desacoplado, mas acoplado à árvore; o
+%    jogo usa emit direcionado onde o alcance causou erro.
+% P3 O custo de seguir uma cadeia de notificações (Nystrom) e o traço
+%    bidimensional; o erro vai para quem criou a task.
+
+\section{Erros que a comparação revelou}
+% P1 Lua: ordem dos passos e prazos criados no passo; plataforma recebendo
+%    com as pilhas cheias; remoção dentro do ipairs.
+% P2 Atmos: alcance (:clicked dos prédios no Dojo; prédios vivos durante o
+%    minigame); until que encerrava o laço de colisões; gravidade dupla.
+% P3 Os dois: o relógio do ambiente sem o processamento; o passo de 1/60 s
+%    contra o período de 16 ms. Material: EQUIVALENCIA.md 5, ANALISE_TCC.md 2.
+
+\section{Custo de execução}
+% P1 O Atmos gasta mais por quadro; com o relógio antigo, isso o deixava
+%    mais lento; com passo fixo, não muda o jogo enquanto o quadro cabe no
+%    período. Material: PROPOSTA_ENV_PICO.md 2.
+
+\section{Ameaças à validade}
+% P1 Um jogo só; versões escritas em momentos diferentes (mitigado pela
+%    revisão e pela equivalência); métricas léxicas; estado global do
+%    pico-sdl nas duas versões.
+
+% =============================================================================
+\chapter{Trabalhos Relacionados}\label{cap:relacionados}
+% [2 p.]
+% P1 Pingus de C++ para Céu (o mais próximo; o que este trabalho acrescenta:
+%    equivalência provada e as duas versões em Lua).
+% P2 Esterel e Céu (linhagem até o Atmos).
+% P3 Concorrência estruturada em Kotlin, Swift, Trio.
+% P4 Reativa funcional e data binding (Observers Tomorrow): fora do escopo,
+%    porque as duas versões redesenham a cena a cada quadro.
+% P5 (opcional) O caso do Doom em Lua, com tag fixa.
+% =============================================================================
+
+% =============================================================================
+\chapter{Conclusão}\label{cap:conclusao}
+% [1,5 p.]
+% P1 Resposta à pergunta, em três frases (expressividade, correção, custo).
+% P2 Contribuições, retomadas sem repetir a introdução.
+% P3 Limitações.
+% P4 Trabalhos futuros: streams e threads do Atmos, um estudo com mais
+%    jogos ou mais programadores, a proposta do atmos.env.pico.
+% =============================================================================

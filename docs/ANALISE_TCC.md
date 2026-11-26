@@ -112,6 +112,10 @@ Jogos: Laço de Atualização com Objetos × Concorrência Estruturada Síncrona
 Se preferir manter "Orientação a Objetos", explique no capítulo 1 que a
 versão Lua é um laço de jogo com objetos sobre metatabelas.
 
+O esqueleto completo, parágrafo a parágrafo, com fontes, material do
+repositório e rótulos, está em [`esqueleto_tcc.tex`](esqueleto_tcc.tex): é a
+estrutura a seguir para não reescrever capítulos inteiros.
+
 Checklist da escrita (atualizado em 24/11/2026). `[x]` texto escrito;
 `[ ]` falta escrever. "Material pronto" indica o que já está no repositório
 e só precisa virar texto.

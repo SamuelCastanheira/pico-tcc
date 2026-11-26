@@ -178,6 +178,8 @@ de [`docs/ANALISE_TCC.md`](docs/ANALISE_TCC.md).
   Pingus em Céu) no código, com diagramas das duas versões.
 - [`docs/ADEQUACOES_NYSTROM.md`](docs/ADEQUACOES_NYSTROM.md): correções feitas
   para seguir os padrões de Nystrom, com o código antes e depois.
+- [`docs/esqueleto_tcc.tex`](docs/esqueleto_tcc.tex): esqueleto do texto do
+  TCC, parágrafo a parágrafo.
 - [`docs/PROPOSTA_ENV_PICO.md`](docs/PROPOSTA_ENV_PICO.md): proposta de
   correção do relógio e de passo fixo no `atmos.env.pico`, com a medição e o
   teste de equivalência.
