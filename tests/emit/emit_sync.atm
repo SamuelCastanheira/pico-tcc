@@ -1,0 +1,20 @@
+;; O emit do Atmos é síncrono: quem emite fica parado enquanto cada task que
+;; espera o evento roda até o próximo await (ou termina), e só então continua.
+;; Uso: atmos tests/emit/emit_sync.atm   (ADEQUACOES_NYSTROM.md, seção 10)
+
+spawn {
+    loop {
+        val v = await :x
+        print("  B: recebeu", v.n, "e reage")
+        print("  B: volta a esperar")
+    }
+}
+spawn {
+    await :x
+    print("  C: recebeu e termina")
+}
+print("main: antes do emit 1")
+emit :x [n=1]
+print("main: depois do emit 1")
+emit :x [n=2]
+print("main: depois do emit 2")

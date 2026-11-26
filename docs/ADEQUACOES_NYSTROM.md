@@ -12,6 +12,9 @@ A leitura separou os desvios em três grupos:
   estudo do TCC (seção 8);
 - **C, não se aplicam**: padrões que um jogo deste tamanho não pede (seção 8).
 
+A seção 10 reúne as anotações sobre o *Observer* no Atmos (o `emit` é
+síncrono; alcance e desacoplamento), com testes e sugestões de texto.
+
 Onde a mesma dívida existia no Atmos, ela foi corrigida também, para a
 comparação continuar justa. As duas versões seguem equivalentes quadro a
 quadro (seção 9).
@@ -818,6 +821,7 @@ está lá.
   `ao_ser_atingido` troca o `lancamento` durante o `Pinguim:tempo`, e por
   isso o `BeanCounters:tempo` compara `lancamento == self.lancamento`.
   Nystrom alerta para observadores que alteram o estado durante a notificação.
+  O lado Atmos da comparação (o `emit` também é síncrono) está na seção 10.
 - **Estado global do pico-sdl.** O layer corrente é estado global, que cada
   objeto troca e restaura; os construtores mudam o título da janela e criam
   layers; a personalização só funciona entre `pico.push()` e `pico.pop()`.
@@ -857,3 +861,130 @@ O Lua cresce 11 linhas no total: o `vetor.lua` (21 linhas) e a troca de tela
 explícita no `Jogo` somam mais do que as repetições removidas. A leitura dos
 números não muda: o Atmos fica cerca de 11% menor, e as condicionais caem
 onde há fases.
+
+---
+
+## 10. Observer no Atmos: síncrono, alcance e desacoplamento
+
+Anotações da leitura do capítulo *Observer*, com três perguntas e dois
+testes. Os testes estão em `tests/emit/` e rodam com `atmos <arquivo>`.
+
+### 10.1 O `emit` é síncrono, e não uma fila
+
+`tests/emit/emit_sync.atm` (resumido):
+
+```
+spawn { loop { val v = await :x ; print("B: recebeu", v.n, "e reage") ; ... } }
+spawn { await :x ; print("C: recebeu e termina") }
+print("main: antes do emit 1") ; emit :x [n=1] ; print("main: depois do emit 1")
+```
+
+```
+main: antes do emit 1
+  B: recebeu 1 e reage
+  B: volta a esperar
+  C: recebeu e termina
+main: depois do emit 1
+```
+
+`tests/emit/emit_task.atm` repete o teste com o emissor numa task
+instanciada (`spawn Main()`), com B e C como filhas, e o resultado é o
+mesmo. Quem emite fica parado enquanto cada task que espera o evento roda
+até o próximo `await` (ou termina); só então a linha seguinte ao `emit`
+executa.
+
+**Onde está documentado** (`github.com/atmos-lang/atmos`), sem a palavra
+"síncrono":
+
+- manual (`doc/manual.md`), *DESIGN → Event Signaling Mechanisms*: o
+  percurso de um `emit` "runs to completion before proceeding to the next
+  statement, just like a function call";
+- manual, *DESIGN → Structured Deterministic Concurrency*: as tasks
+  "execute uninterruptedly up to explicit await operations";
+- guia (`doc/guide.md`), *3.1 Lexical Scheduling*, regra *cooperative*: a
+  task que acorda "takes full control of the application and executes until
+  it awaits or terminates". O exemplo da seção imprime `3`, faz `emit X` e
+  imprime `4`, com a saída `1, a1, 2, b1, 3, a2, b2, 4`.
+
+A documentação não diz com essas palavras que a task que emite fica
+suspensa, e o exemplo do guia emite do programa principal. Os dois testes
+cobrem o `emit` de dentro de uma task e o `emit @(alvo)`.
+
+### 10.2 As três perguntas
+
+**Não existe Observer síncrono no Atmos, porque as tasks rodam até um
+`await` e os eventos vão para uma fila?** Ao contrário: é o único que existe.
+Rodar até o próximo `await` é o que torna a notificação síncrona e limitada
+(pela hipótese de sincronismo, a reação é instantânea do ponto de vista
+lógico). Não há fila para os eventos internos; o que lembra uma fila é o
+ambiente, que entrega um evento externo por passo (relógio, entrada,
+`draw`), e isso é o laço de jogo, não um *Event Queue* (por isso o Event
+Queue está no grupo C). Valem então, no Atmos, os riscos que Nystrom aponta
+para o Observer síncrono:
+
+- um receptor lento trava quem emite;
+- os receptores mudam o mundo antes de o emissor continuar (o mesmo problema
+  da guarda `lancamento == self.lancamento` no Lua);
+- a ordem das notificações é definida (a ordem do código, filhas antes da
+  mãe). Nystrom recomenda não depender dela; no Atmos, depender é seguro,
+  mas a ordem passa a fazer parte do significado do programa, como a ordem
+  das atualizações no Lua.
+
+**O Observer em Atmos quebra o desacoplamento?** A linguagem não; o código
+do jogo, em parte, por escolha.
+
+- O `emit` amplo é mais desacoplado que o Observer do livro: quem emite não
+  conhece os receptores, não há lista de observadores nem
+  `addObserver`/`removeObserver`, e uma task "se inscreve" só por estar num
+  `await`. Isso elimina dois problemas do capítulo: o observador esquecido
+  (*lapsed listener*), porque a task que morre deixa de esperar (no
+  `emit_task.atm`, o B criado em `Main` morre com ela e não recebe os eventos
+  3 e 4), e a referência a um observador que já não existe.
+- O acoplamento muda de lugar, de "quem recebe" para "onde na árvore": o
+  `emit` padrão chega só à task que emite e às descendentes (no
+  `emit_task.atm`, a irmã B não recebe o evento 3). Os dois erros reais do
+  projeto vieram daí (o `:clicked` dos prédios chegando ao Dojo; os prédios
+  vivos durante o minigame).
+- O jogo usa o `emit` direcionado (`emit @(jogo) :pinguim.coleta`,
+  `XClickable(alvo, me)`): quem emite guarda uma referência a quem recebe,
+  como o `observador` único do Lua. Foi uma troca consciente: menos
+  desacoplamento, em troca de não errar o alcance.
+
+**A distinção entre Observer, eventos e mensagens não vale aqui, porque são
+eventos de fato?** Vale, pelo critério do próprio Nystrom, que é o tempo: o
+Observer notifica de forma síncrona e desacopla quem recebe; o *Event Queue*
+desacopla também no tempo. Pelo critério, os eventos do Atmos são Observer
+(síncronos, sem fila), como primitiva da linguagem e não como padrão escrito
+pelo programador; no estudo do Pingus, é o padrão de sinalização.
+
+### 10.3 Sugestões de texto
+
+Para o Capítulo 3 (a linguagem Atmos), ao apresentar `emit` e `await`:
+
+```latex
+No Atmos, o \texttt{emit} é síncrono: o percurso de um \texttt{emit} ``roda
+até o fim antes de passar à instrução seguinte, como uma chamada de
+função''~\cite{atmos-manual}. Cada task acordada executa até o próximo
+\texttt{await}, e só então quem emitiu continua.
+```
+
+Para o Capítulo 5, na comparação da sinalização (ao lado do observador do
+Bean Counters em Lua):
+
+```latex
+O \texttt{emit}/\texttt{await} cumpre o papel do padrão \emph{Observer}
+como primitiva da linguagem: é síncrono como o Observer, e não uma fila de
+eventos, que Nystrom distingue por desacoplar também no
+tempo~\cite{game_program_patters}. O \texttt{emit} amplo é mais desacoplado
+que o Observer, porque quem emite não conhece os receptores e não há lista de
+inscritos: uma task recebe o evento enquanto o espera, e deixa de recebê-lo
+quando termina. O acoplamento, porém, muda de lugar: o evento alcança apenas
+a task que o emite e as suas descendentes, e os dois erros de alcance que a
+comparação revelou vieram daí. Onde o alcance causou erros, o jogo passou a
+usar o \texttt{emit} direcionado a uma task, e então quem emite conhece quem
+recebe, como no observador único da versão Lua.
+```
+
+Para a citação `atmos-manual`, registre no `.bib` a data de acesso e a versão
+do Atmos (o projeto usa o runtime `atmos dev-3` e a CLI `atmos v0.8`), porque o
+manual de uma linguagem experimental muda.

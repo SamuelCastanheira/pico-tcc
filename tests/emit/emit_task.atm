@@ -1,0 +1,47 @@
+;; O mesmo, com o emissor numa task instanciada, e o alcance do emit:
+;; o padrão chega só à task que emite e às descendentes; para uma irmã, é
+;; preciso uma referência (emit @(alvo)). Também mostra que as filhas morrem
+;; com a mãe (o B criado em Main não recebe os eventos 3 e 4).
+;; Uso: atmos tests/emit/emit_task.atm   (ADEQUACOES_NYSTROM.md, seção 10)
+
+task B () {
+    loop {
+        val v = await :x
+        print("  B: recebeu", v.n, "e reage")
+        print("  B: volta a esperar")
+    }
+}
+
+task C () {
+    await :x
+    print("  C: recebeu e termina")
+}
+
+;; 1. o emissor é uma task, e os receptores são filhos dela
+task Main () {
+    spawn B()
+    spawn C()
+    print("Main: antes do emit 1")
+    emit :x [n=1]
+    print("Main: depois do emit 1")
+    emit :x [n=2]
+    print("Main: depois do emit 2")
+}
+
+print("== 1. emissor (task Main) com os receptores como filhos")
+spawn Main()
+
+;; 2. emissor e receptor irmãos: o emit padrão não alcança; o direcionado sim
+task Emissor (alvo) {
+    print("Emissor: emit padrão (alcance: eu e meus descendentes)")
+    emit :x [n=3]
+    print("Emissor: depois do emit padrão")
+    print("Emissor: emit @(alvo)")
+    emit @(alvo) :x [n=4]
+    print("Emissor: depois do emit @(alvo)")
+}
+
+print("== 2. emissor e receptor irmãos")
+pin b = spawn B()
+spawn Emissor(b)
+print("== fim")
