@@ -124,7 +124,7 @@ src/
   atmos/      versão Atmos: main.atm, screens/ (telas e minigames), util/
 assets/       imagens do jogo, compartilhadas pelas duas versões
 tests/equiv/  teste de equivalência por replay determinístico (Lua x Atmos)
-tests/emit/   testes do emit do Atmos (síncrono; alcance), citados em ADEQUACOES_NYSTROM.md
+tests/emit/   testes do emit e dos erros do Atmos, citados em ADEQUACOES_NYSTROM.md
 tools/        metricas.py: métricas de comparação entre as duas versões
 docs/         ANALISE_TCC.md, EQUIVALENCIA.md, PADROES.md, ADEQUACOES_NYSTROM.md,
               PROPOSTA_ENV_PICO.md e capturas

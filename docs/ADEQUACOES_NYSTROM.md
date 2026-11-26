@@ -866,8 +866,10 @@ onde há fases.
 
 ## 10. Observer no Atmos: síncrono, alcance e desacoplamento
 
-Anotações da leitura do capítulo *Observer*, com três perguntas e dois
-testes. Os testes estão em `tests/emit/` e rodam com `atmos <arquivo>`.
+Anotações da leitura do capítulo *Observer*, com três perguntas, o custo de
+seguir uma cadeia de notificações e o tratamento de erros do Atmos. Os testes
+estão em `tests/emit/` e rodam com `atmos <arquivo>` (o `erro_cadeia.lua`,
+com `lua5.4`).
 
 ### 10.1 O `emit` é síncrono, e não uma fila
 
@@ -942,7 +944,10 @@ do jogo, em parte, por escolha.
   3 e 4), e a referência a um observador que já não existe.
 - O acoplamento muda de lugar, de "quem recebe" para "onde na árvore": o
   `emit` padrão chega só à task que emite e às descendentes (no
-  `emit_task.atm`, a irmã B não recebe o evento 3). Os dois erros reais do
+  `emit_task.atm`, a irmã B não recebe o evento 3). Um bloco anônimo
+  (`spawn { }`) é transparente e conta como a task nomeada que o contém: o
+  seu `emit` alcança a árvore dela (no `erro_captura.atm`, o `emit` de um
+  bloco anônimo no topo acorda uma task filha de outro bloco). Os dois erros reais do
   projeto vieram daí (o `:clicked` dos prédios chegando ao Dojo; os prédios
   vivos durante o minigame).
 - O jogo usa o `emit` direcionado (`emit @(jogo) :pinguim.coleta`,
@@ -957,7 +962,85 @@ desacopla também no tempo. Pelo critério, os eventos do Atmos são Observer
 (síncronos, sem fila), como primitiva da linguagem e não como padrão escrito
 pelo programador; no estudo do Pingus, é o padrão de sinalização.
 
-### 10.3 Sugestões de texto
+### 10.3 Seguir a cadeia de notificações, e os erros
+
+No capítulo *Observer*, Nystrom aponta o custo do outro lado do
+desacoplamento: quando um erro atravessa uma cadeia de observadores, é
+difícil seguir o fluxo. Com uma chamada direta, basta procurar o método
+chamado, e o acoplamento é estático; com uma lista de observadores, só dá
+para saber quem será notificado olhando quem está na lista durante a
+execução, e é preciso raciocinar sobre o comportamento dinâmico ("you have to
+reason about its imperative, dynamic behavior").
+
+**No Lua do jogo**, o observador é uma chamada de método, e o traceback
+comum mostra a cadeia (`tests/emit/erro_cadeia.lua`: o Emissor chama B, que
+chama C, que lança o erro):
+
+```
+lua5.4: erro_cadeia.lua:6: erro em C
+stack traceback:
+	[C]: in function 'error'
+	erro_cadeia.lua:6: in method 'ao_b'
+	erro_cadeia.lua:9: in method 'ao_a'
+	erro_cadeia.lua:12: in method 'avisa'
+	erro_cadeia.lua:14: in main chunk
+```
+
+**No Atmos**, a mesma cadeia é feita de `emit`s entre tasks, e cada task é
+uma corrotina: um traceback comum pararia na fronteira da corrotina. O Atmos
+resolve isso com o **traço bidimensional** (guia, *6.1 Bidimensional Stack
+Traces*): uma dimensão segue a cadeia de `emit`s entre tasks, e a outra
+mostra, em cada task, onde ela foi criada (`tests/emit/erro_cadeia.atm`: o
+Emissor avisa B, que avisa C, que lança o erro):
+
+```
+==> ERROR:
+ |  .../atmos:34 (loop)
+ |  erro_cadeia.atm:17 (emit) <- erro_cadeia.atm:22 (task) <- .../atmos:34 (task)
+ |  erro_cadeia.atm:13 (emit) <- erro_cadeia.atm:21 (task) <- .../atmos:34 (task)
+ v  erro_cadeia.atm:8 (throw) <- erro_cadeia.atm:20 (task) <- .../atmos:34 (task)
+==> erro_em_C
+```
+
+Lido de cima para baixo: o Emissor (criado na linha 22) emite na linha 17;
+B (criada na 21) acorda e emite na 13; C (criada na 20) acorda e lança o erro
+na 8. É a cadeia de observadores que Nystrom diz ser difícil de seguir,
+reconstruída pelo próprio runtime. O jogo já produziu um traço assim: o
+erro do `periodo` nulo no `ambiente.lua`, durante a troca do passo fixo
+(`run_atm.lua:27 (loop)` → `ambiente.lua:31 (throw)`).
+
+Duas diferenças em relação ao argumento do livro:
+
+- **Quem recebe é em parte estático.** No Atmos não há lista montada durante
+  a execução: o alcance do `emit` segue a hierarquia de tasks, que é a
+  estrutura léxica do código. O guia diz que essa organização "helps to
+  reason about programs more statically based on the source code" (seção
+  3). Continua dinâmico saber quais tasks estão vivas e esperando naquele
+  instante.
+- **O erro vai para quem criou a task, não para quem emitiu.** No guia
+  (seção 6) e no `tests/emit/erro_captura.atm`, o erro lançado por C sobe
+  pela hierarquia de criação até o `catch` da mãe de C; o emissor continua
+  depois do `emit`, e o `catch` dele devolve `true`. No Lua, ao contrário, o
+  erro sobe pela pilha de chamadas, ou seja, volta para quem notificou.
+
+**Tratamento de erros no Atmos** (manual, *Exceptions*, *Defer*, *Abort*,
+*Tasks*; guia, seções 3.2.1 e 6):
+
+- `throw(valores)` e `catch padrão { bloco }`. O `catch` devolve `true` e os
+  valores do bloco, ou `false` e os valores do `throw` capturado. O padrão
+  casa pelo primeiro valor (com `??`, que aceita prefixos de tag, como
+  `:X.Z ?? :X`); `true` captura tudo, e uma função decide.
+- O `throw` aborta os blocos até o `catch` correspondente; no caminho,
+  executam os `defer` (em ordem inversa) e abortam as tasks e pools presos a
+  esses blocos. É o mesmo desenrolar do `abort`, que não é erro.
+- Sem `catch`, o programa inteiro aborta, com o traço bidimensional.
+- **Não documentado, visto em teste** (`tests/emit/erro_lua.atm`): o `catch`
+  não captura erros do Lua (`error()`, ou um erro de execução como indexar
+  `nil`). Eles abortam o programa, com o mesmo traço.
+- A seção *Bidimensional Stack Traces* do manual ainda está como `TODO`; a
+  descrição está no guia.
+
+### 10.4 Sugestões de texto
 
 Para o Capítulo 3 (a linguagem Atmos), ao apresentar `emit` e `await`:
 
@@ -983,6 +1066,23 @@ a task que o emite e as suas descendentes, e os dois erros de alcance que a
 comparação revelou vieram daí. Onde o alcance causou erros, o jogo passou a
 usar o \texttt{emit} direcionado a uma task, e então quem emite conhece quem
 recebe, como no observador único da versão Lua.
+```
+
+Para o Capítulo 5, sobre depurar a comunicação entre as partes:
+
+```latex
+Nystrom observa que o desacoplamento do \emph{Observer} tem um custo na
+depuração: quando um erro atravessa uma cadeia de observadores, só a execução
+mostra quem foi notificado~\cite{game_program_patters}. Na versão Lua, o
+observador é uma chamada de método, e o rastro de pilha comum mostra a cadeia
+inteira. Na versão Atmos, a cadeia é feita de \texttt{emit}s entre tarefas,
+que são corrotinas, e um rastro comum pararia na fronteira de cada uma; o
+Atmos responde com um rastro bidimensional, que segue os \texttt{emit}s entre
+as tarefas e mostra, em cada uma, onde ela foi criada~\cite{atmos-manual}.
+Além disso, o alcance de um evento segue a hierarquia das tarefas, que é a
+estrutura do código, e não uma lista montada durante a execução. Uma
+diferença permanece: o erro sobe pela hierarquia de quem criou a tarefa, e
+não volta para quem emitiu o evento, como voltaria numa chamada de método.
 ```
 
 Para a citação `atmos-manual`, registre no `.bib` a data de acesso e a versão

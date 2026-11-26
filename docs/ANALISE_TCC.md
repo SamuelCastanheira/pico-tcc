@@ -63,13 +63,17 @@ metadados (Crossref).
 | Céu verifica a concorrência em tempo de compilação, ordena as *trails* pelo código e gerencia memória pelo escopo léxico | TECS 2017; manual do Céu v0.30, *Overview* | Cap. 6 |
 | Esterel: o paralelo termina quando todos os ramos terminam | Berry & Gonthier (1992) | Cap. 2 e 3 (origem do `par :all`) |
 | O ambiente `atmos.env.pico` media o tempo sem o processamento do quadro: com 12 ms de trabalho por quadro, 1 s real virava 0,24 s de programa, e a versão mais cara (Atmos) andava mais devagar. O trabalho propõe uma correção e uma opção de passo fixo; com ela, o jogo dispensa o ambiente próprio e segue equivalente | `PROPOSTA_ENV_PICO.md` (medição e teste) | Cap. 3 (ambiente) ou 4 (metodologia) |
+| O `emit` do Atmos é síncrono: quem emite espera as tasks acordadas chegarem ao próximo `await`. É o Observer síncrono do Nystrom como primitiva, e não um Event Queue | manual, *Event Signaling Mechanisms* ("runs to completion before proceeding to the next statement"); guia 3.1; `tests/emit/emit_sync.atm`, `emit_task.atm`; `ADEQUACOES_NYSTROM.md` 10.1 e 10.2 | Cap. 3 e 5 (sinalização) |
+| O custo do Observer que Nystrom aponta (seguir uma cadeia de notificações só pela execução) tem resposta no Atmos: o traço bidimensional segue os `emit`s entre tasks e mostra onde cada uma foi criada; no Lua, o traceback comum já mostra a cadeia, porque o observador é uma chamada | guia 6.1; `tests/emit/erro_cadeia.atm` e `erro_cadeia.lua`; `ADEQUACOES_NYSTROM.md` 10.3 | Cap. 5 (depuração da comunicação) |
+| No Atmos, o erro sobe pela hierarquia de quem criou a task, não volta para quem emitiu; o `catch` captura `throw`, mas não erros do Lua (`error()`, indexar `nil`), que abortam o programa (não documentado) | guia 6; manual, *Exceptions*; `tests/emit/erro_captura.atm`, `erro_lua.atm` | Cap. 3 (erros) e 5 |
+| Um bloco anônimo (`spawn { }`) é transparente: o seu `emit` padrão alcança a árvore da task nomeada que o contém, não só o próprio bloco | `tests/emit/erro_captura.atm`; `ADEQUACOES_NYSTROM.md` 10.2 | Cap. 3 (alcance do `emit`) |
 | O Atmos é experimental e não tem artigo próprio | manual ("Atmos is in **experimental stage**") | Cap. 3 (citar o manual com versão e data) |
 
 ## 3. Sequência de leitura
 
 | Ordem | Leitura | O que tirar | Onde entra |
 |---|---|---|---|
-| 1 | Manual e guia do Atmos (manual: *DESIGN*, *Tasks*, *Task Operations*; guia: seções 1 a 6) | Modelo de execução, hierarquia, compostos, eventos, finalização | Cap. 3 |
+| 1 | Manual e guia do Atmos (manual: *DESIGN*, *Tasks*, *Task Operations*, *Exceptions*; guia: seções 1 a 6, com 6 *Errors* e 6.1 *Bidimensional Stack Traces*) | Modelo de execução, hierarquia, compostos, eventos, finalização, erros e traço bidimensional | Cap. 3 |
 | 2 | Sant'Anna, Pingus (2018) | Os cinco padrões; variáveis de estado como sintoma; LOC "densas" | Cap. 4 e 6 |
 | 3 | Nystrom (2014): *Game Loop*, *Update Method*, *State*, *Observer*, *Component* | O vocabulário da versão Lua | Cap. 2 e 4 |
 | 4 | Adya et al. (2002) | Tarefas × pilha; *stack ripping* | Cap. 2 (moldura da comparação) |
@@ -139,8 +143,13 @@ e só precisa virar texto.
   - [ ] tasks, hierarquia e escalonamento na ordem do código;
   - [ ] `pin`, pools (`tasks`), `pub`;
   - [ ] compostos: `par`, `watching`, `loop on`, `toggle`;
-  - [ ] eventos: `emit`, alcance e `await` com padrões;
+  - [ ] eventos: `emit` (síncrono), alcance (inclusive o de blocos
+    anônimos) e `await` com padrões (material pronto: `ADEQUACOES_NYSTROM.md`
+    10.1 e 10.2, `tests/emit/`);
   - [ ] finalização e aborto: `defer`, `abort`;
+  - [ ] erros: `throw`/`catch` pela hierarquia de criação, erros do Lua não
+    capturáveis, traço bidimensional (material pronto:
+    `ADEQUACOES_NYSTROM.md` 10.3, `tests/emit/`);
   - [ ] integração com Lua.
 - [ ] **4. Metodologia e implementações**
   - [ ] 4.1 O jogo Ilha Geladeira e o pico-sdl (material pronto: `README.md`

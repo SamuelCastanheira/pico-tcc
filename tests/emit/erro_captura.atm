@@ -1,0 +1,31 @@
+;; Para onde vai o erro: sobe pela hierarquia de quem CRIOU a task, e não
+;; volta para quem emitiu o evento que a acordou.
+;;
+;; De brinde, o alcance do emit num bloco anônimo: um "spawn { }" é uma task
+;; transparente, e o seu emit padrão alcança a árvore da task nomeada que o
+;; contém (aqui, a raiz); por isso o emit do segundo bloco acorda C, que é
+;; filha do primeiro. Numa task nomeada (como Emissor em emit_task.atm), o
+;; emit padrão só alcança ela mesma e as descendentes.
+;; Uso: atmos tests/emit/erro_captura.atm   (ADEQUACOES_NYSTROM.md, seção 10.4)
+
+task C () {
+    await :b
+    throw :erro_em_C
+}
+
+spawn {
+    val ok, e = catch :erro_em_C {
+        spawn C()           ;; C é filha deste bloco
+        await(false)
+    }
+    print("mãe de C capturou:", ok, e)
+}
+
+spawn {
+    val ok = catch :erro_em_C {
+        print("emissor: antes do emit")
+        emit :b             ;; bloco anônimo: alcança a raiz, e acorda C
+        print("emissor: depois do emit")
+    }
+    print("emissor terminou; o seu catch devolveu", ok)
+}

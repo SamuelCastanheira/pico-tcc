@@ -1,0 +1,10 @@
+;; catch captura o throw do Atmos, mas não um erro do Lua (error(), ou um erro
+;; de execução como indexar nil): esse aborta o programa, com o traço
+;; bidimensional. O manual não diz isso; o teste mostra.
+;; Uso: atmos tests/emit/erro_lua.atm   (ADEQUACOES_NYSTROM.md, seção 10.4)
+
+val ok1, e1 = catch true { throw(:Z) }
+print("catch true de throw(:Z):", ok1, e1)
+
+val ok2, e2 = catch true { error("erro do Lua") }
+print("nunca chega aqui:", ok2, e2)

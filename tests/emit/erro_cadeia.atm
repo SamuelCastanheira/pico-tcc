@@ -1,0 +1,22 @@
+;; Um erro no fim de uma cadeia de emits: o Emissor avisa B, que avisa C, que
+;; lança um erro. O traço bidimensional do Atmos mostra a cadeia entre tasks
+;; (os emits) e, em cada task, onde ela foi criada.
+;; Uso: atmos tests/emit/erro_cadeia.atm   (ADEQUACOES_NYSTROM.md, seção 10.4)
+
+task C () {
+    await :b
+    throw :erro_em_C
+}
+
+task B (c) {
+    await :a
+    emit @(c) :b
+}
+
+task Emissor (b) {
+    emit @(b) :a
+}
+
+pin c = spawn C()
+pin b = spawn B(c)
+spawn Emissor(b)
