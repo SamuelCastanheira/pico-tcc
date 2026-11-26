@@ -13,7 +13,9 @@ A leitura separou os desvios em três grupos:
 - **C, não se aplicam**: padrões que um jogo deste tamanho não pede (seção 8).
 
 A seção 10 reúne as anotações sobre o *Observer* no Atmos (o `emit` é
-síncrono; alcance e desacoplamento), com testes e sugestões de texto.
+síncrono; alcance e desacoplamento; erros), com testes e sugestões de texto,
+e a seção 11, as do *Prototype* (Self e Lua, com o artigo de 2007 dos autores
+de Lua).
 
 Onde a mesma dívida existia no Atmos, ela foi corrigida também, para a
 comparação continuar justa. As duas versões seguem equivalentes quadro a
@@ -1125,3 +1127,98 @@ essas técnicas atacam não aparece.
 Para a citação `atmos-manual`, registre no `.bib` a data de acesso e a versão
 do Atmos (o projeto usa o runtime `atmos dev-3` e a CLI `atmos v0.8`), porque o
 manual de uma linguagem experimental muda.
+
+---
+
+## 11. Prototype: Self e Lua
+
+Anotações da leitura do capítulo *Prototype*, que apresenta o Self como uma
+orientação a objetos sem classes. O capítulo não cita Lua; a comparação é
+nossa, conferida no artigo dos autores de Lua sobre a história da linguagem:
+IERUSALIMSCHY, R.; DE FIGUEIREDO, L. H.; CELES, W. *The Evolution of Lua*.
+HOPL III, ACM, 2007 (seções 6.7 e 6.8, p. 15–17 do PDF de lua.org).
+
+### 11.1 O que Lua tem em comum com o Self
+
+| O que Nystrom destaca no Self | Em Lua | No código do jogo |
+|---|---|---|
+| Não há classes, só objetos | não há classes nativas; objetos são tabelas | `Objeto`, `Botao` e `Predio` são tabelas comuns, como as instâncias |
+| Slots: campo e método são a mesma coisa | um método é um campo que guarda uma função | `Botao.desenha` é um campo da tabela `Botao` |
+| Delegação: o que o objeto não tem, procura no pai | `__index` da metatabela, em cadeia | instância → `Predio` → `Botao` → `Objeto` |
+| Qualquer objeto pode ser pai de outro | qualquer tabela pode ser o `__index` de outra | a "classe" `Botao` é a tabela a que as instâncias delegam |
+| Quem usa protótipos acaba reconstruindo classes (ele diz isso do JavaScript) | o costume em Lua é montar classes por cima | o `Objeto` com `extend`, `new` e `init` |
+| Protótipos para modelar dados (um dado herda de outro o que não define) | `setmetatable(dado, {__index = base})` | `tipos` e `BARALHO` não usam: são planos, e não precisam |
+
+### 11.2 Diferenças
+
+| Self | Lua |
+|---|---|
+| a delegação é um slot do próprio objeto (o slot pai), e pode haver vários pais | a delegação fica na metatabela, separada dos campos; o `__index` é uma tabela, ou uma função (que permite vários pais ou uma busca calculada) |
+| objetos novos nascem por clonagem de um protótipo | não há clonagem pronta; o costume é `setmetatable({}, Classe)`, um objeto vazio que delega (o `Objeto:new` faz isso e chama `init`, no estilo de classes) |
+| tudo é mensagem, até ler um campo | o acesso a campo é direto; só operadores e chaves ausentes passam por metamétodos |
+| `self` implícito | `self` explícito, escondido pelo açúcar `obj:metodo()` |
+| puramente orientada a objetos (até números são objetos) | multiparadigma: a tabela é uma estrutura genérica, e OO é um costume sobre ela |
+
+### 11.3 O que o artigo de 2007 confirma (seção 6.8, *Extensible semantics*)
+
+- **A delegação vem do Self** (p. 16): "The simplest kind of inheritance is
+  inheritance by delegation, which was introduced by Self". O artigo mostra a
+  delegação no Lua 2.1, por um *fallback* de indexação que segue um campo
+  `parent`.
+- **"Lua provided mechanisms, not policy"** (p. 16): objetos, classes e
+  herança não são conceitos centrais; podem ser implementados de vários
+  jeitos, conforme a aplicação. É o que justifica o `Objeto`: a política de
+  classes do jogo, sobre o mecanismo da linguagem.
+- **Metamecanismos** (p. 17): nada da delegação é fixo (nome do campo pai,
+  herança múltipla); os autores chamam isso de *meta-mechanisms*, um dos
+  principais conceitos de projeto de Lua.
+- **Fallbacks, tag methods, metatabelas** (p. 17): os *fallbacks* do Lua 2.1
+  eram globais (um tratador por situação), o que dificultava misturar
+  sistemas de objetos de grupos diferentes; o Lua 3.0 trocou-os por *tag
+  methods*, por tag; o Lua 5.0, por metatabelas, que são tabelas comuns, e
+  "todos os objetos do mesmo tipo devem compartilhar a mesma metatabela" (no
+  jogo, a classe é a metatabela das instâncias).
+- **`__index` como tabela** (p. 17): em geral os metamétodos são funções, mas
+  o `__index` pode ser uma tabela "to support simple inheritance by
+  delegation directly" (`setmetatable(b, {__index = a})`).
+
+**Bônus, seção 6.7 (*Coroutines*, p. 15–16):** a busca por continuações em
+Lua foi motivada também por pedidos de programadores de jogos, que queriam
+"some way to suspend a character and continue it later"; o mecanismo `yield`
+e `resume` seguiu a descrição de mudanças feitas no Lua 2.5 e 3.1 para ter
+multitarefa cooperativa no Grim Fandango. As corrotinas de Lua são
+assimétricas e *stackful*. É o problema do *stack ripping* da introdução, e
+as tasks do Atmos são corrotinas de Lua.
+
+### 11.4 Sugestões de texto
+
+Para a 2.2 (Objetos em Lua), depois da explicação do `__index`:
+
+```latex
+Esse mecanismo é a herança por delegação, que os autores de Lua atribuem
+ao Self e às linguagens baseadas em protótipos~\cite{lua-hopl}. Lua oferece
+o mecanismo, e não uma política: objetos, classes e herança não são
+conceitos da linguagem, e podem ser implementados de vários modos, conforme a
+aplicação~\cite{lua-hopl}. A classe \texttt{Objeto} é a política da versão
+Lua do jogo: cada classe é a metatabela das suas instâncias, e todas as
+instâncias de um tipo compartilham essa metatabela. Em Lua, a delegação fica
+na metatabela, separada dos campos do objeto, e não há clonagem: um objeto
+novo é uma tabela vazia que delega à sua ``classe''. É o uso no estilo de
+classes que Nystrom observa ser comum também em
+JavaScript~\cite{game_program_patters}.
+```
+
+Para a introdução ou a 2.4 (corrotinas):
+
+```latex
+As corrotinas entraram em Lua também a pedido de programadores de jogos,
+que buscavam um modo de suspender um personagem e continuá-lo
+depois~\cite{lua-hopl}. As tarefas do Atmos são corrotinas de Lua.
+```
+
+Entrada sugerida para o `.bib` (`lua-hopl`; confira o DOI na ACM):
+IERUSALIMSCHY, R.; DE FIGUEIREDO, L. H.; CELES, W. The Evolution of Lua.
+In: *Proceedings of the Third ACM SIGPLAN Conference on History of
+Programming Languages* (HOPL III). ACM, 2007, p. 2-1–2-26. DOI
+10.1145/1238844.1238846. É outro artigo, diferente do `evolution-off-lua`
+(o de 2025, *The evolution of Lua, continued*), que não cita o Self.

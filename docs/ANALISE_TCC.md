@@ -37,6 +37,7 @@ o Atmos `atmos-lang dev-4` (CLI v0.8; repositório `atmos-lang/atmos` em
 | SANT'ANNA, F. et al. The Design and Implementation of the Synchronous Language CÉU. *ACM TECS*, 16(4):1–26, 2017. DOI 10.1145/3035544 | A linhagem Esterel → Céu → Atmos: *trails*, ordem léxica, verificação de concorrência, finalização | texto integral | média |
 | SANTOS, R. C. M. et al. A Memory-Bounded, Deterministic and Terminating Semantics for the Synchronous Programming Language Céu. *LCTES*, 2018. DOI 10.1145/3211332.3211334 | Semântica formal de Céu (determinismo, memória limitada, terminação) | texto integral | complementar |
 | IERUSALIMSCHY, R.; DE FIGUEIREDO, L. H.; CELES, W. The evolution of Lua, continued. *Journal of Computer Languages*, 83, 101326, 2025 | Lua em jogos ("one of the leading scripting languages in game development"); corrotinas na linguagem | texto integral | média |
+| IERUSALIMSCHY, R.; DE FIGUEIREDO, L. H.; CELES, W. The Evolution of Lua. *HOPL III*, ACM, 2007, p. 2-1–2-26 | Seção 6.8: delegação "introduced by Self", "mechanisms, not policy", fallbacks → tag methods → metatabelas, `__index` como tabela para delegação. Seção 6.7: corrotinas pedidas por programadores de jogos ("suspend a character and continue it later"), multitarefa cooperativa no Grim Fandango | seções 6.7 e 6.8 | alta |
 
 Os textos da ACM ficaram atrás de uma verificação anti-robô; nesses casos, a
 leitura foi da versão aberta dos autores ou, sem ela, do resumo e dos
@@ -67,6 +68,8 @@ metadados (Crossref).
 | O custo do Observer que Nystrom aponta (seguir uma cadeia de notificações só pela execução) tem resposta no Atmos: o traço bidimensional segue os `emit`s entre tasks e mostra onde cada uma foi criada; no Lua, o traceback comum já mostra a cadeia, porque o observador é uma chamada | guia 6.1; `tests/emit/erro_cadeia.atm` e `erro_cadeia.lua`; `ADEQUACOES_NYSTROM.md` 10.3 | Cap. 5 (depuração da comunicação) |
 | No Atmos, o erro sobe pela hierarquia de quem criou a task, não volta para quem emitiu; o `catch` captura `throw`, mas não erros do Lua (`error()`, indexar `nil`), que abortam o programa (não documentado) | guia 6; manual, *Exceptions*; `tests/emit/erro_captura.atm`, `erro_lua.atm` | Cap. 3 (erros) e 5 |
 | Um bloco anônimo (`spawn { }`) é transparente: o seu `emit` padrão alcança a árvore da task nomeada que o contém, não só o próprio bloco | `tests/emit/erro_captura.atm`; `ADEQUACOES_NYSTROM.md` 10.2 | Cap. 3 (alcance do `emit`) |
+| Lua oferece o mecanismo do Self (delegação pelo `__index`), e o jogo o usa no estilo de classes, como Nystrom diz ser comum em JavaScript; os autores de Lua atribuem a delegação ao Self e resumem o projeto como "mechanisms, not policy" (o `Objeto` é a política do jogo) | HOPL 2007, seção 6.8; Nystrom, *Prototype*; `ADEQUACOES_NYSTROM.md` seção 11 | Cap. 2 (2.2) |
+| As corrotinas entraram em Lua também a pedido de programadores de jogos, para "suspender um personagem e continuá-lo depois" (Grim Fandango); as tasks do Atmos são corrotinas de Lua | HOPL 2007, seção 6.7 | Cap. 1 e 2 (2.4) |
 | O Atmos é experimental e não tem artigo próprio | manual ("Atmos is in **experimental stage**") | Cap. 3 (citar o manual com versão e data) |
 
 ## 3. Sequência de leitura
@@ -83,6 +86,7 @@ metadados (Crossref).
 | 8 | Berry & Gonthier (1992), seções iniciais | Hipótese de sincronismo, paralelo, preempção | Cap. 2 |
 | 9 | Céu: TECS 2017 (LCTES 2018 como complemento) | A linhagem até o Atmos | Cap. 6 |
 | 10 | Ierusalimschy et al. (2025) | Lua em jogos | Cap. 1 e 2 |
+| 11 | Ierusalimschy et al. (2007, HOPL), seções 6.7 e 6.8 | Objetos por delegação (do Self) e "mechanisms, not policy"; corrotinas a pedido de jogos | Cap. 2 (2.2 e 2.4) e 1 |
 
 ## 4. Correções no artigo atual (`TCC___Samuel-26.pdf`)
 
@@ -131,6 +135,9 @@ e só precisa virar texto.
   - [x] 2.2 Programação estruturada e orientada a objetos: sem a duplicação,
     com blocos, pilha, objetos em Lua e exemplos do jogo (`Carta:compara`,
     `Objeto`, `Predio` herdando de `Botao`, avisos do Bean Counters);
+    falta atualizar a listagem do `Carta:compara` (A2) e, se quiser, a
+    frase sobre delegação e "mechanisms, not policy" (`ADEQUACOES_NYSTROM.md`
+    11.4, citando o HOPL 2007);
   - [ ] 2.3 Eventos e inversão de controle (Adya: tarefas × pilha, *stack
     ripping*);
   - [ ] 2.4 Concorrência cooperativa e corrotinas (de Moura & Ierusalimschy);
