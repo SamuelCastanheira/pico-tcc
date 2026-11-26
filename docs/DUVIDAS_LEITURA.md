@@ -55,6 +55,35 @@ Counters de 288 para 312 linhas e de 32 para 37 campos; condicionais de 22
 para 23, contra 7 no Atmos). Vale como argumento no Capítulo 5: a forma que
 o livro recomenda tem um custo de código que o Atmos não paga.
 
+### 2. O padrão State completo (uma classe por estado, como o `DuckingState` com `chargeTime_`) seria engenharia demais no meu projeto?
+
+**Resposta.** Para as máquinas pequenas, sim; para as grandes, o projeto já
+usa o padrão.
+
+- **Máquinas pequenas** (o "tonto" e o acesso do pinguim, o lançador, a
+  rodada do Dojo, a carta): dois estados cada, com pouco comportamento. Uma
+  classe por estado daria cerca de dez classes novas, mais a troca de objetos
+  nas transições, para o que hoje é um enum e um prazo. O próprio Nystrom
+  avisa que nem todo desvio precisa de despacho dinâmico ("às vezes um `if` é
+  tudo de que você precisa", em *The State Pattern*), e o capítulo de
+  arquitetura desaconselha abstração que não se paga.
+- **Máquinas grandes**: o padrão já está lá. O `Jogo.tela` é o padrão State:
+  cada tela (menu, personalização, praça) é um objeto com os seus próprios
+  `tempo`, `evento` e `desenha`, e o `Jogo` delega à tela corrente. O
+  `Centro.atual` (o pinguim ou o minigame) também. São estados instanciados,
+  com dados próprios, como o `DuckingState` com o `chargeTime_` (*Where Are the
+  State Objects?*).
+- **O `chargeTime_` é o análogo do `prazo_tonto`.** Com uma classe
+  `TontoState`, o prazo morreria junto com o estado, o que é elegante; mas ele
+  continuaria num campo, agora do objeto de estado, e não na pilha.
+
+**Onde entra no texto.**
+- 2.1, P4: o padrão State, com o `Jogo.tela` como exemplo do jogo, e o enum
+  para as máquinas pequenas, seguindo a própria recomendação do livro.
+- Capítulo 5: o argumento de que nem o padrão completo tira o prazo de um
+  campo; o `chargeTime_` do livro é o mesmo problema do `prazo_tonto`. No
+  Atmos, a contagem é o `await 2s`.
+
 ## Game Loop
 
 _(nenhuma dúvida ainda)_
