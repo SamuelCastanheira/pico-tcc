@@ -1085,6 +1085,43 @@ diferença permanece: o erro sobe pela hierarquia de quem criou a tarefa, e
 não volta para quem emitiu o evento, como voltaria numa chamada de método.
 ```
 
+Para o Capítulo 5, sobre a forma do observador (seção *Observers Today* do
+capítulo): Nystrom chama o Observer clássico de pesado e rígido, porque o
+observador implementa uma interface com um único `onNotify`, e quem notifica
+passa a si mesmo para o observador saber a origem; ele prefere observadores
+que sejam só funções. No Atmos, o observador é um ponto no código de uma task
+(`await :clicked`); quando a origem importa, ela viaja no evento, como no
+`XClickable` (`emit @(alvo) :clicked [me=me]`). No Lua, os avisos do Bean
+Counters já são métodos com nome (`ao_coletar`, `ao_entregar`), mais perto do
+estilo de referência a método que ele recomenda:
+
+```latex
+Nystrom critica o \emph{Observer} clássico por ser pesado e rígido: o
+observador implementa uma interface com um único método de notificação, e
+quem notifica precisa passar a si mesmo para o observador saber a origem; ele
+prefere observadores que sejam apenas funções~\cite{game_program_patters}. No
+Atmos, o observador não é classe nem função, mas um ponto no código de uma
+tarefa (\texttt{await :clicked}): não há interface nem registro, e quando a
+origem importa, ela viaja no próprio evento
+(\texttt{emit @(alvo) :clicked [me=me]}).
+```
+
+A seção *Observers Tomorrow* (programação reativa funcional, *data binding*)
+não serve como vantagem do Atmos: o tédio que ela descreve (ser avisado e
+atualizar a interface à mão) não aparece no jogo em nenhuma das versões,
+porque as duas redesenham a cena a cada quadro a partir do estado (`desenha()`
+no Lua, `loop on :draw` no Atmos). Isso vem do pico-sdl e do laço de jogo. O
+Atmos tem *streams* funcionais como mecanismo complementar (guia, 7.1), que o
+jogo não usa, e o `sc.html` compara a concorrência estruturada com FRP; cabe
+uma frase nos trabalhos relacionados ou nas limitações:
+
+```latex
+A programação reativa funcional e o \emph{data binding}, que Nystrom aponta
+como sucessores do \emph{Observer}, ficam fora do escopo: no jogo, as duas
+versões redesenham a cena a cada quadro a partir do estado, e o problema que
+essas técnicas atacam não aparece.
+```
+
 Para a citação `atmos-manual`, registre no `.bib` a data de acesso e a versão
 do Atmos (o projeto usa o runtime `atmos dev-3` e a CLI `atmos v0.8`), porque o
 manual de uma linguagem experimental muda.
