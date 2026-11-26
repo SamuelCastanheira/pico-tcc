@@ -47,7 +47,7 @@ metadados (Crossref).
 
 | Achado | Evidência | Onde usar |
 |---|---|---|
-| A versão Lua é o caso "cooperativo com pilha manual" e a Atmos, o "cooperativo com pilha automática" | Adya et al. (2002): as duas dimensões; no código, o estado de cada comportamento Lua vira campo de objeto (`tonto`, `bloqueio`, `espera`), o *stack ripping* | Cap. 2 (moldura) e 5 |
+| A versão Lua é o caso "cooperativo com pilha manual" e a Atmos, o "cooperativo com pilha automática" | Adya et al. (2002): as duas dimensões; no código, o estado de cada comportamento Lua vira campo de objeto (`estado`/`prazo_tonto`, `acesso`/`prazo_bloqueio`, `fase`/`prazo_resultado`), o *stack ripping*, mesmo com as máquinas de estados explícitas | Cap. 2 (moldura) e 5 |
 | A concorrência estruturada nasce das corrotinas, não da programação estruturada | Chen & You (2022), contra a visão corrente | Cap. 2 (concorrência estruturada) |
 | A ideia de tarefas com escopo léxico e cancelamento seguro é antiga: as linguagens síncronas a usam desde os anos 1980 | `sc.html`: "lexically-scoped tasks with safe cancellation" | Cap. 2 e 6 (linhagem Esterel → Céu → Atmos) |
 | A concorrência estruturada deve ser síncrona, e jogos cabem na hipótese de sincronismo | `sc.html`, apoiado em Berry (1993); o post cita os video games entre as aplicações que satisfazem a hipótese | Cap. 2 (programação síncrona) e 3 |
@@ -58,7 +58,7 @@ metadados (Crossref).
 | No Atmos, um escopo largo demais deixa tasks vivas além do que deveriam: os prédios da praça são criados no corpo do `Centro`, fora do laço, e por isso continuam vivos (desenhando e emitindo `:clicked`) enquanto o minigame roda dentro do `Centro`; um clique onde fica um prédio chegava ao Dojo como se fosse uma carta | `src/atmos/screens/centro/centro.atm:17-48` (a pool `predios` no bloco do `Centro`; o minigame no `await` dentro do laço); filtro em `dojo.atm:34`; no Lua, `centro.lua:63` só repassa o clique se houver pinguim. Correção estrutural possível: criar os prédios num bloco `do { ... await Pinguim(...) }` dentro do laço, para morrerem quando o pinguim chega (exige ajustar o Lua para manter a equivalência) | Cap. 5 (tempo de vida segue o escopo: vantagem e armadilha do Atmos; contraste com o repasse explícito do Lua) |
 | No Lua, a ordem das chamadas dentro do quadro é semântica, e um prazo criado num passo só pode contar no seguinte; no Atmos, isso vem do escalonador | `EQUIVALENCIA.md`, seções 2 e 4.1 (seis de oito mutações detectadas são desses detalhes) | Cap. 5 (custo do Lua) |
 | As duas versões fazem exatamente a mesma coisa, quadro a quadro | `EQUIVALENCIA.md`: todos os roteiros, quatro sementes, todos os quadros iguais | Cap. 4 e 5 (validade da comparação) |
-| Com versões limpas e equivalentes, o tamanho fica parecido (1002 × 891 linhas), mas as condicionais caem onde há fases (Bean Counters 22 × 7) | seção 6.2 | Cap. 5 |
+| Com versões limpas e equivalentes, o tamanho fica parecido (1031 × 891 linhas), mas as condicionais caem onde há fases (Bean Counters 23 × 7) | seção 6.2 | Cap. 5 |
 | O jogo estudado tem os cinco padrões do Pingus | `PADROES.md` (máquinas de estados, continuação, despacho, tempo de vida, sinalização, com diagramas) | Cap. 4 (critérios) e 5 |
 | A comparação é entre abordagens, não entre linguagens: o Atmos compila para Lua e imita a sua semântica | manual do Atmos, *DESIGN* ("mimics most of the semantics of Lua") | Cap. 1 e 4 |
 | Céu verifica a concorrência em tempo de compilação, ordena as *trails* pelo código e gerencia memória pelo escopo léxico | TECS 2017; manual do Céu v0.30, *Overview* | Cap. 6 |
@@ -266,11 +266,11 @@ avisa se algum outro arquivo de `src/` não for contado.
 | menu | 34 | 36 | 1,06 | 3 | 1+0 | 1 | 0 |
 | personalização | 69 | 80 | 1,16 | 6 | 1+2 | 4 | 1 |
 | praça | 160 | 142 | 0,89 | 17 | 4+2 | 12 | 3 |
-| Dojo | 147 | 109 | 0,74 | 15 | 2+4 | 16 | 12 |
-| Bean Counters | 288 | 265 | 0,92 | 31 | 5+2 | 22 | 7 |
+| Dojo | 152 | 109 | 0,72 | 15 | 2+4 | 16 | 12 |
+| Bean Counters | 312 | 265 | 0,85 | 35 | 5+2 | 23 | 7 |
 | Pega Puffles | 153 | 174 | 1,14 | 12 | 2+4 | 12 | 11 |
 | base e componentes | 84 | 64 | 0,76 | 20 | 5+6 | 2 | 4 |
-| **total** | **1002** | **891** | **0,89** | | | | |
+| **total** | **1031** | **891** | **0,86** | | | | |
 
 | Programa | campos de estado Lua (`self.x =`) | `var` Atmos | alvos de `set` Atmos |
 |---|---:|---:|---:|
@@ -278,8 +278,8 @@ avisa se algum outro arquivo de `src/` não for contado.
 | menu | 4 | 0 | 0 |
 | personalização | 4 | 0 | 1 |
 | praça | 15 | 11 | 10 |
-| Dojo | 13 | 3 | 6 |
-| Bean Counters | 32 | 6 | 15 |
+| Dojo | 15 | 3 | 6 |
+| Bean Counters | 37 | 6 | 15 |
 | Pega Puffles | 13 | 6 | 11 |
 | base e componentes | 6 | 2 | 1 |
 
@@ -298,16 +298,22 @@ Construções de concorrência no Atmos:
 
 Leitura dos números:
 
-- **tamanho**: o Atmos tem 11% menos linhas (891 × 1002). A maior diferença
+- **tamanho**: o Atmos tem 14% menos linhas (891 × 1031). A maior diferença
   está no fluxo de telas (21 × 67), em que a troca de telas é um laço com
   `await`;
-- **condicionais**: caem no Atmos onde há fases (Bean Counters 22 × 7, praça
+- **condicionais**: caem no Atmos onde há fases (Bean Counters 23 × 7, praça
   12 × 3, fluxo 8 × 0). No Dojo e no Pega Puffles ficam perto, porque ali os
   `if` são regras do jogo (comparar cartas, testar colisão), não controle de
   fase;
-- **estado de controle de fase**: no Lua aparece como campos (Bean Counters:
-  `tonto`, `bloqueio`, `lancamento`, `fim`, `viva`; Dojo: `espera`, `rodada`,
-  `resultado`, `prazo`, `viva`; praça: `ponto`, `destino`, `fase`). No
+- **estado de controle de fase**: no Lua aparece como campos, agora em
+  máquinas de estados explícitas, cada uma com um enum e o seu prazo (Bean
+  Counters: `estado`/`prazo_tonto`, `acesso`/`prazo_bloqueio`,
+  `lancador`/`prazo_lancamento`, `fase`/`prazo_fim`, `viva`; Dojo:
+  `fase`/`prazo_resultado`, `rodada`, e na carta `estado`/`prazo`,
+  `resultado`, `viva`; praça: `fase`, `ponto`, `destino`). Tornar as
+  máquinas explícitas, como Nystrom recomenda, custou linhas e campos ao Lua
+  (Bean Counters de 288 para 312 linhas e de 32 para 37 campos;
+  `ADEQUACOES_NYSTROM.md` A9). No
   Atmos, os mesmos papéis são pontos de suspensão (`await 2s`,
   `watching :pinguim.atordoado`, `toggle ... await 250ms`). Os outros campos
   das duas contagens são sobretudo dados (retângulos, imagens, placar);
@@ -318,9 +324,9 @@ Leitura dos números:
 
 | Comportamento | Lua (classes) | Atmos (tasks) |
 |---|---|---|
-| Dojo, rodada | `Dojo:evento` só aceita clique quando `self.espera == nil`; `joga` cria `self.espera = Temporizador(2 s)`; `Dojo:tempo` avança cartas e espera e conta `rodada` até 3 | `loop in 3 { await <:clicked until ...>; ...; await 2s }`: a fase é o ponto do laço |
-| Bean Counters, pinguim atordoado | `self.tonto` (Temporizador) testado em `tempo` antes de colidir e de andar; o minigame troca `self.lancamento` por 2 s | `await 2s` no laço de colisões e `watching :pinguim.atordoado { ... }` seguido de `await 2s` no movimento e no lançador |
-| Bean Counters, intervalo da plataforma | `self.bloqueio` (Temporizador), criado na coleta ou entrega se não existir | `toggle entrega(false); await 250ms; toggle entrega(true)` |
+| Dojo, rodada | `fase` = `"escolhendo"` ou `"mostrando"`: `Dojo:evento` só aceita clique em `"escolhendo"`; `joga` passa a `"mostrando"` e cria `prazo_resultado` (2 s); `Dojo:tempo` avança cartas e prazo e conta `rodada` até 3 | `loop in 3 { await <:clicked until ...>; ...; await 2s }`: a fase é o ponto do laço |
+| Bean Counters, pinguim atordoado | `estado` = `"normal"` ou `"tonto"`, com `prazo_tonto` (2 s); ações de entrada e saída em `entra_tonto` e `sai_tonto`, chamadas de `pega` e de `tempo`; o minigame passa o `lancador` a `"parado"` por 2 s | `await 2s` no laço de colisões e `watching :pinguim.atordoado { ... }` seguido de `await 2s` no movimento e no lançador |
+| Bean Counters, intervalo da plataforma | `acesso` = `"livre"` ou `"bloqueado"`, com `prazo_bloqueio` (250 ms), na coleta ou entrega se estiver livre | `toggle entrega(false); await 250ms; toggle entrega(true)` |
 | Praça, ir até um prédio | `self.ponto` e `self.destino`; `tempo` testa a colisão e anda | `watching :collided until (...)` sobre o movimento; `watching :mouse.button.dn` recomeça a caminhada |
 | Botão com destaque | `Botao:em_cima()` decide a imagem no desenho; `Menu:evento` repassa o clique a cada botão | `Image_Hover` (um `loop on :draw`) + `XClickable(alvo, me)`; `Botao` termina no primeiro `:clicked`; o menu espera com `par :any` |
 | Fim do minigame | `Centro:tempo` recebe as moedas de `minigame:tempo(dt)` e cria um novo pinguim | `set moedas = moedas + await BeanCounters()`: a continuação é a linha seguinte |
@@ -330,8 +336,8 @@ comunicação das tasks; fluxo das funções do Lua.
 
 Nos termos de Adya et al., o Lua faz *stack ripping* organizado em objetos: o
 que seria uma variável local da sequência "esperar o clique, mostrar o
-resultado por 2 s, passar à próxima rodada" vira campo do objeto (`espera`,
-`rodada`). Nos termos do estudo do Pingus, os exemplos cobrem máquinas de
+resultado por 2 s, passar à próxima rodada" vira campo do objeto (`fase`,
+`prazo_resultado`, `rodada`), mesmo com a máquina de estados explícita. Nos termos do estudo do Pingus, os exemplos cobrem máquinas de
 estados (Dojo, pinguim), passagem de continuação (fim do minigame),
 hierarquia de vida (minigame dentro da praça, cargas e puffles em pools) e
 sinalização (`:pinguim.coleta`, `:puffle.fugiu` no Atmos; métodos de

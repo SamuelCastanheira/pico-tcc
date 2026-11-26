@@ -31,6 +31,7 @@ quadro (seção 9).
 | A6 | Transição de tela pelo valor devolvido | State, *Where are the state objects?*; interface consistente | `objeto.lua`, `jogo.lua`, `menu.lua`, `personalizacao.lua`, `centro.lua` | — (já é `await Menu()`) |
 | A7 | Miudezas: imagem do café num lugar só; id do botão voltar | duplicação | `tipos.lua`, `pilha.lua`, `personalizacao.lua` | `tipos.atm`, `pilha.atm`, `personalizar.atm` |
 | A8 | Passo de tempo fixo | Game Loop, *One small step, one giant step* | `main.lua` | `ambiente.lua` |
+| A9 | Máquinas de estados explícitas (enum de estado e prazo) | State, *Enums and Switches*, *Concurrent State Machines*, *Enter and Exit Actions* | `bean_counters/pinguim.lua`, `bean_counters.lua`, `dojo/dojo.lua`, `dojo/carta.lua` | — (já é estrutural) |
 
 ---
 
@@ -798,19 +799,169 @@ está lá.
 
 ---
 
+## A9. Máquinas de estados explícitas
+
+**Antes**: os estados com prazo eram campos que valiam `nil` ou um
+temporizador, e o estado era deduzido de "existe ou não" (a "sopa de flags"
+do capítulo *State*). Exemplo, o pinguim do Bean Counters
+(`bean_counters/pinguim.lua`):
+
+```lua
+    self.bloqueio = nil     -- plataforma bloqueada (250 ms)
+    self.tonto = nil        -- atordoado (2 s)
+...
+function Pinguim:pega (carga)
+    if carga:e_cafe() and self.carga < CARGA_MAXIMA then
+        ...
+    else
+        self.img = carga.tipo.atingido      -- entrada no "tonto", aqui...
+        carga:some()
+        self.carga = 0
+        self.vidas = self.vidas - 1
+        self.rect.h = 0.15
+        self.tonto = Temporizador:new(2 * Temporizador.S)
+        self.observador:ao_ser_atingido()
+    end
+end
+...
+function Pinguim:tempo (dt)
+    local bloqueio, tonto = self.bloqueio, self.tonto
+    for _, c in ipairs(self.cargas) do
+        if c.viva and not self.tonto and self:colide(c) then
+            self:pega(c)
+        end
+    end
+    if self:colide(plataforma) and not self.bloqueio and self.carga > 0 then
+        self:entrega()
+    end
+    if bloqueio and bloqueio:tempo(dt) then
+        self.bloqueio = nil
+    end
+    if tonto and tonto:tempo(dt) then
+        self.tonto = nil                    -- ...e a saída, aqui
+        self:atualiza_img()
+        self.rect.h = 0.25
+    elseif not self.tonto and self.dir ~= 0 then
+        -- anda
+    end
+end
+```
+
+Os outros três casos tinham a mesma forma: no Dojo, `espera == nil`
+significava "esperando o clique"; na carta, `resultado == nil` significava
+"na mão"; no Bean Counters, `fim` era `nil` ou um temporizador, e o caminhão
+"parado" era só o `lancamento` trocado por um prazo de 2 s.
+
+**Depois**: cada máquina tem um enum (uma string) que nomeia o estado e um
+campo para o prazo, que é o dado do estado. No pinguim, as duas máquinas são
+concorrentes, e a entrada e a saída do "tonto" viraram métodos:
+
+```lua
+-- Duas máquinas de estados concorrentes (Nystrom, State):
+--   estado: "normal" ou "tonto" (derrubado: 2 s sem andar nem pegar nada)
+--   acesso: "livre" ou "bloqueado" (a plataforma, 250 ms depois de pegar
+--           ou entregar)
+    self.estado = "normal"
+    self.prazo_tonto = nil
+    self.acesso = "livre"
+    self.prazo_bloqueio = nil
+...
+function Pinguim:entra_tonto (img)
+    self.estado = "tonto"
+    self.img = img
+    self.rect.h = 0.15
+    self.prazo_tonto = Temporizador:new(2 * Temporizador.S)
+end
+
+function Pinguim:sai_tonto ()
+    self.estado = "normal"
+    self.prazo_tonto = nil
+    self:atualiza_img()
+    self.rect.h = 0.25
+end
+...
+function Pinguim:tempo (dt)
+    local estado, acesso = self.estado, self.acesso
+    for _, c in ipairs(self.cargas) do
+        if c.viva and self.estado == "normal" and self:colide(c) then
+            self:pega(c)
+        end
+    end
+    if self:colide(self.plataforma) and self.acesso == "livre" and self.carga > 0 then
+        self:entrega()
+    end
+    if acesso == "bloqueado" and self.prazo_bloqueio:tempo(dt) then
+        self:libera_plataforma()
+    end
+    if estado == "tonto" then
+        if self.prazo_tonto:tempo(dt) then
+            self:sai_tonto()
+        end
+    elseif self.estado == "normal" and self.dir ~= 0 then
+        self:anda(dt)
+    end
+end
+```
+
+Nos outros três:
+
+```lua
+-- dojo.lua: "escolhendo" (esperando o clique) ou "mostrando" (2 s)
+    self.fase = "escolhendo"
+    self.prazo_resultado = nil
+function Dojo:evento (e)
+    if self.fase ~= "escolhendo" then return nil end
+...
+    if self.fase == "mostrando" and self.prazo_resultado:tempo(dt) then
+        self.fase = "escolhendo"
+
+-- carta.lua: "mao" ou "jogada" (no campo de batalha, 2 s)
+    self.estado = "mao"
+function Carta:desenha ()
+    if self.estado == "mao" then
+
+-- bean_counters.lua: o lançador e o fim da partida
+    self.lancador = "lancando"      -- ou "parado", 2 s depois de o pinguim cair
+    self.prazo_lancamento = Temporizador:new(0.5 * Temporizador.S)
+    self.fase = "jogando"           -- ou "acabando", 0,5 s até o placar
+    self.prazo_fim = nil
+```
+
+**Justificativa.** No capítulo *State*, Nystrom troca os booleanos por um
+enum (*Enums and Switches*), separa os aspectos independentes em máquinas
+concorrentes (*Concurrent State Machines*: "tonto" e o acesso à plataforma)
+e junta o que acontece ao entrar e ao sair de um estado (*Enter and Exit
+Actions*). Um estado com dados próprios guarda esses dados ao lado (*Where Are
+the State Objects?*): aqui, o prazo.
+
+**O que não mudou, e é o ponto do TCC.** Mesmo com as máquinas explícitas,
+o prazo continua num campo, as transições continuam espalhadas entre
+`evento` e `tempo`, e a ordem dos passos continua importando (por isso o
+`tempo` guarda os estados do início do passo). O enum melhora a leitura, mas
+o estado continua fora da pilha (*stack ripping*). No Atmos, o "nome" do
+estado é a própria linha do código (`await 2s`).
+
+**Custo.** Tornar as máquinas explícitas custou linhas e campos ao Lua: o
+Bean Counters foi de 288 para 312 linhas e de 32 para 37 campos; o Dojo, de
+147 para 152 linhas e de 13 para 15 campos. As condicionais do Bean Counters
+foram de 22 para 23 (contra 7 no Atmos).
+
+---
+
 ## 8. O que ficou como está, e por quê
 
 **Grupo B: o custo da abordagem, para discutir no Capítulo 5.**
 
-- **Estados em campos que podem ser `nil`** (`tonto`, `bloqueio`, `fim` no
-  Bean Counters; `espera` no Dojo; `resultado`, `prazo`, `viva` na carta).
-  São máquinas de estados implícitas, e o próprio Nystrom descreve o custo no
-  *Update Method* (seção *You have to store state to resume where you left
-  off each frame*): é o *stack ripping*. Classes de estado trocariam os testes
-  de `nil` por classes, e o estado continuaria fora da pilha. As ações de
-  entrada e de saída do "tonto" ficam em métodos diferentes
-  (`bean_counters/pinguim.lua`, `pega` e `tempo`); no Atmos, uma acima da
-  outra, separadas por `await 2s`.
+- **O estado de cada comportamento continua em campos.** Depois de A9, as
+  máquinas de estados são explícitas (enum e prazo), mas o estado e o prazo
+  continuam em campos, testados a cada quadro: é o *stack ripping*, que o
+  próprio Nystrom descreve no *Update Method* (seção *You have to store state
+  to resume where you left off each frame*). Classes de estado (o padrão
+  *State* completo) trocariam os testes do enum por classes, e o estado
+  continuaria fora da pilha. As ações de entrada e de saída do "tonto"
+  ficaram juntas (`entra_tonto`, `sai_tonto`), mas são chamadas de lugares
+  diferentes (`pega` e `tempo`); no Atmos, ficam uma acima da outra,
+  separadas por `await 2s`.
 - **O pinguim do Bean Counters é a classe monolítica do capítulo
   *Component*** (entrada, movimento, colisão, avisos e sprite numa classe só),
   e o `Botao` junta destaque e clique. No Atmos, cada preocupação é uma task,
@@ -841,7 +992,7 @@ introdução do livro desaconselha abstração especulativa).
 Equivalência (`tests/equiv/run.sh`): os 10 roteiros com as sementes 2, 3 e 7
 e com a semente de cada roteiro (1; 83 no `bean_counters_jogo`; 24 no
 `bean_counters_sobrecarga`), 40 execuções, todos os quadros iguais, depois
-de A1 a A7 e de novo depois de A8. Com o passo fixo (A8), os três roteiros
+de A1 a A7, de novo depois de A8 e de novo depois de A9. Com o passo fixo (A8), os três roteiros
 gerados para o relógio antigo deixaram de chegar ao fim pretendido e foram
 gerados de novo (`EQUIVALENCIA.md`, seção 4). A8 tira 2 linhas do
 `main.lua`; o `ambiente.lua` do Atmos fica fora da contagem.
@@ -853,16 +1004,18 @@ Métricas (`python3 tools/metricas.py`, que agora conta `util/vetor.lua`):
 | fluxo de telas | 62 → 67 | 21 → 21 | 5 → 8 |
 | personalização | 68 → 69 | 80 → 80 | 4 → 4 |
 | praça | 169 → 160 | 142 → 142 | 16 → 12 |
-| Dojo | 152 → 147 | 108 → 109 | 16 → 16 |
-| Bean Counters | 284 → 288 | 262 → 265 | 22 → 22 |
+| Dojo | 152 → 152 | 108 → 109 | 16 → 16 |
+| Bean Counters | 284 → 312 | 262 → 265 | 22 → 23 |
 | Pega Puffles | 159 → 153 | 174 → 174 | 13 → 12 |
 | base e componentes | 63 → 84 | 64 → 64 | 1 → 2 |
-| **total** | **991 → 1002** | **887 → 891** | |
+| **total** | **991 → 1031** | **887 → 891** | |
 
-O Lua cresce 11 linhas no total: o `vetor.lua` (21 linhas) e a troca de tela
-explícita no `Jogo` somam mais do que as repetições removidas. A leitura dos
-números não muda: o Atmos fica cerca de 11% menor, e as condicionais caem
-onde há fases.
+O Lua cresce 40 linhas no total: o `vetor.lua` (21 linhas), a troca de tela
+explícita no `Jogo` e as máquinas de estados explícitas (A9: 29 linhas)
+somam mais do que as repetições removidas. A leitura dos números não muda: o
+Atmos fica cerca de 14% menor, e as condicionais caem onde há fases. A9
+mostra um efeito a anotar no texto: seguir o padrão *State* deixa o Lua mais
+legível, mas maior.
 
 ---
 

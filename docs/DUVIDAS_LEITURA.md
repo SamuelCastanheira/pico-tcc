@@ -46,8 +46,14 @@ ripping*). No Atmos, o nome do estado é a própria linha do código (`await
   argumento de que mesmo com a máquina de estados explícita, que é a forma
   que o livro recomenda, o estado e o seu prazo continuam em campos. É a
   mesma comparação do estudo do Pingus (máquina de estados × `await`).
-- Se o código Lua for convertido, citar a conversão como parte da revisão
-  segundo Nystrom (Capítulo 4).
+- A conversão entra na revisão segundo Nystrom (Capítulo 4).
+
+**Feito (26/11/2026).** Os quatro casos foram convertidos (item A9 do
+`ADEQUACOES_NYSTROM.md`), e as duas versões continuam equivalentes quadro a
+quadro. Efeito nas métricas: o Lua ficou mais legível, mas maior (Bean
+Counters de 288 para 312 linhas e de 32 para 37 campos; condicionais de 22
+para 23, contra 7 no Atmos). Vale como argumento no Capítulo 5: a forma que
+o livro recomenda tem um custo de código que o Atmos não paga.
 
 ## Game Loop
 

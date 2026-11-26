@@ -28,7 +28,7 @@ Caminhos relativos a `src/lua/` e `src/atmos/`. Estado do código em
 |---|---|---|---|---|
 | Game Loop | Nystrom | `main.lua`: `tempo`, `evento`, `desenha` | `ambiente.lua`: emite tempo, entrada e `draw` | 4.2 e 4.3 (as duas arquiteturas) |
 | Update Method + Dispatching Hierarchies | Nystrom + Pingus | cada objeto repassa `tempo`/`desenha` aos filhos | a árvore de tasks recebe o `emit` sem repasse | 5 (hierarquia de despacho) |
-| State / Finite State Machines | Nystrom + Pingus | campos (`espera`, `tonto`, `bloqueio`, `ponto`) testados a cada quadro | posição no código (`await`, `watching`, `toggle`) | 5 (exemplo principal) |
+| State / Finite State Machines | Nystrom + Pingus | máquinas de estados explícitas (enum e prazo em campos: `fase`, `estado`, `acesso`, `lancador`), testadas a cada quadro | posição no código (`await`, `watching`, `toggle`) | 5 (exemplo principal) |
 | Continuation Passing | Pingus | o minigame devolve as moedas por `tempo()`; o `Centro` decide o passo seguinte | `moedas += await Minigame()`: a continuação é a linha seguinte | 5 |
 | Lifespan Hierarchies | Pingus | campos `viva`, `lista.tira_mortos`, `self.atual` trocado ao fim da fase | tasks filhas morrem com a mãe (Escape aborta o minigame); pools | 5 |
 | Signaling Mechanisms / Observer | Pingus + Nystrom | métodos de observador (`ao_coletar`...) | `emit`/`await` (`:pinguim.coleta`, `:pilha.cheia`) | 5 |
@@ -142,9 +142,10 @@ são as linhas da tabela 6.3 do `ANALISE_TCC.md`.
 
 - Atmos: `screens/minigames/dojo/dojo.atm:33-55` (laço das rodadas) e
   `carta.atm:22-33` (carta na mão, depois no campo).
-- Lua: `dojo.lua:76` (`evento`), `:63` (`joga`), `:88` (`tempo`);
-  `carta.lua:48` (`joga`), `:53` (`tempo`). Estado: `espera`, `rodada`,
-  `resultado`, `prazo`, `viva`.
+- Lua: `dojo.lua:80` (`evento`), `:66` (`joga`), `:92` (`tempo`);
+  `carta.lua:50` (`joga`), `:56` (`tempo`). Estado: no Dojo, `fase`
+  (`"escolhendo"` ou `"mostrando"`) com `prazo_resultado`, e `rodada`; na
+  carta, `estado` (`"mao"` ou `"jogada"`) com `prazo`, `resultado` e `viva`.
 
 ```mermaid
 stateDiagram-v2
@@ -179,20 +180,20 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-    EV["Dojo:evento e"] --> T1{"self.espera?"}
-    T1 -- sim --> FIM1["ignora"]
-    T1 -- não --> CL["Carta:clicada e, para cada carta da mão"]
+    EV["Dojo:evento e"] --> T1{"fase == escolhendo?"}
+    T1 -- não --> FIM1["ignora"]
+    T1 -- sim --> CL["Carta:clicada e, para cada carta da mão"]
     CL --> JO["Dojo:joga carta"]
     JO --> AR["Dojo:arruma player e enemy"]
     AR --> CO["Carta:compara"]
     CO --> CJ["Carta:joga r e Carta:joga -r"]
-    CJ --> ES["espera = Temporizador 2 s, rodada + 1"]
+    CJ --> ES["fase = mostrando, prazo_resultado = 2 s, rodada + 1"]
     TE["Dojo:tempo dt"] --> CT["Carta:tempo de cada carta"]
     CT --> TM["lista.tira_mortos"]
-    TM --> T2{"espera acabou?"}
+    TM --> T2{"fase == mostrando e o prazo acabou?"}
     T2 -- não --> FIM2["continua"]
     T2 -- sim --> T3{"rodada == 3?"}
-    T3 -- não --> FIM3["espera = nil, volta a aceitar clique"]
+    T3 -- não --> FIM3["fase = escolhendo, volta a aceitar clique"]
     T3 -- sim --> RE["devolve 100, 50 ou 0 ao Centro"]
 ```
 
@@ -201,8 +202,10 @@ flowchart TD
 - Atmos: `bean_counters/pinguim.atm:47-71` (colisões), `:91-105`
   (movimento); `bean_counters.atm:50-62` (lançador). Três tasks reagem ao
   mesmo evento `:pinguim.atordoado`, cada uma com o seu `await 2s`.
-- Lua: `pinguim.lua:53` (`pega`), `:82` (`tempo`, com o campo `tonto`);
-  `bean_counters.lua:45` (`ao_ser_atingido`, que troca `lancamento`).
+- Lua: `pinguim.lua:81` (`pega`), `:65` e `:72` (`entra_tonto` e
+  `sai_tonto`, as ações de entrada e saída), `:117` (`tempo`, com `estado`
+  = `"normal"` ou `"tonto"` e o `prazo_tonto`); `bean_counters.lua:52`
+  (`ao_ser_atingido`, que passa o `lancador` a `"parado"` por 2 s).
 
 ```mermaid
 stateDiagram-v2
@@ -250,28 +253,30 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-    TE["Pinguim:tempo dt"] --> CO{"colide com carga e não tonto?"}
+    TE["Pinguim:tempo dt"] --> CO{"colide com carga e estado normal?"}
     CO -- não --> TT
     CO -- sim --> PE["Pinguim:pega carga"]
     PE --> TI{"café e carga menor que 5?"}
     TI -- sim --> OC["observador:ao_coletar"]
-    TI -- não --> HI["tonto = Temporizador 2 s, vidas - 1"]
+    TI -- não --> HI["vidas - 1, entra_tonto: estado tonto, prazo_tonto = 2 s"]
     HI --> OA["observador:ao_ser_atingido"]
-    OA --> LA["BeanCounters: lancamento = Temporizador 2 s"]
+    OA --> LA["BeanCounters: lancador parado, prazo de 2 s"]
     OA --> VI{"vidas == 0?"}
     VI -- sim --> AC["BeanCounters:acaba"]
-    TT["tonto:tempo dt"] --> EX{"acabou?"}
-    EX -- sim --> RS["tonto = nil, imagem normal"]
-    EX -- não --> MV{"tonto?"}
-    MV -- não --> AN["anda conforme a seta"]
+    TT{"estado tonto no início do passo?"} -- sim --> EX{"prazo_tonto acabou?"}
+    EX -- sim --> RS["sai_tonto: estado normal, imagem normal"]
+    TT -- não --> MV{"estado normal?"}
+    MV -- sim --> AN["anda conforme a seta"]
 ```
 
 ### 3.3 Bean Counters: intervalo da plataforma
 
 - Atmos: `bean_counters/pinguim.atm:27-43` (entrega e `toggle`),
   `plataforma.atm`, `pilha.atm`.
-- Lua: `pinguim.lua:47` (`bloqueia_plataforma`), `:71` (`entrega`);
-  `plataforma.lua:14` (`recebe`); `bean_counters.lua:39` (`ao_entregar`).
+- Lua: `pinguim.lua:51` e `:58` (`bloqueia_plataforma` e
+  `libera_plataforma`, com `acesso` = `"livre"` ou `"bloqueado"` e o
+  `prazo_bloqueio`), `:97` (`entrega`); `plataforma.lua:14` (`recebe`);
+  `bean_counters.lua:46` (`ao_entregar`).
 
 ```mermaid
 stateDiagram-v2
@@ -308,19 +313,19 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-    TE["Pinguim:tempo dt"] --> CP{"colide com a plataforma, sem bloqueio e com carga?"}
+    TE["Pinguim:tempo dt"] --> CP{"colide com a plataforma, acesso livre e com carga?"}
     CP -- sim --> EN["Pinguim:entrega"]
-    EN --> BL["bloqueia_plataforma: bloqueio = Temporizador 250 ms"]
+    EN --> BL["bloqueia_plataforma: acesso bloqueado, prazo_bloqueio = 250 ms"]
     BL --> AE["observador:ao_entregar"]
     AE --> RC["Plataforma:recebe"]
     RC --> AD["Pilha:adiciona da primeira não cheia"]
     AE --> PL["placar + 3"]
     AE --> CH{"Plataforma:cheia?"}
     CH -- sim --> AC["BeanCounters:acaba"]
-    CP -- não --> BT["bloqueio:tempo dt"]
+    CP -- não --> BT{"acesso bloqueado no início do passo?"}
     EN --> BT
-    BT --> NB{"acabou?"}
-    NB -- sim --> LB["bloqueio = nil"]
+    BT -- sim --> NB{"prazo_bloqueio acabou?"}
+    NB -- sim --> LB["libera_plataforma: acesso livre"]
 ```
 
 ### 3.4 Praça: ir até um prédio
@@ -631,7 +636,10 @@ Melhor citar como "relacionado", não como o padrão.
 - Em cada linha da tabela 6.3, a coluna Atmos tem um diagrama de estados que
   é o próprio código lido de cima para baixo; a coluna Lua tem o estado em
   campos e o fluxo espalhado entre `evento` e `tempo`. É a tese do Pingus
-  ("variáveis com nomes suspeitos" como `tonto`, `bloqueio`, `espera`).
+  ("variáveis com nomes suspeitos"). Mesmo depois de tornar as máquinas de
+  estados explícitas no Lua (enum e prazo, `ADEQUACOES_NYSTROM.md` A9), o
+  estado e o seu prazo continuam em campos (`estado`/`prazo_tonto`,
+  `acesso`/`prazo_bloqueio`, `fase`/`prazo_resultado`).
 - O preço do Atmos aparece nos diagramas de comunicação: quem recebe um
   evento depende do alcance do `emit`. Dois erros reais vieram disso (o
   `:clicked` dos prédios chegando ao Dojo; o `until` que encerrava o laço de
