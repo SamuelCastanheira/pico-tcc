@@ -51,9 +51,12 @@ Por isso não há mais defasagem de um quadro nas transições.
 
 **Passo fixo.** Cada passo vale o período do quadro que o pico de fato
 aplica, o valor que `pico.set.expert` devolve em ms inteiros: 16 ms a 60 fps
-(62,5 quadros/s), qualquer que seja o tempo real. O `pico.input.event()`, em
-modo *expert*, já espera o próximo quadro, e o tempo do jogo acompanha o real
-enquanto o quadro couber no período (`PROPOSTA_ENV_PICO.md`, seção 2). O `main.lua` faz isso, e o Atmos usa um
+(62,5 quadros/s). O número de passos de cada volta do laço vem do tempo real
+acumulado, com um teto de 5 (*play catch up*, no Nystrom): o
+`pico.input.event()` volta antes do fim do quadro quando chega um evento, e
+um passo por chamada aceleraria o jogo a cada movimento do mouse. No teste,
+o relógio virtual avança exatamente um período por chamada, então há sempre
+um passo por quadro. O `main.lua` faz isso, e o Atmos usa um
 ambiente próprio (`src/atmos/ambiente.lua`), igual ao `atmos.env.pico`
 instalado, mas com o passo fixo e a 60 quadros/s. É o que Nystrom recomenda no
 capítulo *Game Loop*, pelo determinismo: o jogo real faz agora o mesmo que o

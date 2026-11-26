@@ -745,6 +745,14 @@ quadros por segundo). Um passo de 1/60 s (16,67 ms) faria o tempo do jogo
 andar 4% mais rápido que o real, porque o pico espera 16 ms por quadro (foi a
 primeira versão deste item, corrigida pela medição em `PROPOSTA_ENV_PICO.md`).
 
+O número de passos vem do tempo real acumulado (a forma *play catch up*
+do capítulo): o `pico.input.event()` volta antes do fim do quadro quando
+chega um evento, e contar um passo por chamada aceleraria o jogo a cada
+evento. Essa foi a segunda correção deste item: na primeira versão havia um
+passo por chamada, e o jogo andava mais rápido com o mouse se mexendo
+(medido: com um mouse em ritmo real, 6 s de jogo em 3 s reais; com o
+acúmulo, 3 s).
+
 `src/lua/main.lua`:
 
 ```lua
@@ -753,22 +761,39 @@ primeira versão deste item, corrigida pela medição em `PROPOSTA_ENV_PICO.md`)
 local PERIODO = pico.set.expert(true, 60)
 ...
 local PASSO = PERIODO * 1000                -- microssegundos
+local MAX_PASSOS = 5
+local antes = pico.get.now()
+local atraso = 0                            -- ms reais ainda não simulados
 
 while not jogo.fim do
     local e = pico.input.event()
-    jogo:tempo(PASSO)
+    local agora = pico.get.now()
+    atraso = math.min(atraso + (agora - antes), MAX_PASSOS * PERIODO)
+    antes = agora
+    while atraso >= PERIODO do
+        jogo:tempo(PASSO)
+        atraso = atraso - PERIODO
+    end
 ```
 
 `src/atmos/ambiente.lua`:
 
 ```lua
-pico.init(true)
 local periodo = pico.set.expert(true, M.fps)    -- ms por quadro
+local MAX_PASSOS = 5
+local antes = pico.get.now()
+local atraso = 0                                -- ms reais ainda não simulados
 
 function M.step ()
     local e = pico.input.event()
-    M.now = M.now + periodo
-    emit(periodo * 1000)                -- microssegundos
+    local agora = pico.get.now()
+    atraso = math.min(atraso + (agora - antes), MAX_PASSOS * periodo)
+    antes = agora
+    while atraso >= periodo do
+        M.now = M.now + periodo
+        emit(periodo * 1000)            -- microssegundos
+        atraso = atraso - periodo
+    end
 ```
 
 O ponto de entrada dos testes (`tests/equiv/entrada.lua`) usa o mesmo passo.
@@ -776,14 +801,13 @@ O ponto de entrada dos testes (`tests/equiv/entrada.lua`) usa o mesmo passo.
 **Justificativa.** No capítulo *Game Loop*, seção *One small step, one giant
 step*, Nystrom desaconselha o passo variável: ele torna o jogo não
 determinístico e a física instável, e a maioria dos desenvolvedores de jogos
-prefere o passo fixo. Antes, só o teste de equivalência tinha passo fixo (pelo
-relógio virtual); agora o jogo real faz o mesmo que o teste. O modo *expert*
-do pico-sdl já espera o próximo quadro, então o laço não precisa dormir, e
-como o passo é o período que ele aplica, o tempo do jogo acompanha o real
-(medido: 120 quadros, 1920 ms de jogo em 1920 ms reais). Se um quadro
-demorar mais que o período, o jogo desacelera em vez de pular adiante; neste jogo isso não acontece na prática.
-Não adotamos a forma com recuperação de atraso (várias atualizações por
-desenho), que complicaria os dois laços por um problema que o jogo não tem.
+prefere o passo fixo, com o número de atualizações acompanhando o tempo
+real (*Play catch up*), e com um teto de atualizações por quadro para um
+quadro lento não virar uma avalanche (aqui, 5 passos). Cada passo vale
+sempre o mesmo, então a lógica é a mesma em qualquer máquina; o que varia é
+quantos passos cabem em cada volta do laço. No teste de equivalência, o
+relógio virtual avança um período por chamada, então há sempre um passo por
+quadro, e os traços não mudaram.
 
 **Nas tasks e nas classes, nada muda.** O passo fixo muda quanto tempo cada
 passo informa, não como o código o usa: `await 2s`, `loop us on :clock` e o

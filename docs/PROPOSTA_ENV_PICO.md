@@ -13,10 +13,17 @@ As duas coisas, para problemas diferentes:
 | # | Mudança | Tipo | Por quê |
 |---|---|---|---|
 | [1] | O tempo emitido a cada passo passa a ser o tempo real desde o passo anterior | **substituição** (correção do comportamento atual) | O valor atual está errado em qualquer uso: conta só a espera dentro de `pico.input.event` e deixa de fora o tempo gasto no quadro. Com trabalho por quadro, o relógio do programa anda mais devagar que o real (seção 2). Ninguém depende desse desvio |
-| [2] | Passo fixo, ligado com `env.passo = 'fixo'` | **alternativa** (opcional, desligada por padrão) | O passo variável é a escolha certa para muitos programas (animações, ferramentas, exemplos), em que o relógio deve seguir o tempo real mesmo com quadros lentos. O passo fixo é a escolha certa para jogos que querem determinismo (Nystrom, *Game Loop*), mas desacelera quando o quadro passa do período. Trocar o padrão mudaria o comportamento de programas que já existem |
+| [2] | Passo fixo, ligado com `env.passo = 'fixo'`: cada `:clock` vale o período, e o número de `:clock` vem do tempo real acumulado | **alternativa** (opcional, desligada por padrão) | O passo variável é a escolha certa para muitos programas (animações, ferramentas, exemplos), em que o relógio deve seguir o tempo real mesmo com quadros lentos. O passo fixo é a escolha certa para jogos que querem determinismo (Nystrom, *Game Loop*), mas desacelera quando o quadro passa do período. Trocar o padrão mudaria o comportamento de programas que já existem |
 
 Com [1] e [2] no `atmos.env.pico`, o `ambiente.lua` do jogo deixa de ser
 necessário: bastaria `env.fps = 60` e `env.passo = 'fixo'` (seção 4).
+
+Um cuidado na opção [2]: não basta emitir um período por chamada de
+`pico.input.event()`. Em modo *expert*, a chamada volta antes do fim do
+quadro quando chega um evento, e o programa aceleraria a cada movimento do
+mouse (medido: com um mouse em ritmo real, 6 s de programa em 3 s reais).
+Por isso o número de `:clock` por passo vem do tempo real acumulado, com um
+teto (*play catch up*, no Nystrom).
 
 Um terceiro ponto, menor, é sobre o pico-sdl e não pede mudança, só
 documentação ou uma decisão: em modo *expert*, o pico aplica um período de
@@ -65,7 +72,8 @@ pico.init(true)
 local periodo = pico.set.expert(true, M.fps)    -- [2] ms por quadro
 
 local fps = M.fps           -- [2] fps aplicado ao pico (muda se M.fps mudar)
-local antes = pico.get.now() -- [1]
+local antes = pico.get.now() -- [1] e [2]
+local atraso = 0             -- [2] ms reais ainda não simulados
 
 function M.step ()
     if M.fps ~= fps then                        -- [2]
@@ -81,16 +89,20 @@ function M.step ()
     else
         e = pico.input.event()
         local us
+        local agora = pico.get.now()
         if M.passo == 'fixo' then               -- [2]
-            us = periodo * 1000
-            M.now = M.now + periodo
+            atraso = math.min(atraso + (agora - antes), 5 * periodo)
+            antes = agora
+            while atraso >= periodo do
+                M.now = M.now + periodo
+                emit(periodo * 1000)
+                atraso = atraso - periodo
+            end
         else                                    -- [1]
-            local agora = pico.get.now()
-            us = (agora - antes) * 1000
+            emit((agora - antes) * 1000)
             antes = agora
             M.now = agora
         end
-        emit(us)
     end
     -- (o resto do passo, igual ao original)
 ```
@@ -179,7 +191,10 @@ contém.
 > quadro a 60 fps, um segundo real vira 0,24 s de programa. Proponho duas
 > mudanças no `atmos.env.pico`: (1) como correção, emitir o tempo real entre
 > passos (`pico.get.now`); (2) como opção, um passo fixo
-> (`env.passo = 'fixo'`), igual ao período que `pico.set.expert` devolve.
+> (`env.passo = 'fixo'`), igual ao período que `pico.set.expert` devolve,
+> com o número de passos vindo do tempo real acumulado (um passo por chamada
+> não serve: com eventos chegando, pico.input.event volta antes do fim do
+> quadro, e o programa acelera).
 > Também deixei o `fps` configurável depois do `require`. O código e a
 > medição estão em `docs/PROPOSTA_ENV_PICO.md` no repositório do TCC; com a
 > opção (2), o jogo roda com o ambiente instalado e continua equivalente à
