@@ -501,20 +501,26 @@ e só precisa virar texto.
     (citado direto), Pichon-Pharabod 2025 (Listagem `lst:gato`), `sc.html` e
     o manual do Atmos. Na `ref.bib`, entrou `pichon-kids`. Com ela, o Cap. 2
     está completo em rascunho.
-- [ ] **3. A linguagem Atmos**
-  - [ ] ambiente e eventos (relógio, entrada, `draw`; o `ambiente.lua` do
-    jogo);
-  - [ ] tasks, hierarquia e escalonamento na ordem do código;
-  - [ ] `pin`, pools (`tasks`), `pub`;
-  - [ ] compostos: `par`, `watching`, `loop on`, `toggle`;
-  - [ ] eventos: `emit` (síncrono), alcance (inclusive o de blocos
-    anônimos) e `await` com padrões (material pronto: `ADEQUACOES_NYSTROM.md`
-    10.1 e 10.2, `tests/emit/`);
-  - [ ] finalização e aborto: `defer`, `abort`;
-  - [ ] erros: `throw`/`catch` pela hierarquia de criação, erros do Lua não
-    capturáveis, traço bidimensional (material pronto:
-    `ADEQUACOES_NYSTROM.md` 10.3, `tests/emit/`);
-  - [ ] integração com Lua.
+- [x] **3. A linguagem Atmos** (rascunho de 27/11, ~1550 palavras, cerca de
+  4,5 p., no zip `TCC___Samuel_alterado_17`; material em
+  `CAPITULO3_ATMOS.md`):
+  - [x] visão geral (inspirado em Céu e Esterel, compila para Lua, tarefas
+    sobre corrotinas; Esterel × Atmos) e ambiente (Listagem `lst:main`);
+  - [x] tarefas, hierarquia e tempo de vida: `spawn`, `pin`, `pub`, pools,
+    `await T()`, o `await(false)` do `Predio` (Listagem `lst:predio`), as
+    hierarquias de tempo de vida do Pingus e a armadilha dos prédios
+    anunciada;
+  - [x] escalonamento determinístico, as duas fases dos puffles, o
+    `spawn_no_quadro` e os temporizadores da versão usada (nota de rodapé);
+  - [x] eventos: `await` com padrões, `emit` síncrono (Observer, *lapsed
+    listener*), alcance e `emit` dirigido;
+  - [x] compostos, o `watching` como aborto forte e atrasado e o lançador de
+    cargas (Listagem `lst:lancador`);
+  - [x] finalização, aborto, erros e traço bidimensional;
+  - integração com Lua: só a frase da visão geral (o manual está como
+    `TODO` nessa seção).
+  - Na `ref.bib`, o `atmos-manual` ganhou o commit `a06998a` e a nova data
+    de acesso; o TODO da versão saiu.
 - [ ] **4. Metodologia e implementações**
   - [ ] 4.1 O jogo Ilha Geladeira e o pico-sdl (material pronto: `README.md`
     e as capturas em `docs/imgs/`);
