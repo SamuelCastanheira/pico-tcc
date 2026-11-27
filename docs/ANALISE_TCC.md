@@ -71,6 +71,7 @@ metadados (Crossref).
 | Um bloco anônimo (`spawn { }`) é transparente: o seu `emit` padrão alcança a árvore da task nomeada que o contém, não só o próprio bloco | `tests/emit/erro_captura.atm`; `ADEQUACOES_NYSTROM.md` 10.2 | Cap. 3 (alcance do `emit`) |
 | Lua oferece o mecanismo do Self (delegação pelo `__index`), e o jogo o usa no estilo de classes, como Nystrom diz ser comum em JavaScript; os autores de Lua atribuem a delegação ao Self e resumem o projeto como "mechanisms, not policy" (o `Objeto` é a política do jogo) | HOPL 2007, seção 6.8; Nystrom, *Prototype*; `ADEQUACOES_NYSTROM.md` seção 11 | Cap. 2 (2.2) |
 | As corrotinas entraram em Lua também a pedido de programadores de jogos, para "suspender um personagem e continuá-lo depois" (Grim Fandango); as tasks do Atmos são corrotinas de Lua | HOPL 2007, seção 6.7 | Cap. 1 e 2 (2.4) |
+| No Atmos, uma task criada por `spawn` e não esperada é abortada quando o bloco que a criou termina (o `defer` executa); por isso as tasks do jogo que criam filhas terminam com `await(false)`. Em JavaScript, o `setTimeout` que ninguém espera roda depois: é o *go statement* de Smith | `tests/synch*.atm` (exemplos adaptados de Web Dev Simplified, 2018); guia 3.2 e 3.2.1; `predio.atm:13`, `plataforma.atm:31`, `bean_counters/pinguim.atm:110`; `DUVIDAS_LEITURA.md`, testes do vídeo | Cap. 3 (tarefas e tempo de vida; compostos) |
 | O Atmos é experimental e não tem artigo próprio | manual ("Atmos is in **experimental stage**") | Cap. 3 (citar o manual com versão e data) |
 
 ## 3. Sequência de leitura

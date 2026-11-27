@@ -797,3 +797,137 @@ o momento em que o resultado chega dependeria do tempo real.
 paralelismo assíncrono isolado, preso à hierarquia de tasks; o jogo não o
 usa. Também serve de ilustração na 2.5: estrutura e sincronismo são eixos
 separados.
+
+## Testes do vídeo *Asynchronous vs Synchronous Programming* (`tests/synch*.atm`)
+
+O usuário escreveu, em 27/11/2026, cinco testes em Atmos a partir dos
+exemplos de JavaScript do vídeo:
+- WEB DEV SIMPLIFIED, *Asynchronous Vs Synchronous Programming*, 27 dez.
+  2018, 7 min 33 s, `youtube.com/watch?v=Kpn2ajSa92c`.
+
+Os testes usam as mesmas variáveis (`a = 1`, `b = 2`) e as mesmas
+mensagens. Cada um foi rodado com `atmos` (runtime `atmos dev-3`,
+`atmos.env.clock`).
+
+### 1. O que cada teste mostra
+
+| Teste | Saída | O que mostra |
+|---|---|---|
+| `synch.atm`: `spawn { await 1s; print("Asych") }` e depois os `print` | `Synch`, `1`, `2`, e o programa termina em 0,02 s, **sem** `Asych` | a tarefa criada por `spawn` pertence ao bloco em que nasceu e é abortada quando ele termina. Em JavaScript, o *callback* do `setTimeout` roda depois do resto do *script*, porque o laço de eventos continua vivo |
+| `synch2.atm`: `pin asynch = spawn {...}` e, no fim, `await(asynch)` | `Synch`, `1`, `2`, `Asych` (1 s) | para a tarefa terminar, o bloco precisa esperar por ela explicitamente |
+| `synch3.atm`: `par:all { await 1s; print("Asych") } with { print("Synch") }` e depois os `print` | `Synch`, `Asych`, `1`, `2` | o `par:all` só termina quando os dois ramos terminam; o que vem depois espera |
+| `synch4.atm`: como o anterior, com `set a = 10` no primeiro ramo | `Synch`, `10`, `2` | o código depois do `par:all` já vê a mudança. No exemplo do vídeo, o `console.log(a)` logo depois do `setTimeout` mostra 1, porque o *callback* ainda não rodou |
+| `synch5.atm`: os `print` dentro do segundo ramo | `Synch`, `1`, `2` | dentro do mesmo instante, os ramos começam na ordem do código e rodam até o primeiro `await`; o segundo ramo lê `a = 1` porque o primeiro está parado no `await 1s` |
+
+Confirmação de `synch.atm`, feita fora do repositório (os arquivos do
+usuário não foram alterados):
+- com um `defer { print(...) }` dentro do `spawn`, a mensagem do `defer`
+  aparece logo depois de `Synch`, então a tarefa é abortada, e não
+  esquecida;
+- com o `spawn` dentro de um `do { ... }`, a filha é abortada quando o `do`
+  termina, antes da linha seguinte.
+
+### 2. O que esses exemplos esclarecem sobre o Atmos
+
+1. **O `spawn` não é um *go statement*.** Smith chama o registro de um
+   *callback* de *go statement*: a tarefa sobrevive a quem a criou (2.4). O
+   `setTimeout` do vídeo é exatamente isso. No Atmos, a tarefa vive enquanto
+   o bloco que a criou executa, como uma variável local. O guia, na seção
+   3.2 (*Lexical Hierarchy*), diz: "Tasks form a hierarchy based on the
+   source position in which they are spawned. Therefore, the lexical
+   structure of the program determines the lifetime of tasks". Quando o
+   bloco termina, as tarefas presas a ele são abortadas, e os `defer`
+   executam (seção 3.2.1).
+2. **Há duas políticas estruturadas, e o Atmos tem as duas.**
+   - **Esperar os filhos:** é o que fazem a *nursery* de Smith, o `par:all`
+     e o `await` de uma tarefa (`synch2`, `synch3`, `synch4`).
+   - **Abortar os filhos:** é o que acontece no fim do bloco, no `par:any`
+     e no `watching` (`synch`).
+
+   Nas duas, nenhuma tarefa sobrevive ao bloco. O guia (seção 4): o `par`
+   nunca volta, o `par_all` volta quando todos terminam, o `par_any` volta
+   quando o primeiro termina.
+3. **O que se lê depende da posição no código, não de quando uma fila
+   esvazia.** Em `synch4`, o 10 aparece porque a linha vem depois do
+   `par:all`. Em `synch5`, o 1 aparece porque o ramo que lê está ao lado do
+   que espera.
+
+   Uma ressalva justa: em JavaScript, com `async`/`await` e
+   `Promise.all`, também se espera. A diferença é que, no Atmos, uma tarefa
+   que não é esperada é abortada, e em JavaScript uma promessa ou um
+   `setTimeout` que ninguém espera continua e roda depois.
+4. **A ordem no mesmo instante é determinística e vem do código**
+   (`synch5`; guia 3.1, *Lexical Scheduling*). É a mesma regra do teste
+   `tests/emit/spawn_no_quadro.atm` e o que permite o *replay*.
+5. **Outro sentido de "síncrono".** No vídeo, síncrono é o código que
+   espera cada linha terminar, e assíncrono é o que deixa algo para depois
+   (o sentido de JavaScript e do `async` do Python). No Atmos, `await 1s`
+   parece código que espera, mas só suspende a tarefa; as outras continuam.
+   É comportamento assíncrono, no sentido do vídeo, escrito como código
+   sequencial. "Síncrono" no Atmos é outra coisa: a hipótese de sincronismo
+   da 2.5. Ver a dúvida 1 de concorrência estruturada e a dúvida 7 de State.
+
+### 3. Casos parecidos no jogo
+
+- **`synch.atm`, o `await(false)` no fim das tarefas.** `Predio`
+  (`screens/centro/predio.atm:13`), `Plataforma` (`plataforma.atm:31`) e o
+  pinguim do Bean Counters (`pinguim.atm:110`) criam filhas com `spawn`
+  (`Image_Hover`, `XClickable`, as pilhas) e terminam com `await(false)`. Sem
+  essa linha, a tarefa chegaria ao fim e abortaria as próprias filhas.
+- **`synch2.atm`, esperar uma tarefa e usar o resultado.** O jogo escreve
+  isso como `await Tarefa(...)`: `var v = await Menu()` (`main.atm:21`),
+  `val v = await Pinguim(...)` e
+  `set moedas = moedas + match v { :BEAN => await BeanCounters() ... }`
+  (`centro.atm:41-48`). É a passagem de continuação do Pingus
+  (`PADROES.md`, seção 4).
+- **O contrário do `par:all`.** O menu espera os três botões com `par:any`
+  (`menu.atm:17`): o primeiro botão clicado termina o `par:any` e aborta os
+  outros dois. O jogo não usa `par:all`.
+- **Abortar uma subárvore.** O `watching` do Escape no `Centro`
+  (`centro.atm:38`) aborta a caminhada ou o minigame inteiro, com as suas
+  tarefas (`PADROES.md`, seção 5).
+- **O outro lado da regra.** Os prédios criados no corpo do `Centro`, fora
+  do laço, continuam vivos durante o minigame (`ANALISE_TCC.md`, seção 2):
+  a tarefa vive tanto quanto o bloco, e o bloco era largo demais.
+- **`synch5.atm`, a ordem no mesmo instante.** As duas fases dos puffles
+  (`emit :puffle.direcao` antes de `emit :puffle.anda`) existem porque a
+  ordem dentro do instante importa (Update Method, dúvida 2).
+
+### 4. Como citar
+
+**Onde.** No Cap. 3 (*Tarefas, Hierarquia e Tempo de Vida*; *Compostos*),
+que já prevê "cada conceito com um trecho do jogo". O par JavaScript ×
+Atmos do primeiro teste explica o tempo de vida léxico em poucas linhas. Os
+casos do jogo (`await(false)`, `await Tarefa()`, `par:any`) vêm logo
+depois. No Cap. 2, não: seria exemplo precoce.
+
+**Como.**
+- **O vídeo** entra só como origem do exemplo: "Listagem adaptada do
+  exemplo em JavaScript de Web Dev Simplified (2018)". O conceito vem das
+  fontes primárias: Smith, para o *callback* como *go statement*, e o guia
+  do Atmos, seções 3.2 e 4, para o tempo de vida e os compostos. Um vídeo
+  de tutorial é fonte fraca para afirmar conceitos.
+- **Os testes** entram como artefatos do repositório, como os de
+  `tests/emit/` no `ADEQUACOES_NYSTROM.md`: "teste `tests/synch.atm` do
+  repositório deste trabalho". A saída cabe numa listagem ao lado do
+  código.
+
+**Referência ABNT** (NBR 6023:2018, documento audiovisual *online*):
+
+> WEB DEV SIMPLIFIED. **Asynchronous vs synchronous programming**. [*S. l.*:
+> *s. n.*], 27 dez. 2018. 1 vídeo (7 min 33 s). Disponível em:
+> https://www.youtube.com/watch?v=Kpn2ajSa92c. Acesso em: 27 nov. 2026.
+
+Entrada para a `ref.bib` (o canal como autor coletivo, entre chaves duplas
+para a ABNT não inverter o nome):
+
+```bibtex
+@misc{webdev-async,
+    author  = {{WEB DEV SIMPLIFIED}},
+    title   = {Asynchronous vs Synchronous Programming},
+    year    = {2018},
+    note    = {1 vídeo (7 min 33 s), publicado em 27 dez. 2018},
+    url     = {https://www.youtube.com/watch?v=Kpn2ajSa92c},
+    urlaccessdate = {27 nov. 2026}
+}
+```
