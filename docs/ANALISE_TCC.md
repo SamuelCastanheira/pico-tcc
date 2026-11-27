@@ -627,3 +627,129 @@ estados (Dojo, pinguim), passagem de continuação (fim do minigame),
 hierarquia de vida (minigame dentro da praça, cargas e puffles em pools) e
 sinalização (`:pinguim.coleta`, `:puffle.fugiu` no Atmos; métodos de
 observador no Lua).
+
+## 7. Avaliação crítica do texto (27/11/2026)
+
+Leitura do zip `TCC___Samuel_alterado_12`. O que está escrito: resumo,
+introdução e as seções 2.1 a 2.4. A 2.5 e os Cap. 3 a 7 ainda são
+esqueleto. Pontos em ordem de prioridade; cada um diz onde fica e como
+corrigir.
+
+### 7.1 Corrigir (erro ou falta de forma)
+
+1. **Afirmação sem apoio na fonte (2.1, fim do 4º parágrafo).** O texto diz
+   que o estudo do Pingus aponta as máquinas de estados como "o padrão de
+   controle mais frequente". O estudo não diz isso: ele lista cinco padrões
+   e informa que, das 16 ações do Pingus, 5 implementam ao menos uma máquina
+   de estados (seção *How common are Finite State Machines?*). Trocar por
+   uma frase fiel, ou cortar.
+2. **Trechos sem citação.** O usuário pediu que toda afirmação tenha fonte.
+   - Os dois primeiros parágrafos da 2.2 (paradigma; legibilidade,
+     expressividade e custo). Candidato: Sebesta, *Conceitos de Linguagens de
+     Programação*, seção 1.3 (legibilidade, facilidade de escrita,
+     confiabilidade, custo), nos Downloads. Os mesmos critérios podem
+     orientar a comparação no Cap. 4.
+   - A 2.3.1 inteira (programa orientado a eventos, tratadores, inversão de
+     controle). Candidato: Paykin, Krishnaswami e Zdancewic, *The Essence of
+     Event-Driven Programming* (callbacks e laço de eventos, p. 2), também
+     nos Downloads.
+3. **Determinismo atribuído só à cooperação (2.3.2).** "Por isso, na
+   multitarefa cooperativa a intercalação é determinística": a cooperação dá
+   a atomicidade entre os pontos de cessão; o determinismo depende também de
+   um escalonador determinístico. O próprio trabalho mostrou o
+   contraexemplo: a Trio é cooperativa e embaralha a ordem de propósito
+   (`DUVIDAS_LEITURA.md`, concorrência 1). Ajuste: "com um escalonador
+   determinístico, como no exemplo de de Moura e Ierusalimschy, a
+   intercalação é determinística".
+4. **Faltam o Sumário e o Abstract.** O `main.tex` não tem
+   `\tableofcontents`, e o PDF vai do resumo direto à introdução. A NBR 14724
+   pede sumário e resumo em língua estrangeira. Conferir no modelo da UERJ
+   os comandos e as listas (tabelas, listagens) que ele espera.
+5. **Definição de jogo com a fonte errada (introdução, 1ª frase).**
+   Ramadan e Widyani tratam do ciclo de desenvolvimento. Há nos Downloads
+   Arjoranta (2019), *How to Define Games and Why We Need to*, de acesso
+   aberto, que discute as definições de jogo; conferir se serve, ou usar
+   Juul (2005) ou Salen e Zimmerman (2004).
+6. **Pendências da `ref.bib`.** Os TODOs de DOI (163), versão do Atmos (185),
+   coautores e páginas do Pingus (195) e autores do Céu (256; o *preprint*
+   confirma a lista). As notas de aula de Waterloo
+   (`uwaterloo_oo_languages`, 2.2.2) são fonte fraca; trocar por um livro
+   (Sebesta) ou pelo artigo do Self (Ungar e Smith, 1987).
+
+### 7.2 Argumento e estrutura
+
+7. **A pergunta e os objetivos não aparecem.** A introdução diz
+   "comparamos essas duas formas", mas não formula a pergunta nem os
+   objetivos; o item está aberto no checklist (seção 5). Sugestão: "Como a
+   organização em objetos com laço de atualização e a concorrência
+   estruturada síncrona diferem na expressão dos comportamentos que
+   atravessam vários quadros, no custo de corrigi-los e no tamanho do
+   código?", seguida dos objetivos (implementar, verificar a equivalência,
+   comparar por padrões e métricas).
+8. **O argumento central se repete.** "Cada chamada retorna dentro do
+   quadro, e o que continua fica em campos" aparece no 3º e no último
+   parágrafo da 2.1, no fim da 2.2.1, na 2.3.1 e na 2.3.2 (com o Dojo de
+   novo). Dizer por inteiro uma vez (na 2.3.2, onde ganha o nome de *stack
+   ripping*) e, nas outras, só remeter.
+9. **A 2.3 e a 2.4 se sobrepõem.** A ponte da 2.3.3 já resume Smith (a
+   função retorna com a tarefa rodando; recursos e erros quebram), e a 2.4
+   o apresenta de novo; o "quem retoma a corrotina decide quando ela deixa
+   de existir" também aparece nas duas. Basta um corte em cada lado: tirar
+   Smith da ponte da 2.3.3, ou tirar a frase das corrotinas do 1º parágrafo
+   da 2.4.
+10. **Falta o custo do outro lado.** O Cap. 2 mostra só os custos da versão
+    Lua. Para a banca ver equilíbrio, a 2.5 pode trazer os limites da
+    hipótese de sincronismo (computações longas não cabem; Céu, p. 2; Esterel
+    1992, seção 1.4), e uma frase pode lembrar o risco da pilha automática
+    que Adya aponta (seção 3.3: uma função que cede o controle sem que quem a
+    chama saiba). O Cap. 5 já prevê os custos do Atmos (alcance dos eventos,
+    escopo largo).
+11. **"Orientação a objetos × concorrência estruturada" não são opostos.**
+    Há linguagens com as duas coisas (Kotlin). O eixo real da comparação é
+    pilha manual × automática e tempo de vida mantido à mão × pela
+    estrutura. A introdução pode dizer isso numa frase, para a banca não
+    levantar a objeção.
+12. **Flyweight e Type Object não voltam no argumento.** Entraram na 2.2.4 a
+    pedido do usuário, mas nenhuma seção os usa depois. Ligar a algo
+    (dados compartilhados × estado de cada entidade) ou levá-los para o
+    Cap. 4, onde descrevem a implementação.
+13. **A 2.1 depende quase só de Nystrom**, um livro de prática publicado na
+    *web*. Uma segunda fonte para o laço de jogo daria mais peso, por exemplo
+    Gregory, *Game Engine Architecture* (a conferir).
+
+### 7.3 Escrita
+
+14. A 2.1 descreve o laço como "trata a entrada, atualiza, desenha" (a
+    ordem de Nystrom), mas a Listagem `lst:laco` avança o tempo antes da
+    entrada. Ajustar a frase ou dizer que a ordem do jogo é tempo, entrada,
+    desenho (`DUVIDAS_LEITURA.md`, *Game Loop* 6).
+15. A frase do Self na 2.2.3 ("…que os autores de Lua atribuem ao Self…,
+    como também cita Nystrom ao apresentar o Self…: a instância procura…")
+    junta três ideias e sugere que Nystrom fala de Lua. Dividir em duas.
+16. "de de Moura e Ierusalimschy" (2.3.3) soa como erro; trocar por
+    "apresentado por de Moura e Ierusalimschy".
+17. No fim da 2.4, "As implementações… Essas implementações…" repete a
+    palavra; e "as implementações" não diz quais (as bibliotecas de
+    concorrência estruturada).
+
+### 7.4 Prazo
+
+18. **O maior risco é o tempo.** O `main.tex` marca a defesa para
+    12/12/2026, daqui a 15 dias. Faltam a 2.5 e cerca de 25 páginas (Cap. 3
+    a 7), entre elas o capítulo de resultados, que é a contribuição. O
+    material está pronto nos `.md` (`PADROES.md`, `EQUIVALENCIA.md`,
+    `ADEQUACOES_NYSTROM.md`, seção 6 desta análise). Prioridade sugerida: 2.5
+    curta, depois Cap. 4 e 5, depois Cap. 3, e só então polir o Cap. 2 com os
+    itens acima (os itens 1 a 4 são rápidos e valem já).
+
+### 7.5 O que está bom
+
+- O fio do Cap. 2 é claro: laço e *Update Method*, o custo do retorno a
+  cada quadro, pilha manual × automática, corrotinas, tempo de vida,
+  concorrência estruturada, sincronismo. Cada seção termina com uma ponte.
+- As citações diretas foram conferidas nas fontes, com tradução indicada.
+- A introdução tem um exemplo concreto (a rodada do Dojo) e antecipa os
+  resultados com números.
+- A equivalência por *replay* é uma contribuição metodológica forte e
+  incomum em comparações de linguagens; vale destacá-la mais na introdução e
+  na conclusão.
