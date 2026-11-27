@@ -501,8 +501,9 @@ e só precisa virar texto.
     (citado direto), Pichon-Pharabod 2025 (Listagem `lst:gato`), `sc.html` e
     o manual do Atmos. Na `ref.bib`, entrou `pichon-kids`. Com ela, o Cap. 2
     está completo em rascunho.
-- [x] **3. A linguagem Atmos** (rascunho de 27/11, ~1550 palavras, cerca de
-  4,5 p., no zip `TCC___Samuel_alterado_17`; material em
+- [x] **3. A linguagem Atmos** (rascunho de 27/11; versão atual no zip
+  `TCC___Samuel_alterado_18`, ~1500 palavras e 11 listagens, 7 p.: todo
+  exemplo citado aparece em código, a pedido do usuário; material em
   `CAPITULO3_ATMOS.md`):
   - [x] visão geral (inspirado em Céu e Esterel, compila para Lua, tarefas
     sobre corrotinas; Esterel × Atmos) e ambiente (Listagem `lst:main`);

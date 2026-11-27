@@ -134,8 +134,11 @@ guia mostra a tarefa de fora que termina e aborta a de dentro.
 (`bean_counters.atm:76`).
 
 **Pools (manual, *Tasks*; guia, 5.2):**
-- `tasks(n)` guarda no máximo `n` tarefas, e "if the pool becomes full,
-  further spawns fail and return nil";
+- `tasks()` sem argumento não tem limite ("If the limit is omitted, the pool
+  is unbounded"); `tasks(n)` guarda no máximo `n` tarefas, e "if the pool
+  becomes full, further spawns fail and return nil". A *pool* agrupa tarefas
+  relacionadas ("groups related tasks as a collection"), que não precisam ser
+  do mesmo tipo. O usuário corrigiu isso no texto em 27/11;
 - quando a *pool* sai de escopo, as tarefas são abortadas;
 - uma tarefa que termina "is automatically removed from the pool but only
   between environment steps" (guia, 5.2). É um detalhe a conferir antes de
