@@ -496,8 +496,11 @@ e só precisa virar texto.
     tinha pedido só cortes: a versão do zip `TCC___Samuel_alterado_12` é o
     texto da alterado_10 só com os três cortes e as trocas mínimas de
     coesão. O Pingus continua no primeiro parágrafo;
-  - [ ] 2.5 Programação síncrona (hipótese de sincronismo, Esterel, preempção;
-    Berry; `sc.html`).
+  - [x] 2.5 Programação síncrona (rascunho de 27/11, ~400 palavras, menos de
+    uma página, no zip `TCC___Samuel_alterado_14`): Esterel 1992, Berry 1993
+    (citado direto), Pichon-Pharabod 2025 (Listagem `lst:gato`), `sc.html` e
+    o manual do Atmos. Na `ref.bib`, entrou `pichon-kids`. Com ela, o Cap. 2
+    está completo em rascunho.
 - [ ] **3. A linguagem Atmos**
   - [ ] ambiente e eventos (relógio, entrada, `draw`; o `ambiente.lua` do
     jogo);
