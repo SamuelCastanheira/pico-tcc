@@ -89,6 +89,56 @@ metadados (Crossref).
 | 10 | Ierusalimschy et al. (2025) | Lua em jogos | Cap. 1 e 2 |
 | 11 | Ierusalimschy et al. (2007, HOPL), seções 6.7 e 6.8 | Objetos por delegação (do Self) e "mechanisms, not policy"; corrotinas a pedido de jogos | Cap. 2 (2.2 e 2.4) e 1 |
 
+### 3.1 Leitura enxuta para a 2.3 e a 2.4 (eventos e corrotinas)
+
+Com a 2.1 e a 2.2 escritas, as duas seções seguintes ficam curtas (cerca de
+1 página cada, ou 1,5 juntas). Bastam dois artigos, os dois já no `ref.bib`
+e nos Downloads, mais o que já foi lido do HOPL. Páginas do PDF.
+
+**Adya et al. (2002)**, `adyahowell.pdf`, cerca de 6 páginas:
+
+| Ler | Páginas | O que tirar |
+|---|---|---|
+| Resumo e 1 *Introduction* | 2 | a tese: "orientado a eventos" e "com threads" misturam dois eixos |
+| 2.1 *Task management* e 2.2 *Stack management* | 3 | os dois eixos: preemptiva × cooperativa; pilha manual × automática; o exemplo da tarefa dividida em tratadores |
+| 2.4 *Conflict management* (curta) | 3–4 | na cooperativa, o código entre duas cessões é atômico: é o argumento do determinismo, que volta na 2.6 |
+| 2.6 *How the concepts relate* e a Figura 1 | 4–5 | a matriz e o "sweet spot" (cooperativa com pilha automática), que é onde o Atmos fica |
+| 3.1 *Automatic versus manual* e 3.2 *Stack Ripping* | 5–7 | a definição de *stack ripping*: o que seria variável local vira estado guardado entre chamadas |
+
+Pular: 2.3 e 2.5 (E/S e particionamento de dados, de servidores) e a seção
+4 (a implementação híbrida no Windows). A 3.3 (*Hidden concurrency
+assumptions*, p. 7) é opcional: o risco da pilha automática é uma função
+ceder o controle sem que quem a chama saiba. Vale uma frase se o texto
+quiser mostrar o custo do outro lado; no Atmos, o `await` é explícito e só
+existe dentro de tasks.
+
+**de Moura e Ierusalimschy (2009)**, `1462166.1462167.pdf`, cerca de 9
+páginas:
+
+| Ler | Páginas | O que tirar |
+|---|---|---|
+| 1 *Introduction* | 1–3 | por que as corrotinas sumiram das linguagens e por que voltar a elas (cita eventos e multitarefa cooperativa) |
+| 2 *A Classification of Coroutines* (2.1 a 2.4) | 3–6 | simétricas × assimétricas, de primeira classe, *stackful*; "corrotina completa" |
+| 3.1 *Coroutine Operators* | 6–7 | `create`, `resume`, `yield` |
+| 4.1 *An Example...* (Lua) | 10–11 | as corrotinas de Lua como caso concreto |
+| 4.4 *Cooperative Multitasking* | 15–17 | na multitarefa cooperativa, a intercalação é determinística e não há condições de corrida; cita Adya. Este trecho pode substituir quase todo o texto antigo sobre concorrência assíncrona da 2.4 |
+| 6 *Final Remarks* | 27–28 | o resumo da tese, para citar |
+
+Pular: 3.2 (semântica operacional), 4.2 e 4.3 (geradores e programação
+orientada a objetivos) e a seção 5, da qual basta a frase de que as
+corrotinas assimétricas completas têm o mesmo poder das continuações
+*one-shot* (início da seção 5, p. 17).
+
+**Já lido, só citar:** HOPL 2007, seção 6.7 (corrotinas pedidas por
+programadores de jogos, Grim Fandango) e Nystrom, *Update Method* (a
+citação das corrotinas já está na 2.1; a 2.4 remete a ela).
+
+**Não é preciso ler mais nada.** O Raynal (`book`), já citado no texto
+antigo, fica numa frase de contraste, sem leitura nova. Não entram:
+*Why Events Are a Bad Idea* (von Behren et al., 2003) e *Why Threads Are a
+Bad Idea* (Ousterhout, 1996). São o debate a que Adya responde, e o Adya já
+o resume na introdução.
+
 ## 4. Correções no artigo atual (`TCC___Samuel-26.pdf`)
 
 | Ponto do artigo | Problema | Correção |
