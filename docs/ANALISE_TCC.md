@@ -242,13 +242,26 @@ lido em parte para a dúvida 1 de concorrência, em `DUVIDAS_LEITURA.md`.
   applications".
 - **A conclusão:** "SC must be in quadrant C".
 
-**3. Berry (1993)**, *Preemption in Concurrent Systems* (`berry-preemption`).
-Não há cópia aberta. A página do Esterel no INRIA lista o PDF, mas o
-servidor FTP não existe mais, e o Wayback Machine não guardou o arquivo. A
-Springer (LNCS 761) dá acesso pelo Portal de Periódicos da CAPES, na rede da
-UERJ. Com acesso, basta ler o resumo e a introdução. Sem acesso, citar as
-frases pelo `sc.html`, como citação de citação (ABNT: "Berry, 1993 apud
-Sant'Anna, 2022").
+**3. Berry (1993)**, *Preemption in Concurrent Systems*
+(`berry-preemption`, LNCS 761, p. 72–93). O usuário achou o texto integral
+em 27/11/2026. Está nos Downloads como `PDF.js viewer.pdf`, com uma cópia
+de nome `berry1993_preemption.pdf`. É uma impressão sem camada de texto: a
+página *n* do PDF é a página 71+*n* dos anais. Com o texto em mãos, a
+citação deixa de ser indireta (não precisa mais do "apud Sant'Anna").
+
+Basta ler umas 5 das 22 páginas (as seções 1 a 3.1 e a conclusão). Da
+3.2 em diante é o cálculo formal.
+
+| Ler | Anais (PDF) | O que tirar | Onde |
+|---|---|---|---|
+| Resumo | 72 (1) | "Process preemption deals with controlling the life and death of concurrent processes"; mecanismos bem definidos são essenciais na programação reativa, e "accurate handling of preemption requires a time-dependent model"; primitivas de preempção ortogonais à sequência e à concorrência | P3 |
+| 1 *Introduction* | 72–73 (1–2) | preempção é negar a um processo o direito de trabalhar, para sempre (aborto) ou por um tempo (suspensão); as linguagens concorrentes estudaram muito menos a preempção que a comunicação | P2 |
+| 2 *What Preemption is about* | 73 (2) | o `^C` (abortar) e o `^Z` (suspender) do Unix como as duas formas; *watchdogs* em controle de processos; "Controlling the life and death of computation and input-output tasks appears to be the most difficult problem in control-dominated reactive systems" | P2 e P3; liga ao tempo de vida da 2.4 |
+| 2.1 *Must and May Preemption* | 74 (3) | a preempção "may" (o pedido de abortar pode levar um tempo arbitrário) é a única possível em formalismos independentes do tempo (Unix, CSP, CCS); sistemas reativos precisam da "must" (abortar já) | P3; o cancelamento por pedido das bibliotecas assíncronas × o aborto imediato |
+| 2.2 *Preemption Primitives and Orthogonality* | 75 (4) | "a process p should not know when and why it gets preempted"; sem primitiva, seria preciso alterar o código de p acrescentando testes por toda parte, o que "would violate all good programming principles"; `abort p when a do q`; ortogonalidade: abortar ou suspender qualquer instrução, a qualquer momento, por qualquer razão; o tempo como um sinal qualquer ("abort after 30 meter") | P2 e P3; é o mesmo custo descrito por Pichon-Pharabod e o da versão Lua (os testes de fase em cada método) |
+| 3 e 3.1 *The Zero-Delay Paradigm* | 75–77 (4–6) | acrescentar preempção a uma linguagem independente do tempo "does not really work", porque há contradição entre ser independente do tempo e preciso no tempo; o tempo é definido de fora pelo fluxo de entradas, e a contabilidade interna leva tempo zero; os instantes lógicos não precisam ter relação com um relógio físico (numa interface, são as teclas e os cliques); no paralelo, os processos veem as mesmas entradas no mesmo instante, por difusão; a hipótese só é abandonada na implementação final, que deve ter desempenho de pior caso previsível | P1 e P3; liga ao ambiente do Atmos, que emite o relógio e a entrada como eventos |
+| 4.1, só a parte informal | 83–84 (12–13) | aborto fraco (o processo ainda reage no instante do aborto) × forte (não reage); imediato × atrasado; `do p watching s` é o aborto forte e atrasado | Cap. 3 (comparar com o `watching` do Atmos) |
+| 6 *Conclusion* | 91 (20) | mecanismos parecidos em Reactive C, Statecharts e nas linguagens de fluxo de dados (o `when` de Lustre e Signal é próximo da suspensão); "Abortion makes no sense in data-flow languages" | P4 (opcional) |
 
 **4. Sant'Anna et al. (2017)**, Céu (`ceu-tecs`). A versão aberta é o
 *preprint* `ceu-lang.org/chico/ceu_tecs17_pre.pdf`, com 26 páginas, das
