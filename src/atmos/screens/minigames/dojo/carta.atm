@@ -2,8 +2,8 @@ val Image = require "util/components/image"
 val XClickable = require "util/components/xclickable"
 val IMGS = require("util/caminhos").IMGS
 
-;; carta: na mão até ser jogada (:present); depois, 2 s no campo de batalha
-;; com o resultado. As cartas do jogador avisam o Dojo quando clicadas.
+;; carta: na mão até ser jogada (:present); depois, no campo de batalha com
+;; o resultado, pelo tempo que o Dojo indica no :present (2 s). As cartas do jogador avisam o Dojo quando clicadas.
 ;; tipo: a entrada do baralho (elemento, poder, imagem), compartilhada
 task Carta(id, rect, tipo, dojo)
 {
@@ -29,7 +29,7 @@ task Carta(id, rect, tipo, dojo)
 
     spawn Image(battle_rect, path)
 
-    watching 2s {
+    watching(r.dur) {
         await Image(battle_rect, (if r.resul > -1 => IMGS ++ "dojo/ok.png" => IMGS ++ "dojo/x.png"))
     }
 }

@@ -8,6 +8,9 @@ local lista = require("util.lista")
 
 local IMGS = require("util.caminhos").IMGS .. "dojo/"
 local NUM_CARTAS = 3
+-- quanto o resultado fica na tela: vale para o Dojo e para as duas cartas
+-- jogadas, que recebem a duração em Carta:joga (um número só)
+local DURACAO_RESULTADO = 2 * Temporizador.S
 
 local BARALHO = {
     {elem = "FOGO", poder = 4, img = IMGS.."fogo_4.png"},
@@ -70,11 +73,11 @@ function Dojo:joga (carta)
     local r = carta:compara(inimigo)
     if r > 0 then self.vitorias = self.vitorias + 1 end
     if r < 0 then self.derrotas = self.derrotas + 1 end
-    carta:joga(r)
-    inimigo:joga(-r)
+    carta:joga(r, DURACAO_RESULTADO)
+    inimigo:joga(-r, DURACAO_RESULTADO)
     self.rodada = self.rodada + 1
     self.fase = "mostrando"
-    self.prazo_resultado = Temporizador:new(2 * Temporizador.S)
+    self.prazo_resultado = Temporizador:new(DURACAO_RESULTADO)
 end
 
 function Dojo:evento (e)

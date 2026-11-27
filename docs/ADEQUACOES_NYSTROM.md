@@ -32,6 +32,7 @@ quadro (seção 9).
 | A7 | Miudezas: imagem do café num lugar só; id do botão voltar | duplicação | `tipos.lua`, `pilha.lua`, `personalizacao.lua` | `tipos.atm`, `pilha.atm`, `personalizar.atm` |
 | A8 | Passo de tempo fixo | Game Loop, *One small step, one giant step* | `main.lua` | `ambiente.lua` |
 | A9 | Máquinas de estados explícitas (enum de estado e prazo) | State, *Enums and Switches*, *Concurrent State Machines*, *Enter and Exit Actions* | `bean_counters/pinguim.lua`, `bean_counters.lua`, `dojo/dojo.lua`, `dojo/carta.lua` | — (já é estrutural) |
+| A10 | A duração do resultado do Dojo num lugar só | duplicação; regra implícita entre objetos | `dojo/dojo.lua`, `dojo/carta.lua` | `dojo.atm`, `carta.atm` |
 
 ---
 
@@ -1050,6 +1051,95 @@ foram de 22 para 23 (contra 7 no Atmos).
 
 ---
 
+## A10. A duração do resultado do Dojo num lugar só
+
+Os 2 s em que o resultado de uma rodada fica na tela existiam em três
+esperas, nas duas versões: a do Dojo, que só passa à rodada seguinte depois
+deles, e a de cada carta jogada, que some ao fim deles. O número aparecia
+duas vezes em cada versão, e as esperas só acabavam juntas porque os números
+batiam. Mudar só um deles faria a carta sumir antes da hora ou continuar na
+tela na rodada seguinte, sem erro nenhum.
+
+Antes:
+
+```lua
+-- dojo.lua
+    carta:joga(r)
+    inimigo:joga(-r)
+    ...
+    self.prazo_resultado = Temporizador:new(2 * Temporizador.S)
+
+-- carta.lua
+function Carta:joga (resultado)
+    ...
+    self.prazo = Temporizador:new(2 * Temporizador.S)
+```
+
+```
+;; dojo.atm
+        emit @(player_card.me) :present [resul = resul]
+        emit @(enemy_card) :present [resul = -resul]
+        await 2s
+
+;; carta.atm
+    watching 2s {
+```
+
+Depois:
+
+```lua
+-- dojo.lua
+local DURACAO_RESULTADO = 2 * Temporizador.S
+    ...
+    carta:joga(r, DURACAO_RESULTADO)
+    inimigo:joga(-r, DURACAO_RESULTADO)
+    ...
+    self.prazo_resultado = Temporizador:new(DURACAO_RESULTADO)
+
+-- carta.lua
+function Carta:joga (resultado, duracao)
+    ...
+    self.prazo = Temporizador:new(duracao)
+```
+
+```
+;; dojo.atm
+val duracao_resultado = 2s
+        ...
+        emit @(player_card.me) :present [resul = resul, dur = duracao_resultado]
+        emit @(enemy_card) :present [resul = -resul, dur = duracao_resultado]
+        await(duracao_resultado)
+
+;; carta.atm
+    watching(r.dur) {
+```
+
+**Justificativa.** A carta continua cuidando do próprio tempo de vida (cada
+objeto traz o que precisa para cuidar de si, como na motivação do *Update
+Method*), mas a duração passa a existir num lugar só, o Dojo, e as três
+esperas acabam juntas por construção. A alternativa, o Dojo remover as
+cartas ao fim do seu prazo, também resolveria a duplicação, mas tiraria da
+carta a responsabilidade pela própria vida; as duas formas são orientação a
+objetos, e a escolhida mexe menos no desenho.
+
+No Atmos, uma duração guardada numa variável é esperada com a forma de
+valor, entre parênteses: `await(d)` e `watching(d) { ... }` (sem os
+parênteses, o compilador recusa: "invalid await : unexpected expression").
+Uma constante como `2s` é um número em microssegundos (2000000).
+
+**Para o texto.** O número de esperas é o mesmo nas duas versões (três, e
+eram três antes também). A diferença está no custo de cada uma: no Atmos,
+cada espera é uma linha local que some quando acaba; no Lua, é um campo, um
+temporizador criado num método, avançado em `tempo` e testado a cada
+quadro. Não usar "o Lua tem três temporizadores" como argumento contra o
+Lua: o Atmos tem as mesmas três esperas.
+
+**Verificação.** Os 10 roteiros, cada um com quatro sementes, deram todos os
+quadros iguais, sem erro. Controle negativo: com a duração mudada para 3 s
+só no Lua, o roteiro `dojo` dá 189 quadros diferentes em 588.
+
+---
+
 ## 8. O que ficou como está, e por quê
 
 **Grupo B: o custo da abordagem, para discutir no Capítulo 5.**
@@ -1113,7 +1203,8 @@ Métricas (`python3 tools/metricas.py`, que agora conta `util/vetor.lua`):
 | **total** | **991 → 1034** | **887 → 903** | |
 
 Depois das adequações, o passo fixo com acúmulo do tempo real (A8) somou 9
-linhas ao `main.lua`: o total atual do Lua é 1043 (fluxo de telas, 78).
+linhas ao `main.lua`, e a A10, uma linha a cada versão: os totais atuais são
+1044 no Lua (fluxo de telas, 78) e 904 no Atmos.
 
 O Lua cresce 43 linhas no total: o `vetor.lua` (21 linhas), a troca de tela
 explícita no `Jogo` e as máquinas de estados explícitas (A9: 29 linhas)

@@ -1,6 +1,6 @@
 -- Carta do Dojo. Na mão, aparece de frente (jogador) ou de costas (inimigo);
--- depois de jogada, aparece no campo de batalha com o resultado por 2 s e sai
--- do jogo.
+-- depois de jogada, aparece no campo de batalha com o resultado pelo tempo
+-- que o Dojo indica (2 s) e sai do jogo.
 local Objeto = require("util.objeto")
 local Temporizador = require("util.temporizador")
 
@@ -47,10 +47,10 @@ function Carta:compara (outra)
     return -1
 end
 
-function Carta:joga (resultado)
+function Carta:joga (resultado, duracao)
     self.estado = "jogada"
     self.resultado = resultado
-    self.prazo = Temporizador:new(2 * Temporizador.S)
+    self.prazo = Temporizador:new(duracao)
 end
 
 function Carta:tempo (dt)

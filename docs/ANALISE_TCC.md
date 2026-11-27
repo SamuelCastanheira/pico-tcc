@@ -58,7 +58,7 @@ metadados (Crossref).
 | No Atmos, um escopo largo demais deixa tasks vivas além do que deveriam: os prédios da praça são criados no corpo do `Centro`, fora do laço, e por isso continuam vivos (desenhando e emitindo `:clicked`) enquanto o minigame roda dentro do `Centro`; um clique onde fica um prédio chegava ao Dojo como se fosse uma carta | `src/atmos/screens/centro/centro.atm:17-48` (a pool `predios` no bloco do `Centro`; o minigame no `await` dentro do laço); filtro em `dojo.atm:34`; no Lua, `centro.lua:63` só repassa o clique se houver pinguim. Correção estrutural possível: criar os prédios num bloco `do { ... await Pinguim(...) }` dentro do laço, para morrerem quando o pinguim chega (exige ajustar o Lua para manter a equivalência) | Cap. 5 (tempo de vida segue o escopo: vantagem e armadilha do Atmos; contraste com o repasse explícito do Lua) |
 | No Lua, a ordem das chamadas dentro do quadro é semântica, e um prazo criado num passo só pode contar no seguinte; no Atmos, isso vem do escalonador | `EQUIVALENCIA.md`, seções 2 e 4.1 (seis de oito mutações detectadas são desses detalhes) | Cap. 5 (custo do Lua) |
 | As duas versões fazem exatamente a mesma coisa, quadro a quadro | `EQUIVALENCIA.md`: todos os roteiros, quatro sementes, todos os quadros iguais | Cap. 4 e 5 (validade da comparação) |
-| Com versões limpas e equivalentes, o tamanho fica parecido (1043 × 903 linhas), mas as condicionais caem onde há fases (Bean Counters 23 × 7) | seção 6.2 | Cap. 5 |
+| Com versões limpas e equivalentes, o tamanho fica parecido (1044 × 904 linhas), mas as condicionais caem onde há fases (Bean Counters 23 × 7) | seção 6.2 | Cap. 5 |
 | O jogo estudado tem os cinco padrões do Pingus | `PADROES.md` (máquinas de estados, continuação, despacho, tempo de vida, sinalização, com diagramas) | Cap. 4 (critérios) e 5 |
 | A comparação é entre abordagens, não entre linguagens: o Atmos compila para Lua e imita a sua semântica | manual do Atmos, *DESIGN* ("mimics most of the semantics of Lua") | Cap. 1 e 4 |
 | Céu verifica a concorrência em tempo de compilação, ordena as *trails* pelo código e gerencia memória pelo escopo léxico | TECS 2017; manual do Céu v0.30, *Overview* | Cap. 6 |
@@ -313,11 +313,11 @@ script avisa se algum outro arquivo de `src/` não for contado.
 | menu | 34 | 37 | 1,09 | 3 | 1+0 | 1 | 0 |
 | personalização | 69 | 81 | 1,17 | 6 | 1+2 | 4 | 1 |
 | praça | 161 | 144 | 0,89 | 17 | 4+2 | 12 | 3 |
-| Dojo | 152 | 111 | 0,73 | 15 | 2+4 | 16 | 12 |
+| Dojo | 153 | 112 | 0,73 | 15 | 2+4 | 16 | 12 |
 | Bean Counters | 312 | 268 | 0,86 | 35 | 5+2 | 23 | 7 |
 | Pega Puffles | 153 | 175 | 1,14 | 12 | 2+4 | 12 | 11 |
 | base e componentes | 84 | 64 | 0,76 | 20 | 5+6 | 2 | 4 |
-| **total** | **1043** | **903** | **0,87** | | | | |
+| **total** | **1044** | **904** | **0,87** | | | | |
 
 | Programa | campos de estado Lua (`self.x =`) | `var` Atmos | alvos de `set` Atmos |
 |---|---:|---:|---:|
@@ -345,7 +345,7 @@ Construções de concorrência no Atmos:
 
 Leitura dos números:
 
-- **tamanho**: o Atmos tem 13% menos linhas (903 × 1043). A maior diferença
+- **tamanho**: o Atmos tem 13% menos linhas (904 × 1044). A maior diferença
   está no fluxo de telas (23 × 78), em que a troca de telas é um laço com
   `await`;
 - **condicionais**: caem no Atmos onde há fases (Bean Counters 23 × 7, praça

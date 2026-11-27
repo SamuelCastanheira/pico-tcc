@@ -3,6 +3,9 @@ val Carta = require "screens/minigames/dojo/carta"
 val IMGS = require("util/caminhos").IMGS
 
 val num_cartas = 3
+;; quanto o resultado fica na tela: vale para o Dojo e para as duas cartas
+;; jogadas, que recebem a duração no :present (um número só)
+val duracao_resultado = 2s
 
 val cartas = [
     [elem = :FOGO, power = 4, img = IMGS ++ "dojo/fogo_4.png"],
@@ -49,10 +52,10 @@ task Dojo(){
             (resul < 0) => set enemy_wins = enemy_wins + 1
         }
 
-        emit @(player_card.me) :present [resul = resul]
-        emit @(enemy_card) :present [resul = -resul]
+        emit @(player_card.me) :present [resul = resul, dur = duracao_resultado]
+        emit @(enemy_card) :present [resul = -resul, dur = duracao_resultado]
 
-        await 2s
+        await(duracao_resultado)
     }
 
     ifs {
