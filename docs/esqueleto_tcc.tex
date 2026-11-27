@@ -70,7 +70,11 @@
 %    atualizações importa, e criar ou remover objetos durante a atualização
 %    exige cuidado. Dizer aqui que cada chamada precisa retornar dentro do
 %    quadro (a seção de paradigmas depende disso). Fonte: Nystrom, Update
-%    Method. Gancho para o custo do Lua no cap:resultados.
+%    Method. Gancho para o custo do Lua no cap:resultados. Dizer que tempo(dt)
+%    é o update do livro. Custo: guardar estado para continuar no quadro
+%    seguinte (estado/prazo_tonto). Fechar com Nystrom: código que pausa e
+%    retoma, com corrotinas (p. 152), gancho para sec:paradigmas.
+%    Material: DUVIDAS_LEITURA.md, Update Method.
 % P4 Máquinas de estados: a "sopa de flags", a definição (estados fixos, um
 %    ativo, entradas, transições), o padrão State. Exemplo: Jogo.tela (o
 %    Jogo delega à tela corrente). Fonte: Nystrom, State; o estudo do Pingus

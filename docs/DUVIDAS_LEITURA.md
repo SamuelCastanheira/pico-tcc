@@ -440,4 +440,241 @@ pool cheia. Não entra na 2.1. Ver também `PADROES.md`, seção 11.
 
 ## Update Method
 
-_(nenhuma dúvida ainda)_
+Lembrete de nome: o `update()` do livro é o `tempo(dt)` do jogo (dúvida 8 do
+*Game Loop*).
+
+### 1. "Abstração principal do Atmos: abstrair o game loop, ou qualquer laço externo, ao modelar uma entidade." Certo? (p. 149)
+
+Certo, com uma precisão: o laço não some, ele continua no ambiente
+(`ambiente.lua`), que emite `:clock`, os eventos e `:draw`. O que o Atmos
+abstrai é a **volta ao laço a cada quadro**. No Update Method, o objeto
+precisa retornar ao fim de cada quadro, e por isso perde a posição no código
+e tem de guardá-la num campo: é o `patrollingLeft` do esqueleto. No Atmos, a
+task para no `await` e continua dali no quadro seguinte, e a posição no
+código guarda esse estado.
+
+O pinguim derrubado do Bean Counters, nas duas versões:
+
+```lua
+-- Lua (bean_counters/pinguim.lua): o estado e o prazo viram campos
+function Pinguim:entra_tonto (img)
+    self.estado = "tonto"
+    ...
+    self.prazo_tonto = Temporizador:new(2 * Temporizador.S)
+end
+-- e, em tempo(dt), a cada quadro:
+    if estado == "tonto" then
+        if self.prazo_tonto:tempo(dt) then
+            self:sai_tonto()
+```
+
+```
+;; Atmos (bean_counters/pinguim.atm): o código para e continua
+set pub.rect.h = 0.15
+emit @(jogo) :pinguim.atordoado
+await 2s
+set img = img_carga(carga)
+set pub.rect.h = 0.25
+```
+
+`estado`/`prazo_tonto` são o `patrollingLeft` do jogo. É o *stack ripping*
+de Adya et al. (ANALISE_TCC, achado 1).
+
+**Onde entra:** 2.1, P3, e a ponte para a 2.3 e a 2.4. É a tese do TCC dita
+pelo próprio Nystrom (dúvida 4).
+
+### 2. "Não são de fato concorrentes": no Atmos isso não vale, já que um `emit` acorda na hora as tasks que esperam? Era o "problema" dos puffles? (p. 151)
+
+**No Atmos também vale.** O `emit` acorda as tasks na hora, mas **uma de
+cada vez**, numa ordem determinística, e quem emite espera todas chegarem ao
+próximo `await` (ADEQUACOES_NYSTROM, 10.1). Enquanto uma task roda, nenhuma
+outra roda. É a concorrência síncrona: a lógica é concorrente, mas a
+execução é sequencial. O teste `tests/emit/spawn_no_quadro.atm` mostra a
+ordem: a task filha reage ao `:quadro` antes da mãe.
+
+```
+Mundo: quadro 1
+  Nova 1: código inicial roda no spawn
+  Nova 1: atualiza no quadro 2
+Mundo: quadro 2
+```
+
+A diferença entre as versões é **quem define a ordem**. No Lua, é a ordem das
+chamadas que você escreve no `tempo`. No Atmos, é o escalonador: a ordem da
+árvore de tasks e a ordem no código (EQUIVALENCIA, "filhos antes do pai, na
+ordem do código").
+
+**E os puffles são, sim, o exemplo do jogo** para o problema que o livro
+descreve logo depois (p. 152–153): a ordem importa quando um objeto lê o
+estado de outro. Cada puffle calcula a fuga olhando a posição dos outros.
+Se cada um calculasse e andasse em sequência, o segundo veria o primeiro já
+movido, e o resultado dependeria da ordem da lista. Por isso as duas versões
+dividem o quadro em duas fases:
+
+```lua
+-- Lua (pega_puffles.lua)
+for _, p in ipairs(self.puffles) do
+    p:calcula_direcao(mouse, self.puffles, self.paredes)
+end
+for _, p in ipairs(self.puffles) do
+    p:anda(dt, self.paredes)
+end
+```
+
+```
+;; Atmos (pega_puffles.atm)
+loop us on :clock {
+    emit :puffle.direcao
+    emit :puffle.anda [dt = us]
+```
+
+O Atmos não dispensou as fases: o problema é o mesmo, porque a execução é
+sequencial nas duas versões.
+
+**Onde entra:** Cap. 5, na comparação. Na 2.1, P3, basta a frase do livro
+de que a ordem das atualizações importa.
+
+### 3. "O comportamento de cada objeto é quase independente dos outros": e o problema dos puffles? (p. 151)
+
+É o caso da dúvida 2. Os puffles são **quase** independentes: cada um anda
+sozinho, mas a decisão de cada um lê a posição dos outros. O livro diz
+"quase", e a parte que não é independente se resolve com as duas fases,
+que fazem o papel de um *double buffer* em pequena escala (dúvida 6).
+
+### 4. "Os objetos precisam ser simulados ao longo do tempo": as cargas? (p. 151)
+
+Sim. Cada carga calcula a posição pela trajetória a cada quadro
+(`carga.lua`/`carga.atm`). Também os puffles, que andam a cada quadro, o
+pinguim (andar, prazo do tonto), o lançador, o bloqueio da plataforma e os
+temporizadores de cada minigame. As telas de menu e personalização são o
+contrário: quase só reagem a eventos.
+
+### 5. "Pausar e retomar no meio do que está fazendo": `await`/`emit`, bom citar. Corrotinas, "aqui!" (p. 152)
+
+Sim, é a citação mais importante do capítulo para o TCC. Nystrom diz que dá
+para ter código em linha reta, que nunca retorna, com vários objetos rodando
+ao mesmo tempo, se o código puder pausar e retomar em vez de retornar, e cita
+as corrotinas como um dos meios. As tasks do Atmos são corrotinas de Lua, e
+as corrotinas entraram em Lua também a pedido de programadores de jogos
+(HOPL 2007, 6.7).
+
+Uma precisão: o trecho é sobre o `await`, que pausa e retoma. O `emit` é a
+comunicação, e o livro trata disso no *Observer*, não aqui.
+
+O parágrafo seguinte, que você também marcou, fecha o argumento: é preciso
+guardar estado para continuar no quadro seguinte, e é por isso que as
+máquinas de estados são comuns em jogos (p. 152). São as máquinas explícitas
+do Lua (ADEQUACOES A9), com o prazo num campo.
+
+**Onde entra:** no fim do P3 da 2.1, como gancho para a seção de
+paradigmas, ou na abertura da 2.4. Uma citação curta, com a página.
+
+### 6. "Não entendi: o pico é double buffer e ainda tem esse problema" (p. 153)
+
+São dois buffers diferentes:
+
+- **O do pico** (e do SDL) é o da **imagem**. O quadro é desenhado num buffer
+  escondido (`clear`, desenhos, `present`) e só aparece pronto, então o
+  jogador nunca vê uma tela pela metade. Isso não muda nada na lógica.
+- **O da nota do livro** é o do **estado do jogo**. Cada objeto leria o
+  estado do quadro anterior, e não o já atualizado pelos que vieram antes na
+  lista. O jogo não tem isso de forma geral.
+
+O capítulo *Double Buffer* traz os dois exemplos: o *framebuffer*, que é o
+caso do pico, e os atores que se estapeiam, que é o caso desta nota. As duas
+fases dos puffles fazem o segundo em pequena escala: todos decidem com as
+posições do quadro anterior, e só depois todos andam (dúvida 2).
+
+### 7. "Objeto novo age no quadro em que foi criado: no Atmos não acontece, porque a atualização espera um `:clock`. Mas, se houver um comportamento inicial independente, acontece. Não lembro de nada assim no jogo." Analisei certo? (p. 153)
+
+**Certo, e o teste confirma.** No `spawn`, o código antes do primeiro
+`await` roda na hora. O `await` só acorda com os eventos **seguintes**, não
+com o que está sendo tratado. Em `tests/emit/spawn_no_quadro.atm`, a task
+criada no quadro 1 só atualiza no quadro 2 (saída na dúvida 2).
+
+No jogo, o código inicial existe, mas é só preparação, não comportamento. A
+`Carga` sorteia o tipo, o destino e o ângulo e calcula a velocidade antes do
+`loop us on :clock`. A queda começa no quadro seguinte.
+
+**E há exemplo no jogo, no Lua.** A mesma regra foi reproduzida à mão para
+manter a equivalência. No `BeanCounters:tempo`, as cargas são atualizadas
+**antes** do lançamento, então a carga nova só anda no passo seguinte:
+
+```lua
+function BeanCounters:tempo (dt)
+    local prazo_lancamento, fase = self.prazo_lancamento, self.fase
+    for _, c in ipairs(self.cargas) do
+        c:tempo(dt)                 -- as cargas que já existiam
+    end
+    ...
+    if prazo_lancamento == self.prazo_lancamento and prazo_lancamento:tempo(dt) then
+        self:lanca()                -- a carga nova entra depois do laço
+    end
+```
+
+A comparação `prazo_lancamento == self.prazo_lancamento` faz o mesmo para
+os prazos: um prazo criado neste passo só conta a partir do seguinte.
+
+Vale citar, e é um bom exemplo para o Cap. 5: no Atmos, a regra vem do
+escalonador; no Lua, vem da ordem das linhas dentro do `tempo`. É o achado
+"no Lua, a ordem das chamadas dentro do quadro é semântica" (ANALISE_TCC;
+EQUIVALENCIA, seções 2 e 4.1).
+
+O problema seguinte do livro, **remover objetos durante o laço** (p. 153–154),
+também tem exemplo. O Lua segue a solução do livro ao pé da letra: marca o
+objeto como morto (`viva = false`) e tira os mortos depois do laço
+(`lista.tira_mortos`, ADEQUACOES A5). No Atmos, a task que termina sai da
+pool sozinha.
+
+### 8. Component: "o que usei no Atmos, para não escrever o mesmo código de entrada várias vezes, numa abstração maior" (p. 157)
+
+Sim. `image_hover`, `xclickable` e `xcollidable` (`src/atmos/util/components/`)
+são componentes: cada entidade junta os que precisa. "Abstração maior" é uma
+boa forma de dizer: no livro, o componente é um objeto com o seu
+`update()`; no Atmos, é uma task criada dentro da entidade, que roda em
+paralelo com ela, tem o próprio tempo (`xcollidable` faz `loop on :clock`)
+e se comunica por eventos.
+
+No Lua, o reuso é por herança: `Predio` estende `Botao`. O livro não
+condena isso. Na nota ao lado (p. 157), Nystrom diz que o pêndulo foi longe
+demais contra a herança e que ela pode ser usada com moderação. Uma
+hierarquia de dois níveis é moderação.
+
+**Onde entra:** Cap. 5 (reuso de comportamento: herança × componentes como
+tasks). Na 2.1, não.
+
+### 9. "Bom citar como motivação para OO em Lua" (p. 158)
+
+Pode citar, sabendo que é a motivação do **Update Method**: cada entidade
+traz consigo tudo de que precisa para cuidar de si, como a estátua com o seu
+próprio contador. No jogo: cada carga com a sua trajetória e o seu `t`, cada
+puffle com a sua direção, o pinguim com o seu `prazo_tonto`. Antes da
+reescrita em classes, o estado ficava num `gameState` compartilhado, e as
+telas mexiam nos campos das entidades (commit `dfa8702`).
+
+**Onde entra:** 2.2 (OO, com o exemplo do Lua) ou o P3 da 2.1. Escolha uma
+das duas para não repetir.
+
+### 10. Coleção só dos objetos vivos (p. 161–162)
+
+No jogo, as listas já são só dos vivos: `lista.tira_mortos` tira os mortos a
+cada passo, e no Atmos a pool só tem tasks vivas. A questão de cache e CPU
+do livro não pesa com poucos objetos, como no Object Pool.
+
+### O que do capítulo Update Method cabe na 2.1
+
+1. A definição: o mundo mantém uma coleção de objetos, cada um com um método
+   que simula um quadro do seu comportamento, e o laço atualiza todos a cada
+   quadro (p. 148 e 151). Exemplo: `Jogo` → tela → objetos, com `tempo(dt)`
+   (dizer que corresponde ao `update`).
+2. O custo: dividir o comportamento em fatias de um quadro deixa o código
+   mais complexo e obriga a guardar estado para continuar no quadro
+   seguinte (p. 152). Exemplo: `estado`/`prazo_tonto` (dúvida 1).
+3. A saída que o próprio Nystrom aponta: código que pausa e retoma, com
+   corrotinas (p. 152). É o gancho para a seção de paradigmas (dúvida 5).
+4. A ordem importa, e criar ou remover objetos durante a atualização exige
+   cuidado (p. 152–154), em uma ou duas frases. Os exemplos (puffles, cargas,
+   `tira_mortos`) ficam para o Cap. 5.
+
+Ficam fora: Component (Cap. 5), coleção de vivos e cache, e as decisões de
+projeto do fim do capítulo.

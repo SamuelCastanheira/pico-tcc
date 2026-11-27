@@ -1,0 +1,29 @@
+;; Uma task criada durante a reação a um evento recebe esse mesmo evento?
+;; O código antes do primeiro await roda na hora (no spawn); o await só
+;; acorda com os eventos seguintes. É o "objeto novo age no quadro em que
+;; foi criado" do Nystrom (Update Method, p. 153), que no Atmos não ocorre.
+;; Uso: atmos tests/emit/spawn_no_quadro.atm   (DUVIDAS_LEITURA.md, Update Method)
+
+task Nova (n) {
+    print("  Nova " ++ tostring(n) ++ ": código inicial roda no spawn")
+    loop {
+        val q = await :quadro
+        print("  Nova " ++ tostring(n) ++ ": atualiza no quadro " ++ tostring(q.n))
+    }
+}
+
+spawn {
+    var criadas = 0
+    loop {
+        val q = await :quadro
+        print("Mundo: quadro " ++ tostring(q.n))
+        if criadas < 1 {
+            set criadas = criadas + 1
+            spawn Nova(q.n)
+        }
+    }
+}
+
+emit :quadro [n=1]
+emit :quadro [n=2]
+emit :quadro [n=3]
