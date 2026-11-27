@@ -277,6 +277,50 @@ seção I até o início da I.B, nas p. 1–2 do PDF (64–65 da revista):
 Serve de segunda fonte para o P1, se o Esterel de 1992 parecer pouco. Não
 está no `.bib`.
 
+**6. Pichon-Pharabod (2025)**, *Synchronous Programming for Kids: A
+Manifesto*, *Onward! '25* (ACM, 12 p., DOI 10.1145/3759429.3762617, acesso
+aberto, CC-BY). Indicado pelo usuário em 27/11/2026 ("muito bom"); PDF nos
+Downloads como `3759429.3762617.pdf`.
+
+É um manifesto, não um estudo empírico: o autor avisa que o cenário da
+seção 2 "is supported by no statistics", e que a base é a experiência dele
+com crianças de 8 a 12 anos num Code Club com Scratch. Serve como argumento
+e como ponte, não como evidência.
+
+O ponto forte para o TCC: o artigo descreve, em jogos feitos em Scratch,
+o mesmo custo que a 2.1 a 2.3 descrevem na versão Lua, e propõe como saída
+uma linguagem síncrona no estilo de Esterel.
+
+| Ler | Pág. | O que tirar | Onde |
+|---|---|---|---|
+| 1.1 *The Problem* | 1–2 | as crianças descrevem o jogo com concorrência, sinais e preempção ("once A and B have happened, do C and D, until E happens…"), mas o ambiente as obriga a codificar a estrutura de controle em estado compartilhado: *flags* para cada condição, "often the program counter" incluído, e um laço que executa o passo atômico certo conforme as *flags*; "tedious and error-prone" | P3; é o *stack ripping* e a máquina de estados da 2.1 vistos de fora |
+| 1.2, a tese | 2 | linguagens síncronas no estilo de Esterel combinam melhor com a intuição e apoiam melhor a programação de pequenos jogos; Berry já propunha refazer o Scratch sobre Esterel | P3 |
+| 2.1, só *Dynamics* | 2 | no Scratch, o programa executa a cada quadro (1/30 s), e os tratadores que passam de um quadro se sobrepõem aos seguintes | P1 (contraste com o instante lógico) |
+| 2.4 *Preemption and Atomicity* | 3–4 | "A central concept in video games is preemption"; sem preempção primitiva, é preciso testar a condição entre cada passo, e o que atravessa vários quadros vira um contador, ou seja, uma máquina de estados; a transformação "is abstraction-breaking: code that was not written to be preempted cannot be preempted as is" | P2 e P3 |
+| 2.6 *Sequencing Concurrency* | 4 | `(A1 \|\| B1) ; (A2 \|\| B2)`, a fase de um jogo; sem composição sequencial da concorrência, cada objeto testa uma variável de fase | P2 |
+| 2.8 *Time* e 2.9 *Summary* | 4–5 | tempo implícito (um laço não se comporta como o seu desenrolar); "reactive systems can be implemented using automata. But that does not mean that it is how they should be programmed" | P1 e P3 |
+| 3.1 e 3.2 | 5 | o núcleo de Esterel (`pause` delimita os passos; `\|\|`; `signal`, `emit`, `present`; `trap`/`exit`); com `do … watching`, "the code in the body does not need to be modified to be preempted" | P2 (preempção ortogonal, o ponto de Berry) |
+| 5, *Transformational vs. synchronous programming* | 6 | linguagens síncronas não servem para a parte de cálculo; "an inner, transformational language for the computational aspects, and an outer, synchronous language for the event-based aspects", como Esterel e Lustre são usadas | P4 e o limite do modelo (avaliação, item 10); é o desenho do Atmos sobre Lua |
+| 5, *Hierarchical state machines* | 8 | "Esterel is a language to write hierarchical state machines, by composing them sequentially, concurrently, synchronising them with signals, and preempting them"; o `setup`/`loop` do Arduino guarda o autômato em variáveis globais | P2; liga às máquinas de estados da 2.1 |
+
+Pular: 1.2 (desafios das crianças), o resto da 2, a 4 (protótipo) e a 7
+(trabalhos futuros). A 6 é opcional (FRP e linguagens de fluxo de dados,
+que também exigem codificar a estrutura de controle).
+
+Entrada para a `ref.bib`:
+
+```bibtex
+@inproceedings{pichon-kids,
+    author    = {Pichon-Pharabod, Jean},
+    title     = {Synchronous Programming for Kids: A Manifesto},
+    booktitle = {Proceedings of the 2025 ACM SIGPLAN International Symposium on New Ideas, New Paradigms, and Reflections on Programming and Software (Onward! '25)},
+    publisher = {ACM},
+    address   = {New York},
+    year      = {2025},
+    doi       = {10.1145/3759429.3762617}
+}
+```
+
 **Já anotado em `DUVIDAS_LEITURA.md`:** os sentidos de "síncrono"
 (concorrência estruturada, dúvida 1, e State, dúvida 7); o Trio como
 concorrência estruturada sem sincronismo; as *threads* do Atmos como
