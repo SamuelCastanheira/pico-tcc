@@ -522,18 +522,25 @@ e só precisa virar texto.
     `TODO` nessa seção).
   - Na `ref.bib`, o `atmos-manual` ganhou o commit `a06998a` e a nova data
     de acesso; o TODO da versão saiu.
-- [ ] **4. Metodologia e implementações**
-  - [ ] 4.1 O jogo Ilha Geladeira e o pico-sdl (material pronto: `README.md`
-    e as capturas em `docs/imgs/`);
-  - [ ] 4.2 A versão Lua: classes com `tempo`/`evento`/`desenha`, estado em
-    cada objeto, transições pelo `Jogo` (material pronto: `src/lua/`, já
-    reescrito em OO);
-  - [ ] 4.3 A versão Atmos: uma task por entidade, componentes `Image`,
-    `Image_Hover`, `XClickable`, `XCollidable` (material pronto: `src/atmos/`);
-  - [ ] 4.4 Equivalência por replay (material pronto: `EQUIVALENCIA.md`, todos
-    os roteiros iguais quadro a quadro);
-  - [ ] 4.5 Critérios de comparação: os padrões do Pingus, variáveis de
-    estado, pontos de mudança, linhas de código, custo por quadro.
+- [x] **4. Metodologia e implementações** (rascunho de 27/11, no zip
+  `TCC___Samuel_alterado_19`, feito a partir do download do projeto do
+  orientador; ~10 p., dez listagens, uma figura e duas tabelas; detalhes no
+  `esqueleto_tcc.tex`):
+  - [x] 4.1 O jogo, com a figura das seis telas (capturas de `docs/imgs/`
+    reduzidas), e o pico-sdl;
+  - [x] 4.2 A versão Lua: `Objeto`, as duas formas do *State* (`lst:jogo`,
+    `lst:tonto`), o *Observer* (`lst:observer`), a ordem do passo
+    (`lst:bean-tempo`), *Type Object* e *Flyweight* (`lst:tipos`), a herança
+    e os padrões que o jogo não usa;
+  - [x] 4.3 A versão Atmos: telas como tarefas (`lst:menu`), componentes,
+    uma tarefa por preocupação (`lst:bean-atmos`) e o porquê do ambiente
+    próprio (`lst:env-pico`);
+  - [x] 4.4 Revisão segundo Nystrom (Tabela `tab:revisao`);
+  - [x] 4.5 Equivalência por replay (`lst:harness`, `lst:roteiro`, Tabela
+    `tab:roteiros`), reconferida em 27/11: 40 execuções, todos os quadros
+    iguais;
+  - [x] 4.6 Critérios: os cinco padrões do Pingus, as métricas e a
+    confiabilidade pelos erros encontrados.
 - [ ] **5. Resultados e discussão**
   - [ ] por padrão, com os pares Lua × Atmos da seção 6.3 (material pronto:
     os diagramas do `PADROES.md`);

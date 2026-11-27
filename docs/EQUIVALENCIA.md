@@ -11,6 +11,10 @@ iguais**, inclusive a ordem de desenho. Isso vale para cada tela isolada e
 para o jogo inteiro pelos `main.lua` e `main.atm` (menu, personalização,
 centro, os três minigames, Escape de dentro de um minigame e "Sair").
 
+**Reconferido em 27/11/2026**, com o código atual, para o Cap. 4 do TCC: os
+10 roteiros com a semente de cada um e com as sementes 2, 3 e 7, 40
+execuções, todos os quadros iguais e nenhuma diferença de ordem de desenho.
+
 ---
 
 ## 1. Decisões do usuário (23/11/2026)
@@ -197,7 +201,10 @@ mudança (medidas antes das melhorias da seção 5.4, com os roteiros de então)
 a cerca somando em vez de substituir (quadro 551), o empurrão com sinal
 trocado (1), o raio 0,06 (4), a fuga depois de andar (797) e o passo 1% maior
 (1). Equivalente: o fator 0,2 da cerca (a direção é normalizada antes de
-andar). Não coberta: empurrar puffles que já fugiram.
+andar). Não detectada: empurrar também os puffles que já fugiram (os dois
+que fogem ficam longe dos outros; situação não coberta pelos roteiros).
+Somando o Bean Counters, abaixo, foram 15 mutações: 11 detectadas, 2
+equivalentes e 2 não detectadas.
 
 **Bean Counters** (no Lua, roteiro `bean_counters_jogo`):
 
