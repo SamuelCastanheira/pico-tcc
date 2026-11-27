@@ -254,7 +254,17 @@ e só precisa virar texto.
   - [x] 2.3 Eventos, corrotinas e a pilha (rascunho curto de 27/11, no zip
     `TCC___Samuel_alterado_5`): junta as antigas 2.3 e 2.4; Adya, de Moura,
     HOPL 6.7; listagens da partida do Dojo com pilha manual e como corrotina;
-  - [ ] 2.4 Concorrência estruturada (Smith; Chen & You);
+  - [x] 2.4 Concorrência estruturada (rascunho de 27/11, ~2,3 p., no zip
+    `TCC___Samuel_alterado_7`): 2.4.1 Tarefas sem estrutura (Smith: o *go*
+    como `goto`, a *nursery*); 2.4.2 Escopos e hierarquia (definição de Chen
+    e You, as quatro regras, o escopo errado só visto no depurador, as
+    exceções pela árvore contra o Pthread); 2.4.3 Cancelamento (cancelar uma
+    a uma; corrotinas com laço de eventos e `async`/`await`; a fragmentação
+    em máquina de estados; Sústrik e a libdill) e a ponte para a 2.5
+    (`sc.html`). Sem a tese da origem nas corrotinas e sem aplicativos
+    móveis. Na `ref.bib`, `sc-sant-anna` ganhou o ano 2022 (primeiro commit
+    de `sc.md` no repositório do autor, 29/03/2022), o que tira o aviso de
+    ano vazio do bibtex;
   - [ ] 2.5 Programação síncrona (hipótese de sincronismo, Esterel, preempção;
     Berry; `sc.html`).
 - [ ] **3. A linguagem Atmos**
