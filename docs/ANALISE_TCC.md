@@ -268,7 +268,20 @@ e só precisa virar texto.
     reescrita enxuta, a pedido do usuário, no estilo das seções 2.1 a 2.3:
     cerca de 1 página, quatro parágrafos sem subseções nem lista, citações
     sem número de página (como no resto do texto), sem o escopo errado no
-    depurador e sem a história do `async`/`await` em C\#;
+    depurador e sem a história do `async`/`await` em C\#. O usuário apontou
+    que essa versão perdeu informação e não se ligava ao resto do texto; a
+    versão do zip `TCC___Samuel_alterado_9` (~2,6 p.) devolve o conteúdo
+    da alterado_7 no estilo das seções anteriores e abre com a subseção
+    *O Tempo de Vida das Entidades*: as hierarquias de tempo de vida do
+    Pingus (todas as entidades têm um tempo de vida; em C++, cada inserção
+    num contêiner pede a remoção correspondente, e a entidade esquecida
+    continua sendo atualizada, mesmo com coletor de lixo), a remoção de
+    objetos do *Update Method* e o *lapsed listener* do *Observer*
+    (Nystrom: "the hard part isn't doing it, it's remembering to do it").
+    As outras ligações: Dijkstra (2.2.1), a regra dos blocos, a tabela de
+    Adya, a máquina de estados da 2.1, a pergunta da 2.3.3 e, na ponte, o
+    tempo de vida léxico de Céu no Pingus ("similarly to stack-allocated
+    local variables");
   - [ ] 2.5 Programação síncrona (hipótese de sincronismo, Esterel, preempção;
     Berry; `sc.html`).
 - [ ] **3. A linguagem Atmos**
