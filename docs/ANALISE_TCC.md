@@ -213,6 +213,45 @@ um projeto ainda em correção, então fixe uma tag e use só os números dela.
 
 ---
 
+### 5.1 Acréscimos à 2.2 a partir das leituras (26/11/2026)
+
+Conferido contra a 2.2 do zip alterado (`01-Background.tex`). Em ordem de
+prioridade:
+
+1. **Correção (obrigatória).** Em "Nos jogos, esse modelo encontra um
+   limite", o texto cita os campos `rodada` e `espera` do Dojo. Depois da
+   A9, `espera` não existe mais: o Dojo tem `fase` (`"escolhendo"` ou
+   `"mostrando"`) e `prazo_resultado` (`dojo.lua:37-38`). Trocar por:
+   "os campos \texttt{fase} e \texttt{prazo\_resultado}".
+2. **Máquinas de estados (State, p. 152).** No mesmo parágrafo, depois da
+   frase do Dojo, uma frase que liga à 2.1: "Nystrom observa que é por isso
+   que as máquinas de estados são comuns em jogos: elas guardam o que é
+   preciso para continuar, no quadro seguinte, de onde o comportamento
+   parou~\cite{game_program_patters}." A citação do custo de retornar
+   (Update Method, p. 152) e das corrotinas fica na 2.1, P3, para não
+   repetir.
+3. **`tempo` é o `update` (Update Method).** No parágrafo depois da
+   Listagem do `Objeto`: "\texttt{tempo}, que corresponde ao método
+   \texttt{update} de Nystrom," na primeira menção.
+4. **O aviso é síncrono (Observer).** No parágrafo do Bean Counters, uma
+   oração: "o método do observador executa por inteiro antes de o pinguim
+   continuar". Prepara a comparação com o `emit` síncrono do Atmos
+   (ADEQUACOES 10.4) sem antecipá-la.
+5. **Opcional: herança com moderação (Update Method, p. 157).** Depois de
+   "A classe \texttt{Predio} herda de \texttt{Botao}": "uma hierarquia
+   rasa, uso moderado da herança que o próprio Nystrom defende, embora
+   prefira a composição em hierarquias
+   grandes~\cite{game_program_patters}". Só se o Cap. 5 for comparar com
+   os componentes do Atmos (DUVIDAS, Update Method 8).
+6. **Opcional: a motivação do Update Method (p. 158).** Em "Em jogos, cada
+   entidade da cena vira um objeto", o porquê em meia frase: "cada uma traz
+   o que precisa para cuidar de si, e acrescentar entidades fica mais
+   fácil". Usar aqui ou na 2.1, não nas duas.
+
+Não entram na 2.2: Command, Flyweight e Type Object (não são paradigma; o
+Type Object aparece só na metodologia, se aparecer), Object Pool e o Self,
+que já está.
+
 ## 6. O repositório como base da comparação
 
 Situação em 24/11/2026. As duas versões são equivalentes quadro a quadro
