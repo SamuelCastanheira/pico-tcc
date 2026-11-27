@@ -1112,6 +1112,9 @@ Métricas (`python3 tools/metricas.py`, que agora conta `util/vetor.lua`):
 | base e componentes | 63 → 84 | 64 → 64 | 1 → 2 |
 | **total** | **991 → 1034** | **887 → 903** | |
 
+Depois das adequações, o passo fixo com acúmulo do tempo real (A8) somou 9
+linhas ao `main.lua`: o total atual do Lua é 1043 (fluxo de telas, 78).
+
 O Lua cresce 43 linhas no total: o `vetor.lua` (21 linhas), a troca de tela
 explícita no `Jogo` e as máquinas de estados explícitas (A9: 29 linhas)
 somam mais do que as repetições removidas. O Atmos cresce 16, quase todas da

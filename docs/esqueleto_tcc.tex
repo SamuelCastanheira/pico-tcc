@@ -28,8 +28,8 @@
 
 % -----------------------------------------------------------------------------
 % RESUMO [ESCRITO; 1 p.]
-% Pendências: números de linhas (agora 1034 em Lua e 903 em Atmos; o "22 para
-% 7" vira "23 para 7"); "Keywords" vira "Palavras-chave".
+% Números de linhas corrigidos em 27/11 (1043 em Lua e 903 em Atmos; "23 para
+% 7"), no zip TCC___Samuel_alterado_2.
 % -----------------------------------------------------------------------------
 
 % =============================================================================
@@ -53,7 +53,11 @@
 
 % -----------------------------------------------------------------------------
 \section{Jogos: laço, atualização e estados}\label{sec:jogos}
-% [2 p.] Não redefinir o laço nem "comportamento" (a introdução já fez):
+% [RASCUNHO ESCRITO em 27/11, ~3 p., no zip TCC___Samuel_alterado_2: laço e
+% dono do laço (pico-sdl), passo fixo, Update Method (tempo = update, ordem,
+% remoção, retorno a cada quadro, corrotinas), máquinas de estados (pinguim),
+% State (Jogo.tela), ponte. Listagens lst:laco, lst:tonto, lst:jogo.]
+% Plano original: [2 p.] Não redefinir o laço nem "comportamento" (a introdução já fez):
 % aprofundar.
 % P1 O laço: tratar a entrada, atualizar, desenhar; nunca espera a entrada
 %    (diferente do laço de eventos de uma interface). Uma passada = um quadro.
@@ -84,12 +88,13 @@
 
 % -----------------------------------------------------------------------------
 \section{Programação Estruturada e Orientada a Objetos}\label{sec:paradigmas}
-% [ESCRITO; 3 p.] Hoje é a seção 2.1 do PDF; vira 2.2.
+% [ESCRITO; ~4,5 p.] Em 27/11: campos do Dojo atualizados (fase,
+% prazo_resultado), motivação do Update Method, e a subseção nova Padrões de
+% Projeto (sec:padroes): definição (GoF), "não enfiar o máximo de padrões",
+% Observer (síncrono; lst:observer), Flyweight e Type Object (tipos de carga;
+% lst:tipos; cartas e VENCE), protótipos, ausentes (Command, Singleton) e
+% herança moderada × Component. O fechamento da seção foi para o fim dela.
 % Pendências:
-%  - trocar a listagem do Carta:compara pela versão com VENCE (ADEQUACOES A2);
-%  - na subseção Objetos em Lua, a herança por delegação atribuída ao Self
-%    (lua-hopl), Nystrom citando o Self, e "mecanismo, não política"
-%    (ADEQUACOES_NYSTROM.md 11.4);
 %  - comentários da listagem do Objeto sem acento (ou literate no listings);
 %  - menos trios de exemplos e menos dois-pontos (soa artificial).
 
@@ -104,10 +109,11 @@
 %    chamadas: stack ripping. A versão Lua é o caso "cooperativo com pilha
 %    manual"; a versão Atmos, "cooperativo com pilha automática".
 %    Fonte: adya-cooperative. Material: ANALISE_TCC.md 2 (primeiro achado).
-% P3 Exemplo: a rodada do Dojo em Lua, campo a campo (espera, rodada,
-%    resultado), sem repetir a introdução: aqui, o código.
-% P4 O Observer como comunicação entre objetos por avisos; Nystrom distingue
-%    o Observer (síncrono) do Event Queue (desacopla também no tempo).
+% P3 Exemplo: a rodada do Dojo em Lua, campo a campo (fase, prazo_resultado,
+%    rodada, resultado), sem repetir a introdução: aqui, o código.
+% P4 O Observer já está em sec:padroes (síncrono, Bean Counters): aqui, só a
+%    distinção de Nystrom entre o Observer e o Event Queue (que desacopla
+%    também no tempo).
 %    Fonte: Nystrom, Observer e Event Queue. Material: ADEQUACOES 10.2.
 % P5 Ponte: corrotinas guardam a pilha de cada sequência.
 
