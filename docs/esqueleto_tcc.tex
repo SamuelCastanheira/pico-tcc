@@ -147,8 +147,17 @@
 %    opcional: árvore de escopos redesenhada, "adaptado de Chen e You".
 %    Fica para o Cap. 3 o que é do Atmos: a task é o próprio escopo, pin e
 %    tasks(), o alcance do emit e os erros seguindo a árvore.
-% P3 Chen e You defendem que ela nasce das corrotinas, não da programação
-%    estruturada. Exemplos em Kotlin, Swift, Trio (uma frase).
+% P3 (refeito em 27/11; sai a tese da origem nas corrotinas e o argumento dos
+%    aplicativos móveis) Motivação, Chen e You: antes, cancelar tarefas uma a
+%    uma, e as que sobravam continuavam a mudar o estado (p. 2); mesmo com
+%    corrotinas e async/await, a lógica de cancelamento se fragmentava "numa
+%    forma parecida com uma máquina de estados finita", o problema que levou
+%    Sústrik a cunhar o termo e criar a libdill (3.2.3, p. 7). É o mesmo
+%    sintoma da versão Lua. Linhagem em uma ou duas frases: o debate threads
+%    × eventos (os eixos de Adya), corrotinas com laço de eventos (async/
+%    await, 3.2.2, p. 6), concorrência estruturada; tudo cooperativo, o que
+%    liga à 2.3. Exceções subindo pela árvore e cancelando as irmãs (3.1.5,
+%    p. 4) completam o P2b.
 % P4 Ponte: tarefas com escopo léxico são antigas nas linguagens síncronas
 %    (sc-sant-anna).
 
