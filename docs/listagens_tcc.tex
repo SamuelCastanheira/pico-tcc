@@ -1,0 +1,139 @@
+% Listagens tiradas do Capítulo 2 em 27/11/2026 (exemplos do jogo cedo demais
+% para a fundamentação). Cada uma indica para onde vai. Os comentários dentro
+% do código estão sem acento de propósito (listings sem literate).
+% O esboço da partida como corrotina foi testado à parte com um Dojo falso.
+
+%% lst:tonto -> Cap. 4, A versão Lua (máquinas de estados com enum e prazo); ou Cap. 5, na comparação com o Atmos
+\begin{lstlisting}[language={[5.3]Lua}, caption={Máquina de estados do
+pinguim do Bean Counters (\texttt{pinguim.lua}, simplificado).},
+label={lst:tonto}]
+function Pinguim:entra_tonto (img)  -- atingido por uma carga
+    self.estado = "tonto"
+    self.img = img
+    self.prazo_tonto = Temporizador:new(2 * Temporizador.S)
+end
+
+function Pinguim:sai_tonto ()       -- fim do prazo
+    self.estado = "normal"
+    self.prazo_tonto = nil
+    self:atualiza_img()
+end
+
+function Pinguim:tempo (dt)
+    -- ... colisoes com as cargas e entrega na plataforma
+    if self.estado == "tonto" then
+        if self.prazo_tonto:tempo(dt) then self:sai_tonto() end
+    elseif self.dir ~= 0 then
+        self:anda(dt)
+    end
+end
+\end{lstlisting}
+
+%% lst:jogo -> Cap. 4, A versão Lua (o Jogo troca de tela: padrão State)
+\begin{lstlisting}[language={[5.3]Lua}, caption={O \texttt{Jogo} delega à
+tela corrente (\texttt{jogo.lua}, simplificado).}, label={lst:jogo}]
+function Jogo:tempo (dt)
+    local proxima = self.tela:tempo(dt)
+    if proxima ~= nil then self:troca_tela(proxima) end
+end
+
+function Jogo:desenha ()
+    self.tela:desenha()
+end
+
+function Jogo:troca_tela (proxima)  -- a tela terminou
+    if proxima == "SAIR" then
+        self.fim = true
+    elseif proxima == "MENU" then
+        self.tela = Menu:new(self)
+    elseif proxima == "CENTRO" then
+        self.tela = Centro:new(self)
+    else
+        self.tela = Personalizacao:new(self)
+    end
+end
+\end{lstlisting}
+
+%% lst:observer -> Cap. 4, A versão Lua (o observador do Bean Counters); Cap. 5, sinalização
+\begin{lstlisting}[language={[5.3]Lua}, caption={O pinguim avisa o
+Bean Counters, seu observador (\texttt{pinguim.lua} e
+\texttt{bean\_counters.lua}, simplificado).}, label={lst:observer}]
+function Pinguim:entrega ()         -- no pinguim
+    self:bloqueia_plataforma()
+    self.observador:ao_entregar()   -- avisa e espera o retorno
+    self.carga = self.carga - 1
+    self:atualiza_img()
+end
+
+function BeanCounters:ao_entregar () -- no observador
+    self.plataforma:recebe()
+    self.placar = self.placar + 3
+    if self.plataforma:cheia() then self:acaba() end
+end
+\end{lstlisting}
+
+%% lst:tipos -> Cap. 4, A versão Lua (tipos de carga: Flyweight / Type Object)
+\begin{lstlisting}[language={[5.3]Lua}, caption={Tipos de carga do Bean
+Counters (\texttt{tipos.lua} e \texttt{carga.lua}, simplificado).},
+label={lst:tipos}]
+local CAFE = { img = BASE.."Coffe_bag.webp", cafe = true,
+               atingido = BASE.."penguin6.webp" }
+local TIPOS = {
+    { img = BASE.."Anvil.webp", cafe = false,
+      atingido = BASE.."penguin_anvil.webp" },
+    { img = BASE.."Flower_pot.webp", cafe = false,
+      atingido = BASE.."penguin_pot.webp" },
+    CAFE,
+    { img = BASE.."Fish_bean_counters.webp", cafe = false,
+      atingido = BASE.."penguin_fish.webp" },
+}
+
+function Carga:init ()              -- em carga.lua
+    self.tipo = TIPOS[math.random(1, #TIPOS)]  -- compartilhado
+    -- ... posicao, destino e velocidade: proprios de cada carga
+end
+\end{lstlisting}
+
+%% lst:dojo-ripping -> Cap. 5, ao lado da versão Atmos da partida (stack ripping)
+\begin{lstlisting}[language={[5.3]Lua}, caption={A rodada do Dojo dividida
+entre \texttt{evento} e \texttt{tempo} (\texttt{dojo.lua}, simplificado).},
+label={lst:dojo-ripping}]
+function Dojo:evento (e)          -- espera pelo clique
+    if self.fase ~= "escolhendo" then return end
+    for _, c in ipairs(self.mao.player) do
+        if c:clicada(e) then self:joga(c) end -- fase = "mostrando"
+    end
+end
+
+function Dojo:tempo (dt)          -- espera de 2 s e fim da partida
+    if self.fase == "mostrando" and self.prazo_resultado:tempo(dt) then
+        self.fase = "escolhendo"
+        if self.rodada == NUM_CARTAS then  -- 100, 50 ou 0 moedas
+            return premio(self.vitorias, self.derrotas)
+        end
+    end
+end
+\end{lstlisting}
+
+%% lst:dojo-corrotina -> Cap. 3 (contraste: corrotina pura × task do Atmos) ou Cap. 5
+\begin{lstlisting}[language={[5.3]Lua}, caption={Esboço da partida do Dojo
+como corrotina de Lua (não faz parte do jogo).},
+label={lst:dojo-corrotina}]
+local function espera (dur)       -- suspende ate passar dur
+    local t = 0
+    while t < dur do
+        t = t + (coroutine.yield().dt or 0)  -- volta ao laco
+    end
+end
+
+local partida = coroutine.wrap(function (dojo)
+    local vitorias, derrotas = 0, 0
+    for rodada = 1, NUM_CARTAS do
+        local r = dojo:joga(espera_clique(dojo))  -- analoga a espera
+        if r > 0 then vitorias = vitorias + 1 end
+        if r < 0 then derrotas = derrotas + 1 end
+        espera(DURACAO_RESULTADO)
+    end
+    return premio(vitorias, derrotas)
+end)
+\end{lstlisting}
