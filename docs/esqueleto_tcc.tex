@@ -151,6 +151,11 @@
 % [27/11, alterado_10: ~690 palavras, como a 2.1 e a 2.3; cinco parágrafos
 % sem subseções, cada um aberto pelo conceito: tempo de vida das entidades;
 % go statements e nursery; escopos e árvore; cancelamento; ponte.]
+% [27/11, alterado_11, a pedido do usuário: sem os detalhes da Trio (fica a
+% citação da nursery e o exemplo do go/goto de Smith); sem a história
+% Sústrik/libdill/Trio/Kotlin, que confundia a cronologia; sem o Pingus,
+% que fica para quando o texto falar do Atmos; o fim do cancelamento e a
+% ponte viraram um parágrafo só. ~570 palavras, quatro parágrafos.]
 % P1 Smith: o "go" solto é como o goto; nurseries prendem as tarefas a um
 %    bloco. Fonte: smith-nurseries.
 % P2 Definição: o tempo de vida de cada tarefa segue a estrutura do
@@ -213,6 +218,14 @@
 %    criou; termina com ele. Guia 3.2.
 % P2 pin, pools (tasks(n)), pub. O pin não é o que prende a task ao escopo
 %    (ANALISE_TCC.md 2). Exemplo: pools de cartas e cargas.
+% P2b (27/11, tirado da 2.4) Pingus, seção 4, Lifespan Hierarchies: "Entities
+%    typically form a lifespan hierarchy in which a terminating container
+%    entity automatically destroys its managed children"; em C++, cada add
+%    pede o remove correspondente, e a entidade esquecida continua sendo
+%    atualizada, mesmo com coletor de lixo (lapsed listener); em Céu, as
+%    entidades que coexistem ficam no mesmo bloco, "similarly to
+%    stack-allocated local variables", e as instâncias dinâmicas saem da
+%    pool ao terminar. Fonte: pingus-ceu (fsantanna.github.io/pingus).
 % P3 A armadilha: um escopo largo demais deixa tasks vivas (os prédios
 %    durante o minigame). Pode ficar só anunciada aqui e ir para o cap 5.
 

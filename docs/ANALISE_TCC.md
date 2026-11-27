@@ -288,7 +288,12 @@ e só precisa virar texto.
     ligações (Pingus, *Update Method*, *lapsed listener*, corrotinas,
     `goto`, regra dos blocos, Adya, máquina de estados, Céu, `sc.html`).
     Saíram: o escopo errado no depurador, a árvore fora do aninhamento e a
-    história do C\#;
+    história do C\#. Na versão do zip `TCC___Samuel_alterado_11` (~570
+    palavras, quatro parágrafos), saíram os detalhes da Trio, a história
+    Sústrik/libdill/Trio/Kotlin (confundia a cronologia) e o Pingus, que
+    passou para o Cap. 3 (P2b de *Tarefas, Hierarquia e Tempo de Vida* no
+    esqueleto). O *lapsed listener* com coletor de lixo agora vem só do
+    Nystrom;
   - [ ] 2.5 Programação síncrona (hipótese de sincronismo, Esterel, preempção;
     Berry; `sc.html`).
 - [ ] **3. A linguagem Atmos**
