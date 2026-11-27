@@ -138,6 +138,15 @@
 %    programa; uma tarefa termina com o bloco que a criou; cancelamento
 %    seguro. Ligar à regra dos blocos da sec:paradigmas.
 %    Fonte: structured-concurrenc-a-review.
+% P2b Hierarquia (conceito geral, não do Atmos): as quatro regras de Chen e
+%    You, seção 3.1 (escopo criado em execução; toda tarefa nasce presa a um
+%    escopo; escopos e tarefas formam uma árvore, com tarefas nas folhas; um
+%    escopo só termina depois de todos os filhos; cancelar um escopo cancela
+%    a subárvore) e o tratamento de erros pela relação pai-filho (3.1.5,
+%    contra o Pthread, em que o pai pode sair antes do filho). Figura
+%    opcional: árvore de escopos redesenhada, "adaptado de Chen e You".
+%    Fica para o Cap. 3 o que é do Atmos: a task é o próprio escopo, pin e
+%    tasks(), o alcance do emit e os erros seguindo a árvore.
 % P3 Chen e You defendem que ela nasce das corrotinas, não da programação
 %    estruturada. Exemplos em Kotlin, Swift, Trio (uma frase).
 % P4 Ponte: tarefas com escopo léxico são antigas nas linguagens síncronas
