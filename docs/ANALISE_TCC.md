@@ -159,6 +159,39 @@ passagem de mensagens. Com o texto reduzido a um contraste, essa parte pode
 sair; se ficar, citar o Raynal (`book`), que já está no texto, em vez de
 notas de aula.
 
+### 3.2 Leitura para a 2.4 (concorrência estruturada)
+
+O usuário lê antes de o texto ser escrito, para validar.
+
+**Smith (2018)**, *Notes on structured concurrency* (blog, `vorpus.org`):
+
+| Ler | O que tirar |
+|---|---|
+| *What is a go statement anyway?* | o que conta como "go": threads, *callbacks*, *futures* (registrar um *callback* equivale a iniciar uma tarefa em segundo plano) |
+| *go statement considered harmful* | a analogia com o `goto`; a tarefa sobrevive a quem a criou; a limpeza automática de recursos e o tratamento de erros quebram |
+| *Nurseries: a structured replacement for go statements*, com as subseções *Nurseries preserve the function abstraction*, *Automatic resource cleanup works* e *Automated error propagation works* | o bloco só termina quando todas as tarefas dentro dele terminaram |
+
+Pular ou passar rápido: a história do `goto` (a 2.2 já tem Dijkstra) e
+*Nurseries in practice*.
+
+**Chen e You (2022)**, `3547276.3548519.pdf` (páginas do PDF):
+
+| Ler | Pág. | O que tirar |
+|---|---|---|
+| Introdução, só o segundo parágrafo | 1 | a definição: o tempo de vida das tarefas preso a uma construção com uma entrada e uma saída |
+| 3.1 (início) e as quatro regras (3.1.1 a 3.1.4) | 2–4 | o cancelamento uma a uma antes; o escopo; a árvore de escopos |
+| 3.1.5 *Exception Handling with Scopes* | 4 | o erro cancela as irmãs e sobe pela árvore; o contraste com o Pthread |
+| 3.2.2 *Coroutine 2.0* | 6 | corrotinas com laço de eventos e o `async`/`await` |
+| 3.2.3 *The Birth of Structured Concurrency* | 7 | o código de cancelamento que vira máquina de estados; Sústrik e a libdill |
+
+Pular: a tese da origem nas corrotinas (resumo e fim da introdução), a 3.2.1
+(o debate threads × eventos, já coberto pelo Adya) e a 3.2.4 (aplicativos
+móveis).
+
+**Sant'Anna**, `sc.html`: só para a ponte com a 2.5 (tarefas com escopo
+léxico e cancelamento seguro já existem nas linguagens síncronas); a leitura
+completa é da 2.5.
+
 ## 4. Correções no artigo atual (`TCC___Samuel-26.pdf`)
 
 | Ponto do artigo | Problema | Correção |
