@@ -101,29 +101,18 @@
 
 % -----------------------------------------------------------------------------
 \section{Eventos, corrotinas e a pilha}\label{sec:eventos}
-% [RASCUNHO ESCRITO em 27/11, no zip TCC___Samuel_alterado_3; junta as antigas
-% 2.3 e 2.4, com a moldura de Adya como fio.]
+% [RASCUNHO ESCRITO em 27/11, versão curta, no zip TCC___Samuel_alterado_4;
+% ~2 p. A versão longa (alterado_3) tinha o texto antigo de concorrência,
+% Observer × Event Queue, a classificação completa das corrotinas e o Unity:
+% saiu por não servir ao tema.]
 % 2.3.1 Eventos e inversão de controle: tratadores chamados pelo laço; cada
-%       objeto do Lua é um conjunto de tratadores; Nystrom: o tratador
-%       síncrono precisa devolver o controle logo; Observer × sistema de
-%       eventos × Event Queue (desacopla no tempo); o jogo não usa filas.
-% 2.3.2 Concorrência preemptiva e cooperativa: o texto antigo da 2.4
-%       condensado (processo, ciclo de vida, escalonamento não determinístico,
-%       sincronização; Raynal); Adya 2.1 e 2.4 (cooperativa: código entre
-%       cessões é atômico); de Moura 4.4 (intercalação determinística, sem
-%       condições de corrida); as duas versões são cooperativas.
-% 2.3.3 Gerência de pilha e stack ripping: Adya 2.2, 2.6 (tabela tab:adya),
-%       3.1 e 3.2 (as quatro consequências); a partida do Dojo
-%       (lst:dojo-ripping); a máquina de estados é a forma organizada da
-%       pilha manual.
-% 2.3.4 Corrotinas (sec:corrotinas): de Moura 1 a 3.1 (classificação,
-%       completas = poder das continuações de uso único; create/resume/
-%       yield); HOPL 6.7 e 8 (jogos, Grim Fandango); manual do Unity; esboço
-%       da partida como corrotina (lst:dojo-corrotina, testado à parte).
-% 2.3.5 O que as corrotinas não resolvem: quem cria, retoma e encerra; o
-%       despachante de de Moura com a lista de tarefas vivas; ponte para a
-%       concorrência estruturada.
-% Fora do texto: Maggiore et al. (texto integral inacessível em 27/11).
+%       objeto do Lua é um conjunto de tratadores; o custo do retorno.
+% 2.3.2 Tarefas e pilha: Adya (cooperativa × preemptiva; pilha manual ×
+%       automática; tab:adya; stack ripping); de Moura 4.4 (determinismo);
+%       a partida do Dojo com pilha manual (lst:dojo-ripping).
+% 2.3.3 Corrotinas (sec:corrotinas): assimétricas e stackful (de Moura);
+%       HOPL 6.7 (jogos, Grim Fandango); esboço da partida como corrotina
+%       (lst:dojo-corrotina, testado à parte); ponte: quem encerra quem.
 
 % -----------------------------------------------------------------------------
 \section{Concorrência estruturada}\label{sec:concorrencia-estruturada}

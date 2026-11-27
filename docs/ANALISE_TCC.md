@@ -214,10 +214,9 @@ e só precisa virar texto.
     objetos em Lua, protótipos e, desde 27/11, a subseção *Padrões de
     Projeto* (Observer, Flyweight/Type Object, ausentes) com exemplos do
     jogo (seção 5.1);
-  - [x] 2.3 Eventos, corrotinas e a pilha (rascunho de 27/11, no zip
-    `TCC___Samuel_alterado_3`): junta as antigas 2.3 e 2.4; Adya, de Moura,
-    HOPL 6.7 e 8, manual do Unity; listagens da partida do Dojo com pilha
-    manual e como corrotina;
+  - [x] 2.3 Eventos, corrotinas e a pilha (rascunho curto de 27/11, no zip
+    `TCC___Samuel_alterado_4`): junta as antigas 2.3 e 2.4; Adya, de Moura,
+    HOPL 6.7; listagens da partida do Dojo com pilha manual e como corrotina;
   - [ ] 2.4 Concorrência estruturada (Smith; Chen & You);
   - [ ] 2.5 Programação síncrona (hipótese de sincronismo, Esterel, preempção;
     Berry; `sc.html`).
