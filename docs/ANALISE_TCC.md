@@ -676,6 +676,30 @@ corrigir.
    (`uwaterloo_oo_languages`, 2.2.2) são fonte fraca; trocar por um livro
    (Sebesta) ou pelo artigo do Self (Ungar e Smith, 1987).
 
+**Aplicado em 27/11 (zip `TCC___Samuel_alterado_13`), itens 1 a 4:**
+
+- **Item 1:** a 2.1 agora diz que o Pingus inclui as máquinas de estados
+  entre os cinco padrões que identifica.
+- **Item 2:**
+  - O 1º parágrafo da 2.2 passou a seguir a definição de Van Roy (2009),
+    "approach to programming… based on a mathematical theory or a coherent
+    set of principles", cada paradigma com os seus conceitos. O texto
+    anterior, do próprio usuário, não tinha fonte que o sustentasse.
+  - O 2º parágrafo cita Sebesta (2011), seção 1.3.
+  - A 2.3.1 cita Adya et al. (seção 3.1: tratadores chamados por um
+    escalonador de eventos e que rodam até o fim) e Fowler (2005), para
+    "inversão de controle". O artigo de Paykin et al. ficou de fora: o PDF
+    parece ser um rascunho, com o DOI incompleto.
+- **Item 3:** "não há condições de corrida, e, com um escalonador que segue
+  sempre a mesma ordem, a intercalação é determinística". De Moura e
+  Ierusalimschy afirmam as duas coisas sem condição (seção 4.4), então a
+  frase nova é mais estreita que a fonte, não contrária a ela.
+- **Item 4:** o Abstract (tradução do resumo, com hifenização em inglês) e o
+  Sumário (`\tableofcontents`) entram depois do resumo. As listas de
+  tabelas e listagens, opcionais, não entraram.
+- **`ref.bib`:** entraram `vanroy-paradigms` (TODO: conferir as páginas do
+  capítulo), `sebesta` e `fowler-ioc`.
+
 ### 7.2 Argumento e estrutura
 
 7. **A pergunta e os objetivos não aparecem.** A introdução diz
