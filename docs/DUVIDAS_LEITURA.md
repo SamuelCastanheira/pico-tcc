@@ -678,3 +678,81 @@ do livro não pesa com poucos objetos, como no Object Pool.
 
 Ficam fora: Component (Cap. 5), coleção de vivos e cache, e as decisões de
 projeto do fim do capítulo.
+
+## Concorrência estruturada (Smith, Chen e You; para as seções 2.4 e 2.5)
+
+### 1. Por que concorrência estruturada e programação síncrona são seções separadas? O Trio e as suas *nurseries* também não são síncronos?
+
+**Resposta curta.** Não no sentido da 2.5. Os dois conceitos respondem a
+perguntas diferentes, e o Trio tem uma resposta e não a outra.
+
+- **Concorrência estruturada** responde *quanto vive cada tarefa*. A
+  definição de Sústrik, citada no `sc.html`, é "lifetimes of concurrent
+  functions are cleanly nested". A *nursery* garante isso: o bloco só
+  termina quando as tarefas filhas terminam.
+- **Programação síncrona** responde *como as tarefas avançam no tempo*. No
+  `sc.html`, os dois eixos de comparação são o paradigma (procedural ×
+  funcional) e a semântica de escalonamento (síncrona × assíncrona). Na
+  síncrona, as tarefas "execute in locksteps or time ticks, and can only
+  advance together". Na assíncrona, elas "execute independently, and require
+  explicit primitives to synchronize".
+
+O Trio é estruturado, mas não síncrono nesse sentido:
+
+1. **É cooperativo.** As tarefas só trocam nos *checkpoints*, ou seja, nos
+   `await`. Isso o põe no eixo de tarefas de Adya (cooperativa × preemptiva,
+   2.3). O eixo do `sc.html` (síncrona × assíncrona) é outro. Cooperativo
+   não quer dizer síncrono.
+2. **Não garante a ordem e a embaralha de propósito.** No laço do
+   escalonador (`trio/_core/_run.py`, função `unrolled_run`), cada lote de
+   tarefas prontas é invertido com 50% de chance ("we randomize the order of
+   each batch to avoid assumptions about scheduling order sneaking in"). A
+   ordem só fica determinística sob o Hypothesis, nos testes. No Atmos, a
+   ordem é a do código (guia 3.1), e é ela que torna possível o teste de
+   equivalência por *replay*.
+3. **Não tem instante lógico.** O `trio.sleep` mede tempo real: o relógio
+   padrão é `time.perf_counter()` mais um deslocamento aleatório. Nada diz
+   que todas as tarefas que esperam o mesmo evento reagem num mesmo
+   instante. Na hipótese de sincronismo, "time is defined externally to
+   programs by the flow of inputs", e as reações levam tempo zero
+   (`sc.html`). No Atmos, o próprio tempo é um evento (`:clock`) emitido
+   pelo ambiente.
+
+**Cuidado com a palavra "síncrono".** Ela tem pelo menos três sentidos
+neste trabalho:
+- em Python, o Trio é justamente o lado **assíncrono** (`async def`/`await`);
+- no Nystrom, o *Observer* é uma "chamada de método síncrona": o
+  observador roda até o fim antes de o emissor continuar, como o `emit` do
+  Atmos;
+- na 2.5, síncrono é a **hipótese de sincronismo** de Esterel: instantes
+  lógicos e reações instantâneas.
+
+Só o terceiro é o tema da 2.5. Vale uma frase no texto para separar os
+sentidos.
+
+**Por que separar, se o orientador defende que andem juntas?** O `sc.html`
+argumenta exatamente que "SC must be in quadrant C" (procedural e
+síncrono), e por isso o título é *Structured (Synchronous) Concurrency*.
+O apoio é Berry: "preemption requires a time-dependent model", e as
+linguagens independentes do tempo "cannot guarantee safe points of
+abortion". Separar as seções não contradiz isso. Monta o argumento em dois
+passos:
+- a 2.4 apresenta o eixo do tempo de vida, com a literatura das bibliotecas
+  assíncronas (Smith, Chen e You);
+- a 2.5 apresenta o eixo do tempo lógico, com a literatura das linguagens
+  síncronas (Esterel, Berry), que é mais antiga e independente;
+- a ponte da 2.4 (P4) e o P3 da 2.5 juntam os dois: cancelar com segurança
+  exige o modelo síncrono, e o Atmos é a combinação, "concorrência
+  estruturada síncrona".
+
+Juntar tudo numa seção só misturaria as duas linhagens e esconderia por que
+a combinação importa.
+
+**Onde entra.**
+- 2.4, P4: ponte. O Trio e as bibliotecas citadas por Smith são
+  estruturados, mas assíncronos; o cancelamento seguro pede mais.
+- 2.5, P1: uma frase separando os sentidos de "síncrono".
+- 2.5, P3: o argumento de Berry e do `sc.html`.
+- Cap. 3 (escalonamento determinístico): o contraste com a ordem
+  embaralhada do Trio pode virar uma nota de rodapé, citando o código-fonte
+  do Trio como fonte primária.
