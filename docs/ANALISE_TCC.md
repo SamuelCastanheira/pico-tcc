@@ -293,7 +293,10 @@ e só precisa virar texto.
     Sústrik/libdill/Trio/Kotlin (confundia a cronologia) e o Pingus, que
     passou para o Cap. 3 (P2b de *Tarefas, Hierarquia e Tempo de Vida* no
     esqueleto). O *lapsed listener* com coletor de lixo agora vem só do
-    Nystrom;
+    Nystrom. Mas a alterado_11 reescreveu o primeiro parágrafo, e o usuário
+    tinha pedido só cortes: a versão do zip `TCC___Samuel_alterado_12` é o
+    texto da alterado_10 só com os três cortes e as trocas mínimas de
+    coesão. O Pingus continua no primeiro parágrafo;
   - [ ] 2.5 Programação síncrona (hipótese de sincronismo, Esterel, preempção;
     Berry; `sc.html`).
 - [ ] **3. A linguagem Atmos**
