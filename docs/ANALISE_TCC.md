@@ -281,7 +281,14 @@ e só precisa virar texto.
     As outras ligações: Dijkstra (2.2.1), a regra dos blocos, a tabela de
     Adya, a máquina de estados da 2.1, a pergunta da 2.3.3 e, na ponte, o
     tempo de vida léxico de Céu no Pingus ("similarly to stack-allocated
-    local variables");
+    local variables"). Ainda grande e com estilo diferente: a versão do zip
+    `TCC___Samuel_alterado_10` tem ~690 palavras, cinco parágrafos sem
+    subseções e ~25 palavras por frase, como a 2.1 (~690) e a 2.3 (~640).
+    Os parágrafos abrem pelo conceito, e não pelo autor. Mantém as
+    ligações (Pingus, *Update Method*, *lapsed listener*, corrotinas,
+    `goto`, regra dos blocos, Adya, máquina de estados, Céu, `sc.html`).
+    Saíram: o escopo errado no depurador, a árvore fora do aninhamento e a
+    história do C\#;
   - [ ] 2.5 Programação síncrona (hipótese de sincronismo, Esterel, preempção;
     Berry; `sc.html`).
 - [ ] **3. A linguagem Atmos**
