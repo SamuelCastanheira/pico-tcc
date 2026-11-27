@@ -398,6 +398,46 @@ energia (no máximo meia frase), o histórico do relógio (metodologia ou
 ameaças à validade) e o problema do `pico.input.event`, que é do pico e não
 do padrão (vai para `PROPOSTA_ENV_PICO.md`, onde já está).
 
+## Object Pool (fora da ordem de leitura)
+
+### 1. Por que o Object Pool foi dado como "pode pular"?
+
+Porque o problema que o padrão resolve não existe no jogo. A intenção é
+"melhorar o desempenho e o uso de memória reaproveitando objetos de uma
+pool fixa, em vez de alocar e liberar cada um" (p. 311), e o motivo central
+é a fragmentação da memória num console sem coletor de lixo. O próprio
+livro diz que pools são menos comuns com coletor de lixo, que já cuida da
+fragmentação (p. 315). O jogo roda em Lua, com coletor, e cria poucos
+objetos: algumas cargas por vez no Bean Counters, dez puffles, quatro
+cartas. Reaproveitar tabelas seria otimização especulativa, o que o livro
+desaconselha na introdução, e não toca a pergunta do TCC
+(expressividade e tempo de vida, não memória).
+
+**Mas a parte "Keep in Mind" (p. 313–315) tem uma ligação real com o
+Atmos**, que vale mais que a introdução:
+
+- `tasks(n)` é uma pool com limite, e o `spawn` numa pool cheia devolve
+  `nil` (manual do Atmos, `api.md`, *spawn*). É a estratégia "simplesmente
+  não crie o objeto" do livro (p. 314).
+- O jogo dimensiona as pools com o tamanho exato (`tasks(3)` para os três
+  prédios, `tasks(num_cartas)` para cada mão, `tasks(#path_puffles)` para
+  os puffles), o que é a estratégia "impedir de vez" (p. 314): a pool
+  nunca enche.
+- As pools sem limite (`tasks()` das cargas e da plataforma) e as listas
+  do Lua (`cargas`, `puffles`) correspondem a "aumentar o tamanho da pool".
+- O que o `tasks(n)` **não** tem do padrão é justamente o principal: ele
+  não reaproveita memória. A task que termina sai da pool e é coletada.
+
+Ou seja: a palavra "pool" é a mesma, o objetivo é outro. No Atmos, a pool
+serve para limitar e gerenciar o tempo de vida de um grupo de tasks; no
+Nystrom, para reaproveitar memória.
+
+**Onde entra:** Cap. 3, ao apresentar `tasks(n)`, numa frase, para o leitor
+que conhece o padrão não confundir: "a pool de tasks do Atmos lembra o
+Object Pool de Nystrom no limite de tamanho, mas não reaproveita memória;
+uma task que termina sai da pool". Se quiser, meia frase com o `nil` da
+pool cheia. Não entra na 2.1. Ver também `PADROES.md`, seção 11.
+
 ## Update Method
 
 _(nenhuma dúvida ainda)_

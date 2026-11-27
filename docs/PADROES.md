@@ -631,6 +631,13 @@ os puffles) e a gestão do ciclo de vida (a task que termina sai da pool). No
 Lua, as listas `cargas` e `puffles` fazem o papel, com remoção explícita.
 Melhor citar como "relacionado", não como o padrão.
 
+Da parte *Keep in Mind* do capítulo (p. 314): o `spawn` numa pool cheia
+devolve `nil` (`api.md`, *spawn*), que é a estratégia "não crie o objeto";
+o jogo dimensiona as pools com o tamanho exato (`tasks(3)`,
+`tasks(num_cartas)`, `tasks(#path_puffles)`), que é "impedir de vez"; as
+pools sem limite (`tasks()`) e as listas do Lua equivalem a "aumentar a
+pool". Detalhe em `DUVIDAS_LEITURA.md`, Object Pool.
+
 ## 12. Observações para o texto
 
 - Em cada linha da tabela 6.3, a coluna Atmos tem um diagrama de estados que
