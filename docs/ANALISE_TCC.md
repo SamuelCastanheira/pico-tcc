@@ -264,7 +264,11 @@ e só precisa virar texto.
     (`sc.html`). Sem a tese da origem nas corrotinas e sem aplicativos
     móveis. Na `ref.bib`, `sc-sant-anna` ganhou o ano 2022 (primeiro commit
     de `sc.md` no repositório do autor, 29/03/2022), o que tira o aviso de
-    ano vazio do bibtex;
+    ano vazio do bibtex. Ainda em 27/11 (zip `TCC___Samuel_alterado_8`),
+    reescrita enxuta, a pedido do usuário, no estilo das seções 2.1 a 2.3:
+    cerca de 1 página, quatro parágrafos sem subseções nem lista, citações
+    sem número de página (como no resto do texto), sem o escopo errado no
+    depurador e sem a história do `async`/`await` em C\#;
   - [ ] 2.5 Programação síncrona (hipótese de sincronismo, Esterel, preempção;
     Berry; `sc.html`).
 - [ ] **3. A linguagem Atmos**
