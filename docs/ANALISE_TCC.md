@@ -205,6 +205,58 @@ validar. A 2.5 segue o esqueleto:
 
 O Pingus fica para o Cap. 3.
 
+**Ordem sugerida (27/11/2026).** São cerca de 25 páginas no total. Cada
+leitura prepara a seguinte.
+
+1. **Esterel 1992** (item 1 abaixo; ~7 p.): a hipótese de sincronismo, o
+   paralelo e o `watching`. É a base de tudo.
+2. **Berry 1993** (item 3; ~6 p.): o que é preempção, *may* × *must*, por que
+   ela pede um modelo dependente do tempo, e o instante definido pelas
+   entradas.
+3. **`sc.html`** (item 2; curto): junta a 2.4 e a 2.5, com os dois eixos e
+   "SC must be in quadrant C".
+4. **Pichon-Pharabod 2025** (item 6; ~6 p.): a preempção como conceito
+   central dos jogos, o custo de codificá-la com *flags* e os limites do
+   modelo.
+5. **Céu 2017** (item 4; ~3 p.): a linhagem Esterel, Céu e Atmos, e o tempo
+   definido por eventos externos.
+6. Opcional: **Benveniste 2003** (item 5; 2 p.).
+
+**Perguntas para ler com olho crítico:**
+- **A hipótese vale para o jogo?** Ela exige que cada reação termine antes
+  da próxima entrada. O Céu (p. 6) diz que, se não terminar, os atrasos se
+  acumulam. No jogo, o Atmos gasta mais por quadro que o Lua
+  (`PROPOSTA_ENV_PICO.md`, seção 2). Qual é a folga dentro dos 16 ms?
+- **O que é um instante no Atmos?** Em Esterel, o instante vem de um relógio
+  ou de sinais. Em Céu, cada evento externo é um instante (seção 4). No
+  jogo, o ambiente emite de 0 a 5 `:clock` por volta, depois a entrada,
+  depois `:draw`. Então uma volta do laço tem vários instantes?
+- **O `watching` do Atmos é aborto forte ou fraco, imediato ou atrasado**,
+  nos termos de Berry 1993 (seção 4.1)? O `await` só acorda com eventos
+  seguintes (Update Method, dúvida 7), o que sugere aborto atrasado. Conferir
+  no manual antes de escrever o Cap. 3.
+- **Pichon-Pharabod é manifesto.** Ele argumenta que o modelo síncrono
+  "combina com a intuição", mas sem dados. O que o TCC pode dizer, com o seu
+  jogo, que um manifesto não diz (os números da seção 6.2, os erros da
+  `EQUIVALENCIA.md`)? E o que o TCC também não prova (um só programador, um
+  só jogo)?
+- **Os limites do modelo:**
+  - o cálculo longo não cabe numa reação (Esterel 1992, seção 1.4; Céu,
+    p. 2; Pichon-Pharabod, seção 5);
+  - o tempo contínuo também não cabe (Pichon-Pharabod, *cyberphysical*). No
+    jogo, a física avança em passos fixos de 16 ms.
+  
+  O Atmos separa o controle (Atmos) do cálculo (Lua), como sugere
+  Pichon-Pharabod.
+- **Determinismo e causalidade.** Esterel precisa de análise de causalidade
+  (seções 6 a 8 de 1992; Berry 1993, p. 82). O Céu diz que a semântica de
+  Esterel é não determinística dentro de uma reação e escolhe outro caminho
+  (p. 1). O Atmos usa a ordem do código (guia 3.1). Isso troca o problema de
+  causalidade por uma ordem que o programador precisa conhecer?
+- **Cuidado com a palavra "síncrono"**: ver a dúvida 1 de concorrência e os
+  testes do vídeo em `DUVIDAS_LEITURA.md`. "Preempção", em Berry, quer dizer
+  abortar uma tarefa, e não multitarefa preemptiva.
+
 **1. Berry e Gonthier (1992)**, *The Esterel synchronous programming
 language* (`esterel` no `.bib`). O PDF já está nos Downloads, como
 `ESTEREL.pdf` ou `1-s2.0-016764239290005V-main.pdf`. São 66 páginas, das
