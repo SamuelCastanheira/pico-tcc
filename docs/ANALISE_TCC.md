@@ -192,6 +192,95 @@ móveis).
 léxico e cancelamento seguro já existem nas linguagens síncronas); a leitura
 completa é da 2.5.
 
+### 3.3 Leitura para a 2.5 (programação síncrona)
+
+Roteiro de 27/11/2026. O usuário lê antes de o texto ser escrito, para
+validar. A 2.5 segue o esqueleto:
+- P1, a hipótese de sincronismo;
+- P2, o paralelo e a preempção em Esterel;
+- P3, Berry e o `sc.html`: a preempção segura pede um modelo dependente do
+  tempo, e os jogos cabem na hipótese;
+- P4, a linhagem Esterel, Céu e Atmos.
+
+O Pingus fica para o Cap. 3.
+
+**1. Berry e Gonthier (1992)**, *The Esterel synchronous programming
+language* (`esterel` no `.bib`). O PDF já está nos Downloads, como
+`ESTEREL.pdf` ou `1-s2.0-016764239290005V-main.pdf`. São 66 páginas, das
+quais bastam umas 7. A página do PDF difere da página da revista em 86.
+
+| Ler | PDF (revista) | O que tirar | Onde |
+|---|---|---|---|
+| 1.1 *Reactive systems* | 2 (88) | sistema reativo: mantém interação permanente com o ambiente, reagindo às entradas; os *video games* estão entre os exemplos típicos | P1 e P3 (jogos são reativos) |
+| 1.2 *Deterministic reactive programs* | 3 (89) | determinismo: mesmas entradas, mesmas saídas, "se o tempo físico for considerado uma entrada como as outras"; determinismo não é sequencialidade; a concorrência determinística só existe nas linguagens síncronas | P1; liga ao *replay* (Cap. 4) e ao tempo como evento (`:clock`) |
+| 1.3, só do "Quite amazingly" ao fim | 4–5 (90–91) | os três problemas da concorrência assíncrona: reações que competem, primitivas de tempo sem significado preciso, cada processo vendo o ambiente de um jeito | P1 (contraste; opcional) |
+| 1.4 *The synchrony hypothesis* | 5–6 (91–92) | **o centro da seção**: cada reação é instantânea e, por isso, atômica; os processos reagem instantaneamente uns aos outros; comunicação por difusão instantânea; "statements take time if and only if they say so" (`await 30 MILLISECOND` dura exatamente 30 ms) | P1 |
+| 1.5, só os três primeiros parágrafos | 6–7 (92–93) | o estilo imperativo de Esterel; sinais com difusão instantânea; o exemplo do `do ... watching 100 METER`, em que o corpo é morto pelo `watching` | P2 |
+| 3.3, só os itens do `watching` e do paralelo | 16–17 (102–103) | `watching`: o corpo é morto, sem executar, no instante em que o sinal ocorre; paralelo: termina quando os dois ramos terminam | P2 (origem do `watching` e do `par :all`) |
+
+Pular as seções 2 (módulos), 4 (instruções derivadas), 6 a 8 (semânticas e
+causalidade) e 9 (compilação). A seção 5 é opcional: um exemplo completo,
+que é um jogo (o *reflex game*, p. 25–27 do PDF).
+
+**2. Sant'Anna, `sc.html`** (`sc-sant-anna`). É curto: ler inteiro. Já foi
+lido em parte para a dúvida 1 de concorrência, em `DUVIDAS_LEITURA.md`.
+- **Os dois eixos:** o paradigma (procedural × funcional) e a semântica de
+  escalonamento (síncrona × assíncrona). Os quatro quadrantes são *threads*,
+  *map-reduce*, Esterel e FRP.
+- **As duas frases iniciais de Berry**, citadas no post: a preempção "deals
+  with controlling the life and death of concurrent processes" e "requires a
+  time-dependent model". Aqui, preempção quer dizer abortar um processo, e
+  não multitarefa preemptiva. Vale uma frase no texto para separar os dois
+  sentidos.
+- **A preempção "may" × "must":** as linguagens independentes do tempo não
+  garantem pontos seguros de aborto (o processo pode estar no meio de uma
+  operação, segurando uma trava ou prestes a receber uma mensagem).
+- **A hipótese de sincronismo:** o tempo é definido pelo fluxo de entradas,
+  e a contabilidade interna leva tempo zero.
+- **Onde a hipótese vale:** "GUIs, video games, and I/O-bound networked
+  applications".
+- **A conclusão:** "SC must be in quadrant C".
+
+**3. Berry (1993)**, *Preemption in Concurrent Systems* (`berry-preemption`).
+Não há cópia aberta. A página do Esterel no INRIA lista o PDF, mas o
+servidor FTP não existe mais, e o Wayback Machine não guardou o arquivo. A
+Springer (LNCS 761) dá acesso pelo Portal de Periódicos da CAPES, na rede da
+UERJ. Com acesso, basta ler o resumo e a introdução. Sem acesso, citar as
+frases pelo `sc.html`, como citação de citação (ABNT: "Berry, 1993 apud
+Sant'Anna, 2022").
+
+**4. Sant'Anna et al. (2017)**, Céu (`ceu-tecs`). A versão aberta é o
+*preprint* `ceu-lang.org/chico/ceu_tecs17_pre.pdf`, com 26 páginas, das
+quais se leem 4. Os autores do *preprint* conferem com o `.bib`, o que
+resolve o TODO da lista de autores.
+
+| Ler | Pág. | O que tirar | Onde |
+|---|---|---|---|
+| 1 *Introduction*, só o primeiro parágrafo | 1 | as duas famílias de linguagens síncronas, a de controle e imperativa (paralelo, repetição, preempção) e a de fluxo de dados; Esterel foi a primeira de controle e influenciou várias outras | P4 |
+| Início da seção 2 e a Figura 1 | 2–3 | em Céu, o programa avança numa sequência de reações discretas a eventos externos; o `await` é a única instrução que leva tempo; todo laço precisa de um `await`; Esterel e Céu lado a lado (`par/and` termina quando os dois ramos terminam, `par/or` aborta o outro) | P2 e P4 |
+| 4 *Related work*, só o primeiro parágrafo | 21 | a diferença para Esterel: em Céu, cada evento externo, e não um relógio, define a unidade de tempo | P4 (é o modelo do Atmos: o `:clock` é um evento) |
+
+Ficam para o Cap. 3 ou o Cap. 6: os eventos internos em pilha (2.2,
+p. 6–8; é o `emit` síncrono do Atmos), as verificações estáticas, a
+finalização e os temporizadores de primeira classe (2.5, p. 11).
+
+**5. Opcional: Benveniste et al. (2003)**, *The Synchronous Languages 12
+Years Later*, *Proc. IEEE* 91(1):64–83 (cópia aberta em
+`cs.columbia.edu/~sedwards/papers/benveniste2003synchronous.pdf`). Só a
+seção I até o início da I.B, nas p. 1–2 do PDF (64–65 da revista):
+- no sincronismo, o tempo avança em passos, junto com um ou mais relógios;
+- o programa progride por reações atômicas sucessivas;
+- a Figura 1 mostra os dois esquemas de execução, guiado por eventos e por
+  amostragem, que lembram o laço de jogo.
+
+Serve de segunda fonte para o P1, se o Esterel de 1992 parecer pouco. Não
+está no `.bib`.
+
+**Já anotado em `DUVIDAS_LEITURA.md`:** os sentidos de "síncrono"
+(concorrência estruturada, dúvida 1, e State, dúvida 7); o Trio como
+concorrência estruturada sem sincronismo; as *threads* do Atmos como
+paralelismo assíncrono preso à hierarquia (dúvida 2).
+
 ## 4. Correções no artigo atual (`TCC___Samuel-26.pdf`)
 
 | Ponto do artigo | Problema | Correção |
