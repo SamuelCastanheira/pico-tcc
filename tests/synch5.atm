@@ -1,0 +1,13 @@
+require "atmos.env.clock"
+
+var a = 1
+var b = 2
+
+par:all {
+    await 1s
+    set a = 10
+} with {
+    print("Synch")
+    print(a)
+    print(b)
+}

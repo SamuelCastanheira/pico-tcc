@@ -1,0 +1,16 @@
+require "atmos.env.clock"
+
+var a = 1
+var b = 2
+
+pin asynch = spawn {
+    await 1s
+    print("Asych")
+}
+
+print("Synch")
+
+print(a)
+print(b)
+
+await(asynch)
