@@ -1,0 +1,16 @@
+;; watching é aborto FORTE (Berry, 1993, 4.1): no instante em que :X ocorre,
+;; o corpo é abortado sem reagir a esse :X.
+;; Uso: atmos tests/atmos/watching_forte.atm  (docs/CAPITULO3_ATMOS.md, 3.5)
+;; Saída: emit :X / corpo abortado / depois do watching
+
+spawn {
+    watching :X {
+        defer { print("  corpo abortado") }
+        loop on :X {
+            print("  corpo reagiu ao :X")
+        }
+    }
+    print("depois do watching")
+}
+print("emit :X")
+emit :X

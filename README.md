@@ -126,6 +126,7 @@ src/
 assets/       imagens do jogo, compartilhadas pelas duas versões
 tests/equiv/  teste de equivalência por replay determinístico (Lua x Atmos)
 tests/emit/   testes do emit e dos erros do Atmos, citados em ADEQUACOES_NYSTROM.md
+tests/atmos/  testes de tempo de vida, watching e temporizadores (CAPITULO3_ATMOS.md)
 tools/        metricas.py: métricas de comparação entre as duas versões
 docs/         ANALISE_TCC.md, EQUIVALENCIA.md, PADROES.md, ADEQUACOES_NYSTROM.md,
               PROPOSTA_ENV_PICO.md e capturas
@@ -181,6 +182,8 @@ de [`docs/ANALISE_TCC.md`](docs/ANALISE_TCC.md).
   para seguir os padrões de Nystrom, com o código antes e depois.
 - [`docs/esqueleto_tcc.tex`](docs/esqueleto_tcc.tex): esqueleto do texto do
   TCC, parágrafo a parágrafo.
+- [`docs/CAPITULO3_ATMOS.md`](docs/CAPITULO3_ATMOS.md): material para o
+  capítulo sobre o Atmos (manual, guia, testes e trechos do jogo).
 - [`docs/PROPOSTA_ENV_PICO.md`](docs/PROPOSTA_ENV_PICO.md): proposta de
   correção do relógio e de passo fixo no `atmos.env.pico`, com a medição e o
   teste de equivalência.

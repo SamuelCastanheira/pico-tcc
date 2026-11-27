@@ -1,0 +1,21 @@
+;; watching é aborto ATRASADO (Berry, 1993, 4.1): um watching :X criado
+;; durante a reação a :X não termina com esse :X, só com o seguinte.
+;; Uso: atmos tests/atmos/watching_atrasado.atm  (docs/CAPITULO3_ATMOS.md, 3.5)
+;; Saída: recebeu :X... / segundo emit :X / watching terminou
+
+task W () {
+    watching :X {
+        await(false)
+    }
+    print("  watching terminou")
+}
+pin ts = tasks()
+spawn {
+    await :X
+    print("recebeu :X; cria um watching :X durante a mesma reação")
+    spawn @ts W()
+    await(false)
+}
+emit :X
+print("segundo emit :X")
+emit :X

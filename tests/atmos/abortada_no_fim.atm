@@ -1,0 +1,16 @@
+;; A task criada por spawn pertence ao bloco em que nasceu: quando o bloco
+;; termina, ela é abortada e o defer executa (confirma tests/synch.atm).
+;; Uso: atmos tests/atmos/abortada_no_fim.atm  (docs/CAPITULO3_ATMOS.md, 3.2)
+;; Saída: Synch / tarefa abortada no fim do bloco
+
+require "atmos.env.clock"
+
+spawn {
+    defer {
+        print("tarefa abortada no fim do bloco")
+    }
+    await 1s
+    print("Asych")
+}
+
+print("Synch")

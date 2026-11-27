@@ -1,0 +1,16 @@
+;; O mesmo dentro de um do { }: a filha é abortada quando o do termina.
+;; Uso: atmos tests/atmos/dentro_de_bloco.atm  (docs/CAPITULO3_ATMOS.md, 3.2)
+
+require "atmos.env.clock"
+
+do {
+    spawn {
+        defer { print("  filha abortada quando o do termina") }
+        await 1s
+        print("  nunca imprime")
+    }
+    print("  fim do do")
+}
+print("depois do do")
+await 2s
+print("fim")

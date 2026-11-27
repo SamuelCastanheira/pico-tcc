@@ -1,0 +1,19 @@
+;; Exemplo da seção 3.1.1 (Synchronous Timers) do guia do atmos-lang/atmos
+;; (main, a06998a). Pelo guia, imprime 10ms e 15ms. No Atmos instalado
+;; (CLI v0.8, runtime atmos dev-3), imprime 30ms: um await de tempo começa do
+;; zero e não herda o excedente do anterior (docs/EQUIVALENCIA.md, seção 2).
+;; Uso: atmos tests/atmos/temporizadores.atm  (docs/CAPITULO3_ATMOS.md, 3.3)
+
+spawn {
+    par :any {
+        await 30ms
+        print "30ms"
+    } with {
+        await 10ms
+        print "10ms"
+        await 15ms
+        print "15ms"
+    }
+}
+emit @:global 30ms
+print "fim"
