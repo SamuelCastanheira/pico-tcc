@@ -89,11 +89,12 @@ metadados (Crossref).
 | 10 | Ierusalimschy et al. (2025) | Lua em jogos | Cap. 1 e 2 |
 | 11 | Ierusalimschy et al. (2007, HOPL), seções 6.7 e 6.8 | Objetos por delegação (do Self) e "mechanisms, not policy"; corrotinas a pedido de jogos | Cap. 2 (2.2 e 2.4) e 1 |
 
-### 3.1 Leitura enxuta para a 2.3 e a 2.4 (eventos e corrotinas)
+### 3.1 Leitura para a 2.3 e a 2.4 (eventos e corrotinas)
 
-Com a 2.1 e a 2.2 escritas, as duas seções seguintes ficam curtas (cerca de
-1 página cada, ou 1,5 juntas). Bastam dois artigos, os dois já no `ref.bib`
-e nos Downloads, mais o que já foi lido do HOPL. Páginas do PDF.
+O tamanho das seções não é restrição (o que sobrar pode ir para os
+capítulos sobre Lua e Atmos). A base são dois artigos, já no `ref.bib` e nos
+Downloads, mais o que já foi lido do HOPL; a pesquisa de 27/11 acrescentou
+duas fontes ligadas a jogos (fim desta seção). Páginas do PDF.
 
 **Adya et al. (2002)**, `adyahowell.pdf`, cerca de 6 páginas:
 
@@ -133,11 +134,30 @@ corrotinas assimétricas completas têm o mesmo poder das continuações
 programadores de jogos, Grim Fandango) e Nystrom, *Update Method* (a
 citação das corrotinas já está na 2.1; a 2.4 remete a ela).
 
-**Não é preciso ler mais nada.** O Raynal (`book`), já citado no texto
-antigo, fica numa frase de contraste, sem leitura nova. Não entram:
-*Why Events Are a Bad Idea* (von Behren et al., 2003) e *Why Threads Are a
-Bad Idea* (Ousterhout, 1996). São o debate a que Adya responde, e o Adya já
-o resume na introdução.
+**Pesquisa de 27/11: o que vale acrescentar.**
+
+| Fonte | Por que entra | O que ler | Onde |
+|---|---|---|---|
+| MAGGIORE, G.; BUGLIESI, M.; ORSINI, R. *Monadic Scripting in F# for Computer Games*. TTSS 2011, publicado nas *Electronic Notes in Theoretical Computer Science* (volume a confirmar no ScienceDirect). Cópia aberta: `academia.edu/108447293` | É o único artigo encontrado que liga diretamente as duas pontas do TCC em jogos: os scripts de personagens costumam ser escritos como máquinas de estados, os projetistas pensam em sequências de ações, e as linguagens de script (Lua à frente) usam corrotinas para construir essas máquinas implicitamente. Não li o texto integral, só o resumo e trechos | introdução e motivação (as primeiras páginas) | 2.4 (corrotinas em jogos) e Cap. 6 (trabalhos relacionados: outra linguagem que troca a máquina explícita por sequência) |
+| Unity, manual, *Coroutines* (`docs.unity3d.com/Manual/Coroutines`) | Documentação, não artigo, mas mostra o uso em um motor de jogos de grande uso: corrotinas para "espalhar tarefas por vários quadros", e `WaitForSeconds` como alternativa a pôr a tarefa no `Update`. É o *Update Method* × corrotina dito pelo próprio motor | a página inteira (curta) | 2.4, uma frase; citar com versão e data de acesso |
+| DE MOURA, A. L.; RODRIGUEZ, N.; IERUSALIMSCHY, R. *Coroutines in Lua*. *Journal of Universal Computer Science*, 10(7):910–925, 2004. DOI 10.3217/jucs-010-07-0910 | Opcional: o artigo específico sobre as corrotinas de Lua (assimétricas, completas). Só se o texto quiser uma citação própria para Lua; o TOPLAS 2009 e o HOPL 6.7 já cobrem | seções iniciais | 2.4 |
+
+**Encontradas e deixadas de fora:** Lauer e Needham, *On the Duality of
+Operating System Structures* (1979), a origem do debate eventos × threads,
+que o Adya resume; Gallaba et al., *Don't Call Us, We'll Call You:
+Characterizing Callbacks in JavaScript* (ESEM 2015), empírico e sobre
+JavaScript; Krohn et al. (*Tame*, 2007) e Cunningham e Kohler (2005), que
+tratam do mesmo custo de dividir funções em *callbacks*, já coberto pelo
+*stack ripping* de Adya; von Behren et al. (2003) e Ousterhout (1996).
+Elizarov et al., *Kotlin Coroutines: Design and Implementation* (Onward!
+2021, DOI 10.1145/3486607.3486751), é candidato para a 2.5 (concorrência
+estruturada numa linguagem de grande uso), não para a 2.4.
+
+**Uma troca no `ref.bib`.** O texto antigo da 2.4 cita as notas de aula de
+Waterloo (`waterloo_concurrent_programming`) para memória compartilhada e
+passagem de mensagens. Com o texto reduzido a um contraste, essa parte pode
+sair; se ficar, citar o Raynal (`book`), que já está no texto, em vez de
+notas de aula.
 
 ## 4. Correções no artigo atual (`TCC___Samuel-26.pdf`)
 
