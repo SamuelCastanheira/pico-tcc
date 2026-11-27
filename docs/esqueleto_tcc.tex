@@ -40,6 +40,8 @@
 % ajudam a compreender não apenas..., mas também..." (enchimento); se quiser,
 % uma frase com a pergunta de pesquisa explícita (em que as duas abordagens
 % diferem em expressividade, correção e custo, para o mesmo comportamento).
+% Citar o pico-sdl numa frase (as duas versões usam a mesma biblioteca
+% gráfica): hoje o texto não o cita. DUVIDAS_LEITURA.md, Game Loop 2.
 % =============================================================================
 
 % =============================================================================
@@ -55,11 +57,15 @@
 % aprofundar.
 % P1 O laço: tratar a entrada, atualizar, desenhar; nunca espera a entrada
 %    (diferente do laço de eventos de uma interface). Uma passada = um quadro.
-%    Fonte: Nystrom, Game Loop. Exemplo: o while do main.lua.
+%    Fonte: Nystrom, Game Loop. Exemplo: o while do main.lua. Quem é dono
+%    do laço: com uma biblioteca (pico-sdl), o programa; com uma engine, ela
+%    (Nystrom). No Lua, o main.lua; no Atmos, o ambiente, que emite :clock,
+%    eventos e :draw. Material: DUVIDAS_LEITURA.md, Game Loop 2.
 % P2 O tempo de cada passo: variável ou fixo; o passo fixo dá determinismo e
 %    física estável. O jogo usa passo fixo igual ao período do quadro do
-%    pico-sdl (16 ms a 60 fps). Fonte: Nystrom, Game Loop.
-%    Material: ADEQUACOES_NYSTROM.md A8.
+%    pico-sdl (16 ms a 60 fps), com o número de passos vindo do tempo real
+%    acumulado (atualização fixa, desenho variável). Fonte: Nystrom, Game
+%    Loop. Material: ADEQUACOES_NYSTROM.md A8; DUVIDAS_LEITURA.md, Game Loop.
 % P3 Update Method: cada objeto avança um passo por chamada; a ordem das
 %    atualizações importa, e criar ou remover objetos durante a atualização
 %    exige cuidado. Dizer aqui que cada chamada precisa retornar dentro do

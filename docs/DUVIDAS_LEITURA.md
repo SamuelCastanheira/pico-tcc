@@ -230,7 +230,134 @@ fase e cria um pinguim novo (`novo_pinguim`): não guarda histórico, recria.
 
 ## Game Loop
 
-_(nenhuma dúvida ainda)_
+Um resumo para ler o capítulo: o jogo tem dois relógios, o **real** (o do
+jogador) e o **do jogo** (quanto o mundo do jogo andou). O trabalho do laço,
+além de tratar a entrada sem esperar por ela, é manter o relógio do jogo
+acompanhando o real, em qualquer máquina. As quatro opções do fim do
+capítulo (p. 145–146) são quatro formas de fazer isso. No código do livro
+(p. 141), `lag` é o nosso `atraso`, `MS_PER_UPDATE` é o nosso `PERIODO`, e o
+`while (lag >= MS_PER_UPDATE)` é o nosso laço interno.
+
+### 1. "Bom citar": o objetivo dos padrões não é enfiar o máximo deles no código (p. 136)
+
+Sim. A frase cabe na 2.1, onde você justifica não usar o State completo nas
+máquinas pequenas (dúvida 2 do State): o mesmo autor diz que padrão não é
+meta. Uma citação curta, uma vez só no capítulo.
+
+### 2. Biblioteca × *engine* (p. 136): devo citar o pico-sdl na introdução?
+
+Deve. Hoje o texto (fora dos comentários) não cita o pico-sdl em lugar
+nenhum, e as duas versões dependem dele. Sugestão:
+
+- **Introdução:** uma frase, ao apresentar o jogo: as duas versões usam a
+  mesma biblioteca gráfica, o pico-sdl.
+- **2.1, P1:** a distinção do livro serve para mostrar a diferença entre as
+  versões. "Com uma biblioteca, você é dono do laço e chama a biblioteca;
+  uma *engine* é dona do laço e chama o seu código" (p. 136). O pico-sdl é
+  uma biblioteca: no Lua, o `main.lua` escreve o laço e chama o pico. No
+  Atmos, o programa não escreve laço nenhum: o ambiente (`ambiente.lua`) é
+  dono do laço e emite `:clock`, os eventos e `:draw`, e as tarefas reagem
+  com `await`. Fica mais perto de uma *engine*, ainda que o laço do ambiente
+  seja curto e seja do próprio projeto.
+- **Metodologia (P2 do jogo):** o que o pico-sdl oferece (desenho,
+  entrada, modo *expert*), como já está no esqueleto.
+
+### 3. "How do you control gameplay speed?" cabe na 2.1? (p. 145)
+
+Cabe, é o P2 da 2.1. Não precisa das quatro opções em detalhe: basta dizer
+que o passo pode ser variável (adapta-se à máquina, mas perde o
+determinismo) ou fixo (determinístico), e que o projeto usa o passo fixo
+com recuperação do atraso, a última opção do livro. O histórico do projeto
+(seção 5 abaixo) não vai na 2.1; se for usado, vai na metodologia, numa
+frase sobre o relógio.
+
+### 4. "O jogo pode ficar lento" no passo fixo com sincronização: é o caso da minha implementação em Lua? (p. 146)
+
+**Era, até o commit `f8870a7`.** De 25 a 26/11 (commits `6310795` e
+`57aa1b8`), o laço avançava exatamente um passo por volta, e a espera do
+pico em modo *expert* era a sincronização. É a opção "passo fixo com
+sincronização" do livro, com o defeito que você destacou: se um quadro
+demorasse mais que 16 ms, o jogo ficava lento, porque não havia como
+recuperar o atraso.
+
+Essa versão tinha ainda um defeito que o livro não descreve, porque vem do
+pico: o `pico.input.event()` volta antes do fim do quadro quando chega um
+evento. Cada movimento do mouse virava um passo a mais, e o jogo **também
+ficava rápido demais** (medido: 6 s de jogo em 3 s reais). A sincronização
+falhava justamente na metade que o livro diz que ela resolve ("o jogo não
+fica rápido demais").
+
+**Hoje, não.** O laço acumula o tempo real e roda quantos passos couberem.
+Um quadro lento é compensado com mais passos antes do próximo desenho; só
+com um atraso acima do teto (5 passos, 80 ms) o jogo desacelera. É o
+salvaguarda que você destacou na p. 141–142 ("sair do laço interno depois
+de um número máximo de iterações; o jogo fica lento, mas…").
+
+### 5. Como era o laço e o tempo antes e como é agora, nas classificações do livro
+
+Nas duas versões o laço sempre foi o mesmo: uma volta espera o próximo
+quadro (ou um evento), atualiza, trata o evento e desenha. O que mudou foi o
+**tempo**: quanto vale cada atualização e quantas acontecem por volta.
+
+| Período | Commit | O que cada volta fazia com o tempo | Classificação do livro (p. 145–146) |
+|---|---|---|---|
+| Original (até 23/11) | `2bfe9be` | um passo do tamanho do `ms` devolvido por `pico.input.event` (só a espera, sem o tempo gasto no quadro) | **passo variável**, e medido errado: com trabalho no quadro, o jogo andava mais devagar que o real |
+| 23 a 25/11 | `86e9f20` | um passo do tamanho do tempo real desde a volta anterior | **passo variável** correto |
+| 25 a 26/11 | `6310795`, `57aa1b8` | exatamente um passo fixo (1/60 s, depois 16 ms) por volta | **passo fixo com sincronização** (a espera do pico é a sincronização); lento com quadros lentos, rápido com eventos |
+| Agora | `f8870a7` | de 0 a 5 passos fixos de 16 ms, conforme o tempo real acumulado | **atualização em passo fixo, desenho variável** ("play catch up"), com teto de iterações e sincronização (o pico dorme até o próximo quadro) |
+
+Sobre as outras perguntas do livro:
+
+- **Quem é dono do laço** (p. 143–144): no Lua, "escrevê-lo você mesmo";
+  no Atmos, o ambiente é dono (dúvida 2).
+- **Consumo de energia** (p. 144–145): "limitar a taxa de quadros". O modo
+  *expert* do pico espera o próximo quadro em vez de rodar o mais rápido
+  possível.
+- **Interpolação** (p. 142–143): o projeto não faz. O desenho mostra o
+  estado do último passo e não usa o resto do `atraso` para estimar o
+  intermediário. A 62,5 quadros/s, com um passo por quadro no caso normal,
+  não há o que interpolar; o livro mesmo chama isso de refinamento.
+
+### 6. O projeto sempre atualiza e desenha, nessa ordem, não é?
+
+Quase. Toda volta desenha uma vez, sempre por último. Duas ressalvas:
+
+1. **A ordem completa é atualizar o tempo, tratar a entrada, desenhar**, e
+   não entrada, atualização, desenho como no livro (p. 134). No `main.lua`,
+   os passos de tempo (`jogo:tempo`) vêm antes do evento (`jogo:evento`).
+   No Atmos é igual: `M.step` emite os `:clock`, depois o evento, depois
+   `:draw`. Como as duas versões fazem na mesma ordem, a equivalência não é
+   afetada; mas, se o texto disser "entrada, atualização e desenho", vale
+   lembrar que aqui a entrada é tratada depois do tempo.
+2. **"Atualiza" não é uma vez por volta, são de 0 a 5.** Quando um evento
+   faz o `pico.input.event` voltar cedo e ainda não se acumularam 16 ms, a
+   volta trata o evento e desenha sem nenhum passo de tempo. Quando um
+   quadro atrasa, a volta faz vários passos e desenha uma vez só (é isso
+   que "desenho variável" quer dizer). No caso normal, sem eventos e sem
+   atraso, é um passo e um desenho por volta.
+
+Para o texto da 2.1 basta "a cada volta, o laço avança o tempo, trata a
+entrada e desenha"; o detalhe do 0 a 5 fica na metodologia ou nos
+comentários do código.
+
+### O que do capítulo Game Loop cabe na 2.1
+
+1. A definição do padrão: tratar a entrada sem esperar por ela, atualizar,
+   desenhar, e controlar o ritmo pelo tempo (p. 136). É o P1.
+2. Biblioteca × *engine* (p. 136), para mostrar quem é dono do laço em cada
+   versão (dúvida 2). P1.
+3. Determinismo: mesma entrada, mesma saída (p. 139). É o que permite o
+   teste de equivalência quadro a quadro; a definição do livro serve de
+   apoio quando o texto chegar lá.
+4. Passo variável × passo fixo e a recuperação do atraso (p. 139–142), com
+   o laço do `main.lua` como exemplo. P2.
+5. "O objetivo dos padrões não é enfiar o máximo deles no código" (p. 136),
+   uma vez, onde fizer sentido (dúvida 1).
+
+Ficam fora: interpolação, as variações de sincronização e consumo de
+energia (no máximo meia frase), o histórico do relógio (metodologia ou
+ameaças à validade) e o problema do `pico.input.event`, que é do pico e não
+do padrão (vai para `PROPOSTA_ENV_PICO.md`, onde já está).
 
 ## Update Method
 
