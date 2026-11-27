@@ -813,10 +813,88 @@ quadro, e os traços não mudaram.
 passo informa, não como o código o usa: `await 2s`, `loop us on :clock` e o
 `Temporizador` continuam iguais.
 
+**Por que a troca coube num lugar só (argumento para a 2.1 ou a
+metodologia).** A política de tempo mudou quatro vezes (passo variável
+medido errado, passo variável, passo fixo com sincronização, passo fixo
+com acúmulo; ver `DUVIDAS_LEITURA.md`, *Game Loop* 5), e em todas só o laço
+mudou. No Lua, o esqueleto da volta continua o mesmo, e a mudança foi só
+uma linha virar um laço interno:
+
+```lua
+-- original (2bfe9be)                  -- agora (f8870a7)
+local e, ms = pico.input.event()       local e = pico.input.event()
+jogo:tempo(ms * 1000)                  local agora = pico.get.now()
+                                       atraso = math.min(atraso + (agora - antes),
+                                                         MAX_PASSOS * PERIODO)
+                                       antes = agora
+                                       while atraso >= PERIODO do
+                                           jogo:tempo(PASSO)
+                                           atraso = atraso - PERIODO
+                                       end
+-- daqui para baixo, igual nas duas: jogo:evento(e), clear, jogo:desenha(), present
+```
+
+Foram 4 linhas de preparação e 6 no lugar de 1. O resto do jogo não mudou:
+a interface continua `jogo:tempo(dt)`, e os objetos não sabem se o `dt` é
+fixo ou variável; só passaram a receber sempre o mesmo valor. No Atmos
+vale o mesmo: as tarefas fazem `loop us on :clock` (ou `await 2s`) e não sabem
+quanto vale cada passo; a troca ficou toda no `ambiente.lua`.
+
+Isso é o que a divisão entre *Game Loop* e *Update Method* oferece: o laço
+decide **quando e quanto** o tempo avança; cada objeto decide **o que fazer**
+com um passo. No código original não era assim. Cada tela tinha uma
+`update(state, event)` que lia o relógio por conta própria:
+
+```lua
+-- screens/centro/centro.lua, antes de dfa8702
+function Centro.update(state, event)
+    ...
+    local agora = pico.get.now()
+    local dt =  (agora - data.last)/1000
+    data.last = agora
+```
+
+O mesmo acontecia no Bean Counters, no Dojo e no `util/timer.lua`. Com a
+política de tempo espalhada por quatro arquivos, trocar o passo exigiria
+mexer em todos eles, e um teste determinístico teria de controlar o relógio
+de cada um. A reescrita em classes (`dfa8702`) tirou o `pico.get.now` das
+telas e passou o tempo como argumento (`tempo(dt)`), e foi isso que deixou
+as quatro trocas do relógio restritas ao laço.
+
+Sugestão de texto, para a 2.1 (P2) ou para a metodologia:
+
+> Como o laço é o único lugar que consulta o relógio, e os objetos só
+> recebem a duração de cada passo, a política de tempo pôde ser trocada
+> sem alterar nenhum objeto do jogo: no Lua, a mudança do passo variável
+> para o passo fixo trocou uma linha do laço por seis. Na versão Atmos,
+> o mesmo vale para as tarefas, que reagem a `:clock` sem saber quanto
+> vale cada passo.
+
+**Por que `tempo` e não `update`.** O nome veio da mesma reescrita
+(`dfa8702`). O código original tinha `update(state, event)`, que fazia duas
+coisas: avançava o tempo (lendo o relógio) e tratava a entrada. A reescrita
+a dividiu em dois métodos, e cada um ganhou o nome do que recebe:
+`tempo(dt)` recebe a passagem do tempo, `evento(e)` recebe a entrada, e
+`desenha()` substituiu `draw`. Três razões:
+
+1. **Espelhar o Atmos.** O ambiente emite três coisas por volta: o tempo
+   (`:clock`, em microssegundos), o evento de entrada e `:draw`. Os três
+   ganchos do Lua correspondem um a um (`tempo` ↔ `loop us on :clock`,
+   `evento` ↔ `await :key`/`:mouse...`, `desenha` ↔ `:draw`), o que deixa a
+   comparação e o teste de equivalência linha a linha.
+2. **"Update" não diz qual metade.** Com a entrada separada, um `update`
+   que só avança o tempo seria um nome amplo para uma coisa só.
+3. **Português, como o resto do código** (`evento`, `desenha`, `Temporizador`).
+
+O padrão é o mesmo: `tempo(dt)` é o `update(elapsed)` do Nystrom (*Update
+Method*, na variante com o tempo como argumento). No texto, vale dizer isso
+uma vez, na primeira menção ("o método `tempo`, que corresponde ao `update`
+de Nystrom"), para o leitor que conhece o livro não estranhar o nome.
+
 **O ambiente instalado continua sem servir.** O `atmos.env.pico` emite o `ms`
 devolvido por `pico.input.event()`, que conta só a espera e deixa de fora o
 processamento do quadro, e roda a 30 quadros por segundo. O `ambiente.lua`
-continua necessário, agora mais simples (sem `pico.get.now`). A proposta em
+continua necessário. A proposta em
 `PROPOSTA_ENV_PICO.md` (uma correção e uma opção de passo fixo no
 `atmos.env.pico`) o tornaria dispensável; o teste de equivalência com ela
 está lá.
