@@ -138,7 +138,7 @@ citação das corrotinas já está na 2.1; a 2.4 remete a ela).
 
 | Fonte | Por que entra | O que ler | Onde |
 |---|---|---|---|
-| MAGGIORE, G.; BUGLIESI, M.; ORSINI, R. *Monadic Scripting in F# for Computer Games*. TTSS 2011, publicado nas *Electronic Notes in Theoretical Computer Science* (volume a confirmar no ScienceDirect). Cópia aberta: `academia.edu/108447293` | É o único artigo encontrado que liga diretamente as duas pontas do TCC em jogos: os scripts de personagens costumam ser escritos como máquinas de estados, os projetistas pensam em sequências de ações, e as linguagens de script (Lua à frente) usam corrotinas para construir essas máquinas implicitamente. Não li o texto integral, só o resumo e trechos | introdução e motivação (as primeiras páginas) | 2.4 (corrotinas em jogos) e Cap. 6 (trabalhos relacionados: outra linguagem que troca a máquina explícita por sequência) |
+| MAGGIORE, G.; BUGLIESI, M.; ORSINI, R. *Monadic Scripting in F# for Computer Games*. TTSS 2011, publicado nas *Electronic Notes in Theoretical Computer Science* (volume a confirmar no ScienceDirect). Cópia aberta: `academia.edu/108447293` | É o único artigo encontrado que liga diretamente as duas pontas do TCC em jogos: os scripts de personagens costumam ser escritos como máquinas de estados, os projetistas pensam em sequências de ações, e as linguagens de script (Lua à frente) usam corrotinas para construir essas máquinas implicitamente. Não li o texto integral, só o resumo e trechos; em 27/11, as três cópias (scispace, academia.edu, página do autor) estavam inacessíveis, e o artigo ficou fora do texto até ser lido | introdução e motivação (as primeiras páginas) | 2.4 (corrotinas em jogos) e Cap. 6 (trabalhos relacionados: outra linguagem que troca a máquina explícita por sequência) |
 | Unity, manual, *Coroutines* (`docs.unity3d.com/Manual/Coroutines`) | Documentação, não artigo, mas mostra o uso em um motor de jogos de grande uso: corrotinas para "espalhar tarefas por vários quadros", e `WaitForSeconds` como alternativa a pôr a tarefa no `Update`. É o *Update Method* × corrotina dito pelo próprio motor | a página inteira (curta) | 2.4, uma frase; citar com versão e data de acesso |
 | DE MOURA, A. L.; RODRIGUEZ, N.; IERUSALIMSCHY, R. *Coroutines in Lua*. *Journal of Universal Computer Science*, 10(7):910–925, 2004. DOI 10.3217/jucs-010-07-0910 | Opcional: o artigo específico sobre as corrotinas de Lua (assimétricas, completas). Só se o texto quiser uma citação própria para Lua; o TOPLAS 2009 e o HOPL 6.7 já cobrem | seções iniciais | 2.4 |
 
@@ -214,11 +214,12 @@ e só precisa virar texto.
     objetos em Lua, protótipos e, desde 27/11, a subseção *Padrões de
     Projeto* (Observer, Flyweight/Type Object, ausentes) com exemplos do
     jogo (seção 5.1);
-  - [ ] 2.3 Eventos e inversão de controle (Adya: tarefas × pilha, *stack
-    ripping*);
-  - [ ] 2.4 Concorrência cooperativa e corrotinas (de Moura & Ierusalimschy);
-  - [ ] 2.5 Concorrência estruturada (Smith; Chen & You);
-  - [ ] 2.6 Programação síncrona (hipótese de sincronismo, Esterel, preempção;
+  - [x] 2.3 Eventos, corrotinas e a pilha (rascunho de 27/11, no zip
+    `TCC___Samuel_alterado_3`): junta as antigas 2.3 e 2.4; Adya, de Moura,
+    HOPL 6.7 e 8, manual do Unity; listagens da partida do Dojo com pilha
+    manual e como corrotina;
+  - [ ] 2.4 Concorrência estruturada (Smith; Chen & You);
+  - [ ] 2.5 Programação síncrona (hipótese de sincronismo, Esterel, preempção;
     Berry; `sc.html`).
 - [ ] **3. A linguagem Atmos**
   - [ ] ambiente e eventos (relógio, entrada, `draw`; o `ambiente.lua` do

@@ -100,40 +100,30 @@
 %  - menos trios de exemplos e menos dois-pontos (soa artificial).
 
 % -----------------------------------------------------------------------------
-\section{Eventos e inversão de controle}\label{sec:eventos}
-% [2 p.]
-% P1 Programação orientada a eventos: o programa registra tratadores, e quem
-%    chama o código é o laço ou o ambiente (inversão de controle). Em jogos,
-%    os eventos são a entrada e o tempo.
-% P2 Adya et al.: separar gerência de tarefas de gerência de pilha. Com
-%    eventos e pilha manual, o estado de cada sequência é guardado entre as
-%    chamadas: stack ripping. A versão Lua é o caso "cooperativo com pilha
-%    manual"; a versão Atmos, "cooperativo com pilha automática".
-%    Fonte: adya-cooperative. Material: ANALISE_TCC.md 2 (primeiro achado).
-% P3 Exemplo: a rodada do Dojo em Lua, campo a campo (fase, prazo_resultado,
-%    rodada, resultado), sem repetir a introdução: aqui, o código.
-% P4 O Observer já está em sec:padroes (síncrono, Bean Counters): aqui, só a
-%    distinção de Nystrom entre o Observer e o Event Queue (que desacopla
-%    também no tempo).
-%    Fonte: Nystrom, Observer e Event Queue. Material: ADEQUACOES 10.2.
-% P5 Ponte: corrotinas guardam a pilha de cada sequência.
-
-% -----------------------------------------------------------------------------
-\section{Concorrência cooperativa e corrotinas}\label{sec:corrotinas}
-% [1,5 p.] Substitui a 2.1.4 atual (genérica e sobre concorrência
-% assíncrona, o oposto do Atmos): manter só o necessário, como contraste.
-% P1 Concorrência em poucas linhas: vários fluxos que progridem
-%    intercalados. Na preemptiva e assíncrona, a ordem não é determinada pelo
-%    programa (não determinismo, sincronização). Fonte: raynal.
-% P2 Na cooperativa, cada fluxo cede o controle explicitamente; não há
-%    intercalação no meio de uma operação.
-% P3 Corrotinas: de Moura e Ierusalimschy (assimétricas completas, com o
-%    poder de continuações one-shot); as de Lua são assimétricas e stackful.
-%    Fontes: moura-coroutines, lua-hopl.
-% P4 Elas entraram em Lua também a pedido de programadores de jogos, para
-%    suspender um personagem e continuá-lo depois (lua-hopl, seção 6.7;
-%    Grim Fandango). As tasks do Atmos são corrotinas de Lua.
-% P5 Ponte: corrotinas sozinhas não dizem quanto vive cada fluxo.
+\section{Eventos, corrotinas e a pilha}\label{sec:eventos}
+% [RASCUNHO ESCRITO em 27/11, no zip TCC___Samuel_alterado_3; junta as antigas
+% 2.3 e 2.4, com a moldura de Adya como fio.]
+% 2.3.1 Eventos e inversão de controle: tratadores chamados pelo laço; cada
+%       objeto do Lua é um conjunto de tratadores; Nystrom: o tratador
+%       síncrono precisa devolver o controle logo; Observer × sistema de
+%       eventos × Event Queue (desacopla no tempo); o jogo não usa filas.
+% 2.3.2 Concorrência preemptiva e cooperativa: o texto antigo da 2.4
+%       condensado (processo, ciclo de vida, escalonamento não determinístico,
+%       sincronização; Raynal); Adya 2.1 e 2.4 (cooperativa: código entre
+%       cessões é atômico); de Moura 4.4 (intercalação determinística, sem
+%       condições de corrida); as duas versões são cooperativas.
+% 2.3.3 Gerência de pilha e stack ripping: Adya 2.2, 2.6 (tabela tab:adya),
+%       3.1 e 3.2 (as quatro consequências); a partida do Dojo
+%       (lst:dojo-ripping); a máquina de estados é a forma organizada da
+%       pilha manual.
+% 2.3.4 Corrotinas (sec:corrotinas): de Moura 1 a 3.1 (classificação,
+%       completas = poder das continuações de uso único; create/resume/
+%       yield); HOPL 6.7 e 8 (jogos, Grim Fandango); manual do Unity; esboço
+%       da partida como corrotina (lst:dojo-corrotina, testado à parte).
+% 2.3.5 O que as corrotinas não resolvem: quem cria, retoma e encerra; o
+%       despachante de de Moura com a lista de tarefas vivas; ponte para a
+%       concorrência estruturada.
+% Fora do texto: Maggiore et al. (texto integral inacessível em 27/11).
 
 % -----------------------------------------------------------------------------
 \section{Concorrência estruturada}\label{sec:concorrencia-estruturada}
