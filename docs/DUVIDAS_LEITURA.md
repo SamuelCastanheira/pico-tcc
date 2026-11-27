@@ -340,6 +340,45 @@ Para o texto da 2.1 basta "a cada volta, o laço avança o tempo, trata a
 entrada e desenha"; o detalhe do 0 a 5 fica na metodologia ou nos
 comentários do código.
 
+### 7. Quão diferente está a estrutura do laço em Lua em comparação com a original?
+
+Pouco. O esqueleto da volta é o mesmo (esperar, avançar o tempo, tratar o
+evento, desenhar); só o avanço do tempo mudou: a linha
+`jogo:tempo(ms * 1000)` virou um laço interno de 6 linhas, com 4 linhas de
+preparação antes do laço (`PERIODO`, `PASSO`, `MAX_PASSOS`, `antes` e
+`atraso`). O laço passou de 13 para 19 linhas; o tratamento do evento e o
+desenho estão idênticos. O resto do jogo não mudou: a interface continua
+`jogo:tempo(dt)`, e os objetos não sabem se o `dt` é fixo ou variável.
+
+Isso só foi possível porque o código original lia o relógio em cada tela
+(`pico.get.now` no `Centro.update`, no Bean Counters, no Dojo e no
+`util/timer.lua`), e a reescrita em classes (`dfa8702`) passou o tempo como
+argumento. Desde então, o laço é o único lugar que consulta o relógio.
+
+**Onde entra:** 2.1, P2, ou metodologia, como argumento da separação entre
+*Game Loop* e *Update Method*. Comparação lado a lado, código original e
+sugestão de texto em `ADEQUACOES_NYSTROM.md`, A8 ("Por que a troca coube
+num lugar só").
+
+### 8. Por que o método se chama `tempo` e não `update`, como no livro?
+
+O nome veio da reescrita em classes (`dfa8702`). A `update(state, event)`
+original fazia duas coisas, avançar o tempo e tratar a entrada, e foi
+dividida em `tempo(dt)` e `evento(e)`, cada um com o nome do que recebe
+(e `draw` virou `desenha`). As razões:
+
+1. espelhar o ambiente do Atmos, que emite `:clock`, o evento e `:draw`
+   (os três métodos correspondem um a um);
+2. com a entrada separada, `update` seria um nome amplo para uma coisa só;
+3. português, como o resto do código.
+
+O padrão é o mesmo: `tempo(dt)` é o `update(elapsed)` do *Update Method*,
+na variante com o tempo como argumento.
+
+**Onde entra:** na primeira menção do método no texto (2.1, P3, ou a
+metodologia), uma vez: "o método `tempo`, que corresponde ao `update` de
+Nystrom". Detalhe em `ADEQUACOES_NYSTROM.md`, A8.
+
 ### O que do capítulo Game Loop cabe na 2.1
 
 1. A definição do padrão: tratar a entrada sem esperar por ela, atualizar,
