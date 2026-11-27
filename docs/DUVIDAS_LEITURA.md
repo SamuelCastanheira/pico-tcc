@@ -756,3 +756,44 @@ a combinação importa.
 - Cap. 3 (escalonamento determinístico): o contraste com a ordem
   embaralhada do Trio pode virar uma nota de rodapé, citando o código-fonte
   do Trio como fonte primária.
+
+### 2. As *threads* do Atmos são síncronas?
+
+**Resposta curta.** Não. São assíncronas, mas estruturadas. O próprio
+Atmos mostra que os dois eixos da dúvida 1 são independentes.
+Verificado no rock `atmos dev-3` instalado: `doc/README.md`,
+`doc/guide.md` 7.2, `doc/api.md` 7 e `atmos/run.lua`, função
+`M.thread`. A primitiva entrou na v0.6, mar/26 (`doc/HISTORY.md`).
+
+- **Fora do núcleo síncrono.** O README apresenta o `thread` como
+  complemento ao "core synchronous concurrency model", na parte
+  "Asynchronous Parallelism".
+- **Paralelas e independentes.** O guia (7.2) diz que o `thread` leva uma
+  computação para "an isolated OS thread", via LuaLanes, para fazer
+  trabalho pesado de CPU "without blocking the Atmos cooperative
+  scheduler". Ela roda em paralelo, sem passos sincronizados: é o modelo
+  assíncrono do `sc.html`.
+- **Isoladas.** A *thread* recebe cópias das *upvalues* e não pode usar
+  `await`, `emit` nem `spawn` (guia 7.2; api 7). Sem estado compartilhado,
+  ela não interfere nas reações síncronas. Só o valor de retorno volta.
+- **Entram no mundo síncrono por instantes.** A task que chama `thread`
+  fica suspensa até a *thread* terminar, e as outras tasks continuam
+  reagindo normalmente (guia 7.2). Na implementação, a task consulta o
+  resultado sem bloquear (`linda:receive(0, "ok")`) e, se ele ainda não
+  chegou, espera o próximo evento de tempo (`M.await(M.TIME, true)`). O
+  resultado é percebido num instante lógico, como qualquer evento.
+  O instante em que isso acontece, porém, depende do tempo real. No
+  exemplo do guia, qual das duas *threads* vence é imprevisível.
+- **Estruturadas.** Um `defer` cancela a *lane* (`lane:cancel('hard', ...)`)
+  quando a task que a criou é abortada. O exemplo do guia aborta a *thread*
+  perdedora do `par_any`, e o `watching` abortaria as duas no prazo. O
+  README chama isso de "safe abortion and finalization for threads".
+
+**Para o jogo.** Nenhuma task usa `thread` (`grep` em `src/atmos`).
+Se usasse, o teste de equivalência por *replay* deixaria de valer, porque
+o momento em que o resultado chega dependeria do tempo real.
+
+**Onde entra.** Cap. 3, numa frase ou nota de rodapé: o Atmos tem
+paralelismo assíncrono isolado, preso à hierarquia de tasks; o jogo não o
+usa. Também serve de ilustração na 2.5: estrutura e sincronismo são eixos
+separados.
