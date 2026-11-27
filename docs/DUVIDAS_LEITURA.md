@@ -1074,3 +1074,46 @@ dentro do seu domínio. As definições estão na seção 1.4:
 A analogia serve numa frase, para explicar a hipótese ao leitor.
 
 **Onde entra.** 2.5, P1.
+
+### 9. No Doom, faço como o Esterel sugere (Atmos, depois Lua, depois C); o Lua ainda tem lógica, mas vai virar só ponte. E o Atmos, comparado ao Esterel, tem mais recursos, de vários paradigmas. Correto?
+
+**Resposta.** A segunda parte está certa. A primeira, só em parte.
+
+- **O Atmos tem mais recursos: certo.** O Esterel se apresenta como
+  incompleto: "ESTEREL is not a full-fledged programming language, but rather
+  a program generator used to program reactive kernels" (seção 1.1, p. 89).
+  O Atmos é uma linguagem completa. O manual (*DESIGN*) lista tipagem
+  dinâmica, comandos como expressões, tabelas, `defer`, exceções e
+  integração com Lua, além das *streams* funcionais e das *threads*. Junta
+  programação estruturada imperativa, concorrência síncrona, *streams* à la
+  ReactiveX e paralelismo assíncrono.
+- **Mas isso tem custo, e vale dizer.** As restrições do Esterel são o que
+  permite compilá-lo para autômatos e circuitos, verificar a causalidade e
+  ter memória e tempo de reação limitados. Já o Céu, mais próximo do Atmos,
+  "implies an implementation with a runtime stack and a sequential
+  scheduler", o que impede compilar para hardware e dificulta calcular o
+  tempo de reação de pior caso (Céu, p. 2). O Atmos vai mais longe nessa
+  direção: memória dinâmica, tabelas e o coletor de lixo de Lua. Mais
+  recursos, menos garantias estáticas.
+- **"Como o Esterel sugere": só a camada de interface coincide.** Na divisão
+  do Esterel, o núcleo reativo fica em Esterel, e a interface e os dados
+  ficam na linguagem hospedeira.
+  - No Doom, o C (e o pico-sdl) fazem o papel da interface. Isso bate.
+  - O plano de tirar toda a lógica do Lua e deixá-lo só como ponte vai na
+    direção oposta à do Esterel quanto aos dados: o Esterel deixa o cálculo
+    na hospedeira porque não consegue fazê-lo; o Atmos consegue, por ser uma
+    linguagem completa.
+
+  Então o Doom segue a separação "núcleo reativo × interface" do Esterel,
+  mas não a separação "núcleo reativo × dados". `lua_doom` não foi
+  consultado; a análise se baseia na descrição do usuário.
+
+**Vale citar na 2.5?** Pouco. A comparação Esterel × Atmos (gerador de
+núcleo reativo × linguagem completa, e o custo em garantias) é boa para o
+Cap. 3 (*Visão geral*) ou o Cap. 6 (linhagem Esterel, Céu, Atmos). O Doom
+fica fora do escopo da 2.5; se entrar, é como estudo complementar no Cap. 5
+ou 6 (seção 5 desta análise).
+
+Na 2.5, a frase "Algo próximo acontece no Atmos…" é a parte mais fraca. Dá
+para cortá-la e deixar só a remissão: "O Atmos, inspirado em Esterel e em
+Céu, é apresentado no Capítulo 3".
