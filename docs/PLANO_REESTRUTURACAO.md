@@ -142,6 +142,22 @@ máquinas de estados das duas versões. Cada conceito de Harel volta assim:
 | "in state" (intervalo) × "entered/left state" (instantes) (p. 265) e, sobre o Esterel, quem não está atento perde o evento (p. 270) | 5.4, Tabela 6 | É a base com fonte do limite do estado compartilhado: o Atmos não tem "in state", e o estado guardado como posição só pode ser anunciado. Os termos "borda" e "nível" ficam como nome nosso para essa distinção |
 | Tabela-síntese (5.1) | 5.1 | A linha "Máquinas de estados" ganha a correspondência com Harel (superestado, regiões, difusão) |
 
+**A Figura 2 vira *statecharts*** (acrescentado em 28/11, a pedido do
+usuário). Fica no Cap. 4, como aplicação; a 2.2 usa os exemplos do próprio
+Harel.
+
+| Painel | Conteúdo |
+|---|---|
+| (a) | A rodada do Dojo, como está: máquina simples, sem hierarquia nem regiões, como contraste |
+| (b), novo | A praça como superestado: "Caminhando" e "Minigame" dentro da caixa "Praça", e a seta do Escape saindo da borda, com a anotação das duas versões (teste antes do repasse no Lua; `watching` no Atmos) |
+| (c) | O Bean Counters como produto ortogonal, em grade 2 × 2: estado do pinguim (normal/tonto), acesso à plataforma (livre/bloqueado), movimento (andando/parado) e lançador (lançando/parado). As transições do movimento e do lançador são `atordoado` e `recuperado`, o que mostra a difusão e o espelho do estado |
+
+Cada estado mantém a anotação de onde fica nas duas versões; nas regiões do
+movimento e do lançador, a anotação é curta (no Lua, lê o campo ou tem prazo
+próprio; no Atmos, `watching` e `await :pinguim.recuperado`). A figura cresce
+cerca de um terço de página, continua em TikZ sem biblioteca extra, e as
+remissões dos Caps. 4 e 5 passam a apontar para os novos painéis.
+
 O cuidado continua: os *statecharts* são um formalismo visual de
 especificação, não uma linguagem. O texto diz que o código Atmos *expressa
 como texto* a hierarquia, a ortogonalidade e a difusão que Harel desenha, e
