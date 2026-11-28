@@ -760,6 +760,52 @@ hierarquia de vida (minigame dentro da praça, cargas e puffles em pools) e
 sinalização (`:pinguim.coleta`, `:puffle.fugiu` no Atmos; métodos de
 observador no Lua).
 
+### 6.4 Custo de execução e achados do capítulo 5 (27/11/2026)
+
+**Custo medido** (`sh tests/equiv/medir_custo.sh <roteiro> 5`): tempo de
+processador (user + sys), média de 5 execuções de cada versão, com o desenho
+no SDL *offscreen* e o traço descartado; inclui a carga do programa e o
+módulo de teste, iguais nas duas. Intel Core i5-1135G7, Lua 5.4.6. Duas
+séries deram valores até 4% diferentes; o texto usa uma casa decimal.
+
+| Roteiro | Quadros | Lua (ms/quadro) | Atmos (ms/quadro) | Atmos/Lua |
+|---|---:|---:|---:|---:|
+| `bean_counters_jogo` | 3876 | 0,75 a 0,79 | 1,06 a 1,09 | 1,4 |
+| `pega_puffle_cercar` | 6250 | 0,70 a 0,71 | 1,68 a 1,70 | 2,4 |
+
+Os dois ficam muito abaixo do período de 16 ms, então, com o passo fixo, o
+custo maior não muda o jogo. O Pega Puffles é o minigame com mais `emit` por
+passo (as duas fases dos puffles, além dos eventos do ambiente); a causa da
+diferença não foi isolada.
+
+**Achados usados no Cap. 5 (zip `alterado_25`):**
+
+- O campo `lancador` do Bean Counters (Lua) é atribuído em três lugares
+  (`init`, `ao_ser_atingido`, `lanca`) e nunca lido: quem decide o
+  lançamento é o `prazo_lancamento` (e a guarda que compara a identidade do
+  prazo). O nome do estado documenta, mas não controla. No Atmos, os dois
+  estados do lançador são posições do laço e não podem divergir de um nome.
+- A duração do atordoamento aparece em três `await 2s` no Atmos
+  (`pinguim.atm`: colisões e movimento; `bean_counters.atm`: lançador), que
+  precisam ficar iguais; no Lua, em dois prazos (pinguim e lançador), porque
+  o movimento lê o `estado`.
+- A plataforma: no Atmos, três posições em sequência (`watching :pilha.cheia`
+  duas vezes, depois `emit :plataforma.cheia` e `await(false)`); no Lua, o fim
+  é o `elseif` de `Plataforma:recebe`. A versão Lua anterior às classes não
+  tinha esse teste (`else pilha2:add()`), e era o erro "a plataforma recebia
+  cafés com as duas pilhas cheias" (`EQUIVALENCIA.md` 5.1).
+- O pinguim da praça no Atmos tem três `watching` aninhados (chegada ao
+  prédio, novo clique, chegada ao ponto): a prioridade entre as saídas é o
+  aninhamento; no Lua, é a ordem dos testes em `Pinguim:tempo`.
+- O `until(c)` do Atmos equivale a `if c { break() }` (manual, *Breaks*): o
+  erro do pinguim imune foi um `until` usado como teste no laço das colisões.
+- Pingus (conferido em fsantanna.github.io/pingus): razão densa 0,89 (4.135 ×
+  3.697 LoC); nas 11 ações sem máquinas de estados, redução "negligible";
+  despacho: 9 arquivos de 515 para 173 LoC, "mostly due to dispatching code
+  removal"; sinais do Boost trocados por eventos internos, com as conexões
+  desfeitas pelo aborto do corpo. O estudo não discute o alcance dos eventos
+  nem o custo de execução.
+
 ## 7. Avaliação crítica do texto (27/11/2026)
 
 Leitura do zip `TCC___Samuel_alterado_12`. O que está escrito: resumo,

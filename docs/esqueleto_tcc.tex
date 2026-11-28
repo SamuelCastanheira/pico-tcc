@@ -371,6 +371,11 @@
 % cinco listagens e o diagrama da 4.2 se acumulavam (floatpagefraction 0,9
 % no main.tex) e o placeins as forçava antes da 4.3, deixando meia página em
 % branco; agora cada uma fica logo depois do parágrafo que a cita.]
+% [27/11, alterado_25, "aliviar a leitura": cada bloco de padrão do Cap. 4
+% abre com a conclusão (estado em campo, superestado como estrutura, ordem do
+% passo como regra, avisos como eventos esperados); lst:bean-lua ganhou, no
+% fim, o método lanca (as linhas citadas antes não mudaram). A tabela-síntese
+% e os diagramas como âncora ficaram no Cap. 5.]
 % =============================================================================
 
 \section{O jogo Ilha Geladeira}
@@ -415,6 +420,21 @@
 % =============================================================================
 \chapter{Resultados e Discussão}\label{cap:resultados}
 % [8 a 10 p.] O coração do TCC: cada seção com o par Lua x Atmos.
+% [ESCRITO em 27/11, zip TCC___Samuel_alterado_25: 8 p. (36 a 43 no PDF
+% local). Seis seções (sec:comparacao, sec:metricas, sec:comunicacao,
+% sec:erros, sec:custo, sec:ameacas), três tabelas (tab:sintese, a síntese
+% padrão x onde fica em cada versão, com as listagens; tab:metricas;
+% tab:erros, cada erro com o que deixou ao programador) e três listagens
+% novas (lst:plataforma-atmos, lst:plataforma-lua, lst:praca-atmos). Cada
+% parágrafo abre com a conclusão. Cumpre os ganchos: Cap. 2 (rodada e tonto
+% em campos: métricas de estado), Cap. 3 (comparação com o Lua; erro dos
+% prédios vivos; erros de alcance; lançador como máquina de estados; rastro
+% bidimensional), Cap. 4 (padrões, métricas, erros e Sebesta) e o esqueleto
+% (plataforma, praça, pilha de estados, spawn_no_quadro, fases dos puffles).
+% Achados novos: o campo lancador escrito e nunca lido; três await 2s que
+% precisam ficar iguais; a praça como superestados aninhados; o until que
+% tira a tarefa da máquina. Custo medido com tests/equiv/medir_custo.sh
+% (ANALISE_TCC.md 6.4). Pingus conferido (0,89; 515 -> 173; sinais).]
 % =============================================================================
 
 \section{Comparação por padrão}
