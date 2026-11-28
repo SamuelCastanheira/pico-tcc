@@ -207,8 +207,11 @@ flowchart TD
 ### 3.2 Bean Counters: pinguim atordoado
 
 - Atmos: `bean_counters/pinguim.atm:47-71` (colisões), `:91-105`
-  (movimento); `bean_counters.atm:50-62` (lançador). Três tasks reagem ao
-  mesmo evento `:pinguim.atordoado`, cada uma com o seu `await 2s`.
+  (movimento); `bean_counters.atm:50-62` (lançador). A task das colisões
+  guarda o estado (`await 2s`) e avisa a entrada (`:pinguim.atordoado`) e a
+  saída (`:pinguim.recuperado`); o movimento e o lançador param entre os dois
+  avisos (desde o alterado_30; antes, cada um tinha o seu `await 2s`). Ver
+  `ESTADO_COMPARTILHADO.md`.
 - Lua: `pinguim.lua:81` (`pega`), `:65` e `:72` (`entra_tonto` e
   `sai_tonto`, as ações de entrada e saída), `:117` (`tempo`, com `estado`
   = `"normal"` ou `"tonto"` e o `prazo_tonto`); `bean_counters.lua:52`
@@ -222,17 +225,17 @@ stateDiagram-v2
     [*] --> Atento
     Atento --> Atento : café com espaço, emit coleta
     Atento --> Tonto : objeto ou café com o pinguim cheio, emit atordoado
-    Tonto --> Atento : 2 s
+    Tonto --> Atento : 2 s, emit recuperado
 ```
 
 ```mermaid
 stateDiagram-v2
     direction LR
     state "watching atordoado, loop on clock move com a seta" as Andando
-    state "await 2s" as Parado
+    state "await recuperado" as Parado
     [*] --> Andando
     Andando --> Parado : atordoado
-    Parado --> Andando : 2 s
+    Parado --> Andando : recuperado
 ```
 
 ```mermaid
@@ -240,12 +243,12 @@ stateDiagram-v2
     direction LR
     state "await 0.5s" as Inicio
     state "watching atordoado, spawn Carga e await intervalo" as Lancando
-    state "await 2s" as Pausa
+    state "await recuperado" as Pausa
     [*] --> Inicio
     Inicio --> Lancando : 0.5 s
     Lancando --> Lancando : intervalo, nova carga
     Lancando --> Pausa : atordoado
-    Pausa --> Lancando : 2 s
+    Pausa --> Lancando : recuperado
 ```
 
 ```mermaid
@@ -253,8 +256,9 @@ flowchart LR
     XC["XCollidable das cargas"] -- "collided, oth = carga" --> PC["Pinguim: colisões"]
     PC -- "abort da carga" --> CA["Carga"]
     PC -- "pinguim.atordoado, alvo BeanCounters" --> BC["BeanCounters"]
-    BC --> LA["lançador: para 2 s"]
-    BC --> PM["Pinguim: movimento para 2 s"]
+    PC -- "pinguim.recuperado, alvo BeanCounters" --> BC
+    BC --> LA["lançador: para até recuperado"]
+    BC --> PM["Pinguim: movimento para até recuperado"]
     BC --> FV["await do fim: vidas == 0?"]
 ```
 

@@ -181,6 +181,14 @@ Isso cobre o fim por tempo, que antes não tinha roteiro, mas deixa o fim por
 "todos capturados" sem roteiro. As mutações da seção 4.1 não foram refeitas
 com o passo fixo.
 
+**Recuperação do pinguim (28/11/2026).** No Atmos, o pinguim do Bean
+Counters passou a emitir `:pinguim.recuperado` depois dos 2 s atordoado, e o
+movimento e o lançador esperam esse aviso em vez de cada um contar 2 s
+(`ESTADO_COMPARTILHADO.md`). Os 10 roteiros, com as sementes 1 (ou a do
+roteiro), 2, 3 e 7, continuam com todos os quadros iguais (40 execuções).
+Mutação de controle: sem o `emit :pinguim.recuperado`, o
+`bean_counters_sobrecarga` diverge a partir do quadro 1102.
+
 **Ambiente proposto.** Os roteiros também foram rodados com a versão Atmos
 usando o `atmos.env.pico` proposto em `PROPOSTA_ENV_PICO.md`, no lugar do
 `ambiente.lua` (`EQ_AMBIENTE`), nos modos de passo fixo e de tempo real:

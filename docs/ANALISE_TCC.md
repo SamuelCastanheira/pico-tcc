@@ -58,7 +58,7 @@ metadados (Crossref).
 | No Atmos, um escopo largo demais deixa tasks vivas além do que deveriam: os prédios da praça são criados no corpo do `Centro`, fora do laço, e por isso continuam vivos (desenhando e emitindo `:clicked`) enquanto o minigame roda dentro do `Centro`; um clique onde fica um prédio chegava ao Dojo como se fosse uma carta | `src/atmos/screens/centro/centro.atm:17-48` (a pool `predios` no bloco do `Centro`; o minigame no `await` dentro do laço); filtro em `dojo.atm:34`; no Lua, o `Centro` repassa cada evento só à fase corrente, e é o `Pinguim` que trata o clique num prédio (`centro/pinguim.lua`, `evento`). Correção estrutural possível: criar os prédios num bloco `do { ... await Pinguim(...) }` dentro do laço, para morrerem quando o pinguim chega (exige ajustar o Lua para manter a equivalência) | Cap. 5 (tempo de vida segue o escopo: vantagem e armadilha do Atmos; contraste com o repasse explícito do Lua) |
 | No Lua, a ordem das chamadas dentro do quadro é semântica, e um prazo criado num passo só pode contar no seguinte; no Atmos, isso vem do escalonador | `EQUIVALENCIA.md`, seções 2 e 4.1 (seis de oito mutações detectadas são desses detalhes) | Cap. 5 (custo do Lua) |
 | As duas versões fazem exatamente a mesma coisa, quadro a quadro | `EQUIVALENCIA.md`: todos os roteiros, quatro sementes, todos os quadros iguais | Cap. 4 e 5 (validade da comparação) |
-| Com versões limpas e equivalentes, o tamanho fica parecido (1041 × 904 linhas), mas as condicionais caem onde há fases (Bean Counters 23 × 7) | seção 6.2 | Cap. 5 |
+| Com versões limpas e equivalentes, o tamanho fica parecido (1041 × 905 linhas), mas as condicionais caem onde há fases (Bean Counters 23 × 7) | seção 6.2 | Cap. 5 |
 | O jogo estudado tem os cinco padrões do Pingus | `PADROES.md` (máquinas de estados, continuação, despacho, tempo de vida, sinalização, com diagramas) | Cap. 4 (critérios) e 5 |
 | A comparação é entre abordagens, não entre linguagens: o Atmos compila para Lua e imita a sua semântica | manual do Atmos, *DESIGN* ("mimics most of the semantics of Lua") | Cap. 1 e 4 |
 | Céu verifica a concorrência em tempo de compilação, ordena as *trails* pelo código e gerencia memória pelo escopo léxico | TECS 2017; manual do Céu v0.30, *Overview* | Cap. 6 |
@@ -685,10 +685,10 @@ script avisa se algum outro arquivo de `src/` não for contado.
 | personalização | 69 | 81 | 1,17 | 6 | 1+2 | 4 | 1 |
 | praça | 158 | 144 | 0,91 | 16 | 4+2 | 12 | 3 |
 | Dojo | 153 | 112 | 0,73 | 15 | 2+4 | 16 | 12 |
-| Bean Counters | 312 | 268 | 0,86 | 35 | 5+2 | 23 | 7 |
+| Bean Counters | 312 | 269 | 0,86 | 35 | 5+2 | 23 | 7 |
 | Pega Puffles | 153 | 175 | 1,14 | 12 | 2+4 | 12 | 11 |
 | base e componentes | 84 | 64 | 0,76 | 20 | 5+6 | 2 | 4 |
-| **total** | **1041** | **904** | **0,87** | | | | |
+| **total** | **1041** | **905** | **0,87** | | | | |
 
 Estado que dura mais que uma chamada (Lua) ou uma reação (Atmos) e muda
 depois de criado, em categorias que se correspondem (refeito em 28/11/2026,
@@ -889,13 +889,13 @@ Construções de concorrência no Atmos:
 | personalização | 4 | 1 | 0 | 0 | 3 | 0 | 0 | 0 | 0 |
 | praça | 10 | 7 | 4 | 1 | 4 | 0 | 0 | 2 | 0 |
 | Dojo | 4 | 3 | 2 | 0 | 1 | 0 | 2 | 4 | 0 |
-| Bean Counters | 25 | 12 | 5 | 0 | 15 | 2 | 7 | 8 | 2 |
+| Bean Counters | 25 | 12 | 5 | 0 | 15 | 2 | 8 | 8 | 2 |
 | Pega Puffles | 7 | 0 | 0 | 0 | 6 | 0 | 3 | 2 | 0 |
 | base e componentes | 1 | 1 | 0 | 0 | 4 | 0 | 2 | 0 | 0 |
 
 Leitura dos números:
 
-- **tamanho**: o Atmos tem 13% menos linhas (904 × 1041). A maior diferença
+- **tamanho**: o Atmos tem 13% menos linhas (905 × 1041; 904 até o alterado_29, antes do `:pinguim.recuperado`). A maior diferença
   está no fluxo de telas (23 × 78), em que a troca de telas é um laço com
   `await`;
 - **decisões** (a tabela acima substitui a contagem de `if`/`ifs`, que dava
@@ -941,13 +941,16 @@ observador no Lua).
 **Custo medido** (`sh tests/equiv/medir_custo.sh <roteiro> 5`): tempo de
 processador (user + sys), média de 5 execuções de cada versão, com o desenho
 no SDL *offscreen* e o traço descartado; inclui a carga do programa e o
-módulo de teste, iguais nas duas. Intel Core i5-1135G7, Lua 5.4.6. Duas
-séries deram valores até 4% diferentes; o texto usa uma casa decimal.
+módulo de teste, iguais nas duas. Intel Core i5-1135G7, Lua 5.4.6.
 
 | Roteiro | Quadros | Lua (ms/quadro) | Atmos (ms/quadro) | Atmos/Lua |
 |---|---:|---:|---:|---:|
-| `bean_counters_jogo` | 3876 | 0,75 a 0,79 | 1,06 a 1,09 | 1,4 |
-| `pega_puffle_cercar` | 6250 | 0,70 a 0,71 | 1,68 a 1,70 | 2,4 |
+| `bean_counters_jogo` | 3876 | 0,75 a 0,84 | 1,06 a 1,09 | 1,3 a 1,4 |
+| `pega_puffle_cercar` | 6250 | 0,70 a 0,76 | 1,50 a 1,70 | 2,0 a 2,4 |
+
+Séries de 27/11 (duas) e de 28/11 (duas para o Bean Counters, uma para o Pega
+Puffles, depois do `:pinguim.recuperado`). O Lua, que não mudou, variou até
+12% entre as séries: é ruído da máquina, e por isso o texto dá as faixas.
 
 Os dois ficam muito abaixo do período de 16 ms, então, com o passo fixo, o
 custo maior não muda o jogo. O Pega Puffles é o minigame com mais `emit` por
