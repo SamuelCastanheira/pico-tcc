@@ -6,12 +6,40 @@ Uso: python3 tools/metricas.py            (tabelas em Markdown na saída)
 
 Para cada programa (par de arquivos Lua x Atmos), mede:
 - linhas de código (sem linhas em branco e sem comentários);
-- Lua: funções, condicionais (if/elseif) e campos de estado mutáveis
-  (alvos distintos de atribuição `self.campo =` ou `self.x.campo =`);
-- Atmos: tasks, variáveis mutáveis (`var`), alvos distintos de `set`, e as
-  construções de concorrência (spawn, await, watching, par, loop on, toggle,
-  emit, tasks/pin, every/defer, abort).
+- Lua: funções e condicionais (if/elseif);
+- Atmos: tasks, funcs, condicionais (if/ifs) e as construções de
+  concorrência (spawn, await, watching, par, loop on, toggle, emit,
+  tasks/pin, abort, defer);
+- o estado, em categorias que se correspondem nas duas versões (estado()).
 As contagens são léxicas (expressões regulares sobre o texto, sem parser).
+
+Estado (alvos distintos, por programa). O que conta é o que dura mais que
+uma chamada (Lua) ou uma reação (Atmos) e muda depois de criado:
+- Lua, campos de `self` (`self.x =` ou `self.x.y =`), separados em
+  "criação" (atribuídos só em `init`: dados fixos do objeto) e "alterados"
+  (atribuídos em algum outro método). As locais de um método morrem quando
+  ele retorna e não entram.
+- Atmos, três lugares:
+  - locais (`var`, ou `val` com elementos alterados) que atravessam uma
+    espera (há `await`, `watching`, `every`, `par` ou `loop ... on` depois
+    da declaração, no mesmo bloco) e são alteradas por `set`; as de `func`
+    e as que vivem uma só reação são temporárias, como as locais de um
+    método Lua, e não entram;
+  - campos de `pub` alterados depois da criação (`set pub.x`, `set t.pub.x`;
+    o `set pub = [...]` inicial é a criação);
+  - globais alteradas durante o jogo. O `set` num nome não declarado cria ou
+    altera uma global (o Atmos imita os globais de Lua); as atribuídas só no
+    nível de cima do arquivo, como `pico` e `package.path`, são configuração
+    e ficam à parte, como as mesmas globais do `main.lua`.
+- À parte também: as locais do laço de jogo do `main.lua` (`antes`,
+  `atraso`), cujo equivalente Atmos está no `ambiente.lua`, fora da contagem.
+Dentro do estado alterado, "controle" são os nomes que guardam em que ponto
+de um comportamento a entidade está, e não um dado do jogo (CONTROLE): o
+nome do estado de uma máquina (estado, fase, acesso, lancador), o objeto do
+estado corrente (tela, atual), um prazo (prazo*) ou relógio (decorrido), o
+contador de rodadas e as marcas de fim ou de vida (fim, viva, fugiu). A
+regra é pelo nome, nas duas versões, e as listas (--listas) permitem
+conferi-la.
 """
 import re
 import sys
@@ -79,18 +107,53 @@ def sem_strings_e_comentarios(texto, coment):
 
 
 def medir_lua(arqs):
-    m = dict(loc=0, funcoes=0, ifs=0, campos=set(), enums=set(), globais_estado=set())
+    m = dict(loc=0, funcoes=0, ifs=0, criacao=set(), alterados=set(),
+             config=set(), laco=set())
     for a in arqs:
         t = (LUA / a).read_text(encoding="utf-8")
         m["loc"] += linhas_codigo(t, "--")
         c = sem_strings_e_comentarios(t, "--")
         m["funcoes"] += len(re.findall(r"\bfunction\b", c))
         m["ifs"] += len(re.findall(r"\b(if|elseif)\b", c))
-        for obj, campo in re.findall(r"\b(self(?:\.[a-z_]+)?)\.([A-Za-z_]\w*)\s*=(?!=)", c):
-            m["campos"].add(f"{obj}.{campo}")
-        for nome in re.findall(r"\blocal\s+([A-Z]\w*)\s*=\s*\{\s*\n\s*[A-Z_]+\s*=", c):
-            m["enums"].add(nome)
+        estado_lua(c, a, m)
+    m["criacao"] -= m["alterados"]
     return m
+
+
+def estado_lua(c, arq, m):
+    """Campos de self por método; globais e locais de módulo reatribuídas.
+    O código do jogo define as funções na coluna 0 e as fecha com um "end"
+    na coluna 0, sem funções aninhadas (conferido)."""
+    metodo = None
+    locais_modulo = set()
+    chaves = 0                      # dentro de uma tabela no nível do módulo
+    for linha in c.splitlines():
+        f = re.match(r"(?:local\s+)?function\s+([\w.:]+)", linha)
+        if f:
+            metodo = re.split(r"[.:]", f.group(1))[-1]
+            continue
+        if linha.rstrip() == "end":
+            metodo = None
+            continue
+        for obj, campo in re.findall(r"\b(self(?:\.[a-z_]+)?)\.([A-Za-z_]\w*)\s*=(?!=)", linha):
+            alvo = f"{obj}.{campo}"
+            (m["criacao"] if metodo == "init" else m["alterados"]).add(alvo)
+        antes = chaves
+        if metodo is None:
+            chaves += linha.count("{") - linha.count("}")
+        if metodo is None and antes == 0:
+            d = re.match(r"local\s+([\w\s,]+?)\s*=", linha)
+            if d:
+                locais_modulo |= {n.strip() for n in d.group(1).split(",")}
+            g = re.match(r"([A-Za-z_][\w.]*)\s*=(?!=)", linha.strip())
+            if g and not linha.lstrip().startswith("local"):
+                nome = g.group(1)
+                base = nome.split(".")[0]
+                if base in locais_modulo:
+                    if "." not in nome:
+                        m["laco"].add(f"{arq}: {nome}")
+                elif base[0].islower():
+                    m["config"].add(nome)
 
 
 CONSTRUCOES = {
@@ -107,9 +170,9 @@ CONSTRUCOES = {
 }
 
 
-def medir_atm(arqs):
-    m = dict(loc=0, tasks=0, funcs=0, ifs=0, vars=0, sets=set(),
-             **{k: 0 for k in CONSTRUCOES})
+def medir_atm(arqs, globais_jogo):
+    m = dict(loc=0, tasks=0, funcs=0, ifs=0, locais=set(), temporarias=set(),
+             pub=set(), globais=set(), globais_alteradas=set(), config=set(), **{k: 0 for k in CONSTRUCOES})
     for a in arqs:
         t = (ATM / a).read_text(encoding="utf-8")
         m["loc"] += linhas_codigo(t, ";;")
@@ -117,12 +180,114 @@ def medir_atm(arqs):
         m["tasks"] += len(re.findall(r"^\s*task\s+\w+\s*\(", c, re.M))
         m["funcs"] += len(re.findall(r"^\s*(val\s+)?func\b", c, re.M))
         m["ifs"] += len(re.findall(r"\b(if|ifs)\b", c))
-        m["vars"] += len(re.findall(r"\bvar\b", c))
-        for alvo in re.findall(r"\bset\s+([A-Za-z_][\w.@]*)", c):
-            m["sets"].add(alvo)
         for k, rx in CONSTRUCOES.items():
             m[k] += len(re.findall(rx, c))
+        estado_atm(c, a, m, globais_jogo)
     return m
+
+
+CONTROLE = re.compile(r"^(estado|fase|acesso|lancador|tela|atual|fim|rodada|"
+                      r"viva|fugiu|decorrido|prazo\w*)$")
+
+
+def controle(alvos):
+    """Alvos cujo último nome é de controle (ver CONTROLE)."""
+    return {a for a in alvos
+            if CONTROLE.match(re.split(r"[.@]", a.split(" ")[0])[-1])}
+
+
+ESPERA = re.compile(r"\bawait\b|\bwatching\b|\bevery\b|\bpar\b|\bloop\b[^\n{]*\bon\b")
+
+
+def bloco(c, pos):
+    """Posição da "{" que abre o bloco que contém pos (ou None) e da "}" que
+    o fecha (ou o fim do texto)."""
+    prof = 0
+    for i in range(pos - 1, -1, -1):
+        if c[i] == "}":
+            prof += 1
+        elif c[i] == "{":
+            if prof == 0:
+                break
+            prof -= 1
+    else:
+        return None, len(c)
+    prof = 0
+    for j in range(i + 1, len(c)):
+        if c[j] == "{":
+            prof += 1
+        elif c[j] == "}":
+            if prof == 0:
+                return i, j
+            prof -= 1
+    return i, len(c)
+
+
+def em_func(c, pos):
+    """pos está dentro do corpo de uma func (que roda numa só reação)?"""
+    abre, _ = bloco(c, pos)
+    while abre is not None:
+        cabeca = c[c.rfind("\n", 0, abre) + 1:abre]
+        if re.search(r"\bfunc\b", cabeca):
+            return True
+        if re.search(r"\btask\b", cabeca):
+            return False
+        abre, _ = bloco(c, abre)
+    return False
+
+
+def no_topo(c, pos):
+    return bloco(c, pos)[0] is None
+
+
+def estado_atm(c, arq, m, globais_jogo):
+    """Classifica os alvos de set: locais que atravessam uma espera, campos de
+    pub, globais (do jogo ou de configuração) e temporárias."""
+    decl = {}                       # nome -> posição da declaração local
+    for d in re.finditer(r"\b(?:var|val|pin)\s+([A-Za-z_]\w*)", c):
+        decl.setdefault(d.group(1), d.start())
+    params = set()
+    for p in re.finditer(r"\b(?:task|func)\s+[\w.]*\s*\(([^)]*)\)", c):
+        params |= {x.strip() for x in p.group(1).split(",") if x.strip()}
+    for p in re.finditer(r"\bloop\s+([\w\s,]+?)\s+(?:in|on)\b", c):
+        params |= {x.strip() for x in p.group(1).split(",") if x.strip()}
+    for s in re.finditer(r"\bset\s+([A-Za-z_][\w.@]*)", c):
+        alvo = s.group(1)
+        base = re.split(r"[.@]", alvo)[0]
+        if alvo == "pub":
+            continue                # criação do campo público
+        if base == "pub" or ".pub" in alvo:
+            m["pub"].add(alvo)
+        elif base in decl:
+            p = decl[base]
+            _, fecha = bloco(c, p)
+            if not em_func(c, p) and ESPERA.search(c, p, fecha):
+                m["locais"].add(f"{base} ({arq.split('/')[-1]})")
+            else:
+                m["temporarias"].add(base)
+        elif base in params:
+            m["temporarias"].add(base)
+        elif alvo in globais_jogo:
+            # conta no programa que cria a global (set no topo do arquivo),
+            # como no Lua, em que moedas e cor_pinguim são campos do Jogo;
+            # nos outros programas, só aparece na lista
+            criada_aqui = any(no_topo(c, x.start()) for x in
+                              re.finditer(r"\bset\s+" + re.escape(alvo) + r"\b", c))
+            m["globais" if criada_aqui else "globais_alteradas"].add(alvo)
+        else:
+            m["config"].add(alvo)
+
+
+def globais_do_jogo():
+    """Globais do Atmos alteradas durante o jogo: atribuídas por set dentro de
+    alguma task ou func (as outras só no topo de um arquivo: configuração)."""
+    g = set()
+    for p in ATM.rglob("*.atm"):
+        c = sem_strings_e_comentarios(p.read_text(encoding="utf-8"), ";;")
+        for s in re.finditer(r"\bset\s+([A-Za-z_][\w.@]*)", c):
+            if not no_topo(c, s.start()):
+                g.add(s.group(1))
+    return g
 
 
 def main():
@@ -132,8 +297,9 @@ def main():
     print("|---|---:|---:|---:|---:|---:|---:|---:|")
     tot = [0, 0]
     res = []
+    gj = globais_do_jogo()
     for nome, la, aa in PROGRAMAS:
-        l, a = medir_lua(la), medir_atm(aa)
+        l, a = medir_lua(la), medir_atm(aa, gj)
         res.append((nome, l, a))
         tot[0] += l["loc"]
         tot[1] += a["loc"]
@@ -141,12 +307,29 @@ def main():
               f"{a['tasks']}+{a['funcs']} | {l['ifs']} | {a['ifs']} |")
     print(f"| **total** | **{tot[0]}** | **{tot[1]}** | **{tot[1]/tot[0]:.2f}** | | | | |\n")
 
-    print("## Estado mutável e controle de fase\n")
-    print("| Programa | campos de estado Lua | `var` Atmos | alvos de `set` Atmos |")
-    print("|---|---:|---:|---:|")
+    print("## Estado que muda depois de criado (alvos distintos)\n")
+    print("| Programa | Lua: campos só no init | Lua: campos alterados | "
+          "Lua: dos quais controle | Atmos: locais que atravessam espera | "
+          "Atmos: campos de pub | Atmos: globais do jogo | Atmos: total | "
+          "Atmos: dos quais controle |")
+    print("|---|---:|---:|---:|---:|---:|---:|---:|---:|")
+    t = [0] * 8
     for nome, l, a in res:
-        print(f"| {nome} | {len(l['campos'])} | {a['vars']} | {len(a['sets'])} |")
-    print()
+        todos_a = a["locais"] | a["pub"] | a["globais"]
+        v = [len(l["criacao"]), len(l["alterados"]), len(controle(l["alterados"])),
+             len(a["locais"]), len(a["pub"]), len(a["globais"]), len(todos_a),
+             len(controle(todos_a))]
+        t = [x + y for x, y in zip(t, v)]
+        print(f"| {nome} | " + " | ".join(map(str, v)) + " |")
+    print("| **total** | " + " | ".join(f"**{x}**" for x in t) + " |\n")
+    cfg_l = set().union(*(l["config"] for _, l, _ in res))
+    cfg_a = set().union(*(a["config"] for _, _, a in res))
+    laco = set().union(*(l["laco"] for _, l, _ in res))
+    print("À parte: globais de configuração no Lua: "
+          + ", ".join(f"`{x}`" for x in sorted(cfg_l))
+          + "; no Atmos: " + ", ".join(f"`{x}`" for x in sorted(cfg_a))
+          + ". Locais do laço de jogo (Lua): "
+          + ", ".join(f"`{x}`" for x in sorted(laco)) + ".\n")
 
     print("## Construções de concorrência no Atmos\n")
     ks = list(CONSTRUCOES)
@@ -160,8 +343,17 @@ def main():
         print("## Listas\n")
         for nome, l, a in res:
             print(f"### {nome}\n")
-            print("- Lua, campos atribuídos: " + ", ".join(f"`{x}`" for x in sorted(l["campos"])))
-            print("- Atmos, alvos de `set`: " + ", ".join(f"`{x}`" for x in sorted(a["sets"])))
+            for rot, xs in (("Lua, campos só no init", l["criacao"]),
+                            ("Lua, campos alterados", l["alterados"]),
+                            ("Atmos, locais que atravessam espera", a["locais"]),
+                            ("Atmos, campos de pub alterados", a["pub"]),
+                            ("Atmos, globais do jogo", a["globais"]),
+                            ("Atmos, globais criadas em outro programa e alteradas aqui", a["globais_alteradas"]),
+                            ("Atmos, temporárias (fora da contagem)", a["temporarias"]),
+                            ("controle, Lua", controle(l["alterados"])),
+                            ("controle, Atmos",
+                             controle(a["locais"] | a["pub"] | a["globais"]))):
+                print(f"- {rot}: " + ", ".join(f"`{x}`" for x in sorted(xs)))
             print()
     resto = nao_contados()
     if resto:
