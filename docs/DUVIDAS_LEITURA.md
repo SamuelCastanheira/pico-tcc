@@ -1117,3 +1117,29 @@ ou 6 (seção 5 desta análise).
 Na 2.5, a frase "Algo próximo acontece no Atmos…" é a parte mais fraca. Dá
 para cortá-la e deixar só a remissão: "O Atmos, inspirado em Esterel e em
 Céu, é apresentado no Capítulo 3".
+
+## Kotlin (Elizarov, Belyaev, Akhin e Usmanov, Onward! 2021; para o Cap. 6)
+
+PDF mandado pelo usuário em 28/11 (`3486607.3486751.pdf`), lido inteiro. O
+que entrou no Cap. 6 e onde está:
+- **A concorrência estruturada** (2.5.2, p. 72): "if task A starts task B,
+  the lifetime of B cannot exceed the lifetime of A", o que troca a relação
+  *caller-callee* pela *launcher-launchee*. O artigo atribui o nome a
+  Sústrik (2018), não a Smith; o texto do TCC não toca nisso.
+- **Fica numa biblioteca** (4.3.5, p. 77): "is not built into the language
+  and is a part of kotlinx.coroutines library", e cancela com
+  `CancellationException`, porque a biblioteca não muda o código gerado.
+- **A máquina de estados gerada** (4.3.2, p. 76): cada lambda suspensível
+  vira uma classe "with fields representing its local variables, and an
+  integer field for current state"; "putting each suspension point in its
+  own state". É o *stack ripping* da 2.5 feito pelo compilador, e é a mesma
+  divisão da rodada do Dojo em Lua (Listagem 4.2).
+- **Objetos e corrotinas** (6.3, p. 80): a relação é "quite a complex one";
+  construtores, destrutores, herança e polimorfismo; "Kotlin designers have
+  not found it yet". Isso matizou a frase do plano de que objetos e tarefas
+  "não se excluem".
+- **Android** (5.3, p. 79): "Kotlin first" desde 2019, com as corrotinas
+  como "recommended solution for asynchronous programming".
+
+Fora do texto: Lua aparece entre as poucas linguagens com corrotinas
+*stackful* (3.1, p. 73), e o Kotlin as tem *stackless* por limitação da JVM.
