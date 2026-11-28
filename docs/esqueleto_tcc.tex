@@ -444,6 +444,16 @@
 % 21 x 2, dados 29 x 30. A 4.5 define as categorias (com o set que cria
 % global); a 5.2 tem duas tabelas (tab:metricas, linhas e condicionais;
 % tab:estado); a 5.6 diz que a correspondência é nossa e pelo nome.]
+% [28/11, alterado_27, a pedido do usuário: as condicionais viraram decisões.
+% Contar só if era injusto com o Atmos, que decide também na estrutura. Agora
+% (tools/metricas.py): testes nas duas versões (Lua: if, elseif, while,
+% a and b or c; Atmos: if, braços de ifs e match, until/while de laço) e, no
+% Atmos, esperas e preempções (await, watching, par :any/:all, toggle).
+% Resultado: testes 84 x 55, mas decisões 84 x 99 (44 esperas e
+% preempções): o Atmos não decide menos, decide em outro lugar. Mudaram a
+% 4.5, a 5.2 (tab:metricas só com linhas; tab:decisoes nova; a frase errada
+% "pesam o mesmo na tabela" saiu), a 5.6, o Resumo, o Abstract e a
+% Introdução (o "de 23 para 7" virou "decisões 84 e 99; controle 21 e 2").]
 % =============================================================================
 
 \section{Comparação por padrão}

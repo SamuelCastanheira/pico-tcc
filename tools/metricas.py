@@ -40,6 +40,21 @@ estado corrente (tela, atual), um prazo (prazo*) ou relógio (decorrido), o
 contador de rodadas e as marcas de fim ou de vida (fim, viva, fugiu). A
 regra é pelo nome, nas duas versões, e as listas (--listas) permitem
 conferi-la.
+
+Decisões (decisoes_lua, decisoes_atm): os pontos em que o código escolhe um
+caminho ou espera uma condição para seguir.
+- Testes, nas duas versões. Lua: `if`, `elseif`, `while` e a expressão
+  condicional `a and b or c` (fora das linhas de `if`/`while`). Atmos: `if`
+  (também a expressão `if c => a => b`), cada braço de `ifs` e de `match`
+  (sem o `else`), o `until`/`while` que sai de um laço e o `until` que filtra
+  um `loop ... on`.
+- Esperas e preempções, só no Atmos, onde a decisão passa para a
+  estrutura: `await` (com o seu filtro `until`, se houver), `watching` (idem),
+  `par :any`/`par :all` e `toggle`. O `loop ... on` não entra: é o despacho,
+  como o laço chamando `tempo` no Lua; o `par` simples também não (só cria
+  ramos). O `abort` é uma ação, não uma decisão.
+- À parte: as decisões do laço de jogo do `main.lua`, cujo equivalente Atmos
+  está no `ambiente.lua`, fora da contagem.
 """
 import re
 import sys
@@ -107,7 +122,7 @@ def sem_strings_e_comentarios(texto, coment):
 
 
 def medir_lua(arqs):
-    m = dict(loc=0, funcoes=0, ifs=0, criacao=set(), alterados=set(),
+    m = dict(loc=0, funcoes=0, ifs=0, testes=0, laco_testes=0, criacao=set(), alterados=set(),
              config=set(), laco=set())
     for a in arqs:
         t = (LUA / a).read_text(encoding="utf-8")
@@ -116,6 +131,7 @@ def medir_lua(arqs):
         m["funcoes"] += len(re.findall(r"\bfunction\b", c))
         m["ifs"] += len(re.findall(r"\b(if|elseif)\b", c))
         estado_lua(c, a, m)
+        decisoes_lua(c, a, m)
     m["criacao"] -= m["alterados"]
     return m
 
@@ -172,7 +188,8 @@ CONSTRUCOES = {
 
 def medir_atm(arqs, globais_jogo):
     m = dict(loc=0, tasks=0, funcs=0, ifs=0, locais=set(), temporarias=set(),
-             pub=set(), globais=set(), globais_alteradas=set(), config=set(), **{k: 0 for k in CONSTRUCOES})
+             pub=set(), globais=set(), globais_alteradas=set(), config=set(),
+             testes=0, esp={}, **{k: 0 for k in CONSTRUCOES})
     for a in arqs:
         t = (ATM / a).read_text(encoding="utf-8")
         m["loc"] += linhas_codigo(t, ";;")
@@ -183,6 +200,7 @@ def medir_atm(arqs, globais_jogo):
         for k, rx in CONSTRUCOES.items():
             m[k] += len(re.findall(rx, c))
         estado_atm(c, a, m, globais_jogo)
+        decisoes_atm(c, m)
     return m
 
 
@@ -278,6 +296,52 @@ def estado_atm(c, arq, m, globais_jogo):
             m["config"].add(alvo)
 
 
+def decisoes_lua(c, arq, m):
+    """Testes no Lua: if, elseif, while e a expressão a and b or c."""
+    n = 0
+    for linha in c.splitlines():
+        n += len(re.findall(r"\b(if|elseif|while)\b", linha))
+        if not re.search(r"\b(if|elseif|while|until)\b", linha):
+            n += len(re.findall(r"\band\b[^\n]*?\bor\b", linha))
+    # o laço de jogo do main.lua fica à parte (o do Atmos está no ambiente.lua)
+    m["laco_testes" if arq == "main.lua" else "testes"] += n
+
+
+ESPERAS = {
+    "await": r"\bawait\b",
+    "watching": r"\bwatching\b",
+    "par :any/:all": r"\bpar\s*:(any|all)\b",
+    "toggle": r"\btoggle\b",
+}
+
+
+def bracos(c, pos):
+    """Braços (sem o else) do bloco de ifs/match que começa depois de pos."""
+    abre = c.index("{", pos)
+    _, fecha = bloco(c, abre + 1)
+    n, prof = 0, 0
+    for linha in c[abre + 1:fecha].splitlines():
+        if prof == 0 and "=>" in linha and not linha.strip().startswith("else"):
+            n += 1
+        prof += linha.count("{") - linha.count("}")
+    return n
+
+
+def decisoes_atm(c, m):
+    """Testes no Atmos (if, braços de ifs e match, until/while de laço) e
+    esperas e preempções (ESPERAS)."""
+    n = len(re.findall(r"\bif\b", c))
+    for x in re.finditer(r"(?<![.\w])(ifs|match)\b", c):
+        n += bracos(c, x.end())
+    for x in re.finditer(r"\b(until|while)\b", c):
+        antes = c[c.rfind("\n", 0, x.start()) + 1:x.start()]
+        if antes.strip() == "" or re.search(r"\bloop\b[^\n]*\bon\b", antes):
+            n += 1                  # sai do laço ou filtra um loop ... on
+    m["testes"] += n
+    for k, rx in ESPERAS.items():
+        m["esp"][k] = m["esp"].get(k, 0) + len(re.findall(rx, c))
+
+
 def globais_do_jogo():
     """Globais do Atmos alteradas durante o jogo: atribuídas por set dentro de
     alguma task ou func (as outras só no topo de um arquivo: configuração)."""
@@ -330,6 +394,21 @@ def main():
           + "; no Atmos: " + ", ".join(f"`{x}`" for x in sorted(cfg_a))
           + ". Locais do laço de jogo (Lua): "
           + ", ".join(f"`{x}`" for x in sorted(laco)) + ".\n")
+
+    print("## Decisões: testes e, no Atmos, esperas e preempções\n")
+    ks = list(ESPERAS)
+    print("| Programa | Lua: testes | Atmos: testes | " + " | ".join(ks)
+          + " | Atmos: esperas e preempções | Atmos: total |")
+    print("|---|" + "---:|" * (len(ks) + 4))
+    t = [0] * (len(ks) + 4)
+    for nome, l, a in res:
+        esp = [a["esp"].get(k, 0) for k in ks]
+        v = [l["testes"], a["testes"]] + esp + [sum(esp), a["testes"] + sum(esp)]
+        t = [x + y for x, y in zip(t, v)]
+        print(f"| {nome} | " + " | ".join(map(str, v)) + " |")
+    print("| **total** | " + " | ".join(f"**{x}**" for x in t) + " |\n")
+    laco = sum(l["laco_testes"] for _, l, _ in res)
+    print(f"À parte: {laco} testes do laço de jogo do `main.lua`.\n")
 
     print("## Construções de concorrência no Atmos\n")
     ks = list(CONSTRUCOES)

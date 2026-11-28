@@ -828,6 +828,58 @@ controle 1 × 2.
 
 **Totais:** dados que mudam 29 × 30; controle 21 × 2; total 50 × 32.
 
+Decisões, em vez de condicionais (refeito em 28/11/2026, a pedido do usuário).
+Contar só os `if` era injusto com o Atmos, por dois motivos:
+- parte das decisões passa para a estrutura (`await`, `watching`,
+  `par :any`, `toggle`);
+- os testes que não são `if` (`until`, `while`, braços de `ifs` e de `match`)
+  não entravam, e o `if c => a => b` do Atmos entrava sem o equivalente Lua
+  (`a and b or c`).
+
+As regras estão no topo do `tools/metricas.py` (`decisoes_lua`,
+`decisoes_atm`).
+
+| Programa | Lua: testes | Atmos: testes | `await` | `watching` | `par :any/:all` | `toggle` | Atmos: total |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| main e jogo | 5 | 3 | 3 | 0 | 0 | 0 | 6 |
+| menu | 1 | 0 | 3 | 0 | 1 | 0 | 4 |
+| personalização | 4 | 1 | 1 | 0 | 0 | 0 | 2 |
+| praça | 13 | 6 | 7 | 4 | 0 | 0 | 17 |
+| Dojo | 21 | 18 | 3 | 2 | 0 | 0 | 23 |
+| Bean Counters | 23 | 10 | 12 | 5 | 0 | 2 | 29 |
+| Pega Puffles | 14 | 13 | 0 | 0 | 0 | 0 | 13 |
+| base e componentes | 3 | 4 | 1 | 0 | 0 | 0 | 5 |
+| **total** | **84** | **55** | **30** | **11** | **1** | **2** | **99** |
+
+O que entra em cada coluna:
+- **Testes, no Lua:** `if`, `elseif`, `while` e `a and b or c` (fora das
+  linhas de `if`/`while`). São 8 expressões desse tipo:
+  - `pinguim.lua:89`;
+  - `botao.lua:26`;
+  - `carta.lua:64` e `:68`;
+  - `dojo.lua:24`;
+  - `puffle.lua:37` e `:39`;
+  - mais uma.
+- **Testes, no Atmos:** `if`, também em expressão; cada braço de `ifs` e de
+  `match`, sem o `else`; o `until`/`while` que sai de um laço ou filtra um
+  `loop ... on`.
+- **Esperas e preempções:** o filtro `until` de um `await` ou de um `watching`
+  conta junto com eles. O `par` simples (a praça) não entra.
+- **Fora da contagem:**
+  - o `loop ... on`, que é despacho;
+  - o `abort`, que é uma ação;
+  - os 5 testes do laço de jogo do `main.lua`, cujo equivalente Atmos está
+    no `ambiente.lua`.
+
+**Leitura dos números:**
+- Os testes caem onde há fases (Bean Counters 23 → 10, praça 13 → 6, fluxo
+  5 → 3). Ficam perto onde os testes são regras do jogo (Dojo 21 × 18,
+  puffles 14 × 13).
+- O total de decisões não cai: 84 × 99, 44 delas esperas e preempções. O
+  Atmos não decide menos, decide em outro lugar.
+- Algumas esperas não têm teste equivalente no Lua. O menu tem 3 `await` e um
+  `par :any`, contra um só `if` num laço sobre os botões.
+
 Construções de concorrência no Atmos:
 
 | Programa | spawn | await | watching | par | loop on | toggle | emit | tasks/pin | abort |
@@ -846,10 +898,9 @@ Leitura dos números:
 - **tamanho**: o Atmos tem 13% menos linhas (904 × 1041). A maior diferença
   está no fluxo de telas (23 × 78), em que a troca de telas é um laço com
   `await`;
-- **condicionais**: caem no Atmos onde há fases (Bean Counters 23 × 7, praça
-  12 × 3, fluxo 8 × 0). No Dojo e no Pega Puffles ficam perto, porque ali os
-  `if` são regras do jogo (comparar cartas, testar colisão), não controle de
-  fase;
+- **decisões** (a tabela acima substitui a contagem de `if`/`ifs`, que dava
+  Bean Counters 23 × 7): os testes caem onde há fases, mas o total de
+  decisões não cai (84 × 99), porque entram esperas e preempções;
 - **estado**: com as categorias que se correspondem, o Lua altera 50 campos e
   o Atmos 32 alvos. Tirando o controle de fase (21 × 2), o resto, que são
   dados do jogo (posições, placar, vidas, moedas), fica igual: 29 × 30. No
