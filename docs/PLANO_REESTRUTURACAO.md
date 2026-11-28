@@ -1,0 +1,161 @@
+# Plano de reestruturação do TCC
+
+Plano de 28/11/2026, feito a partir do alterado_30. Ainda não foi aplicado:
+espera a validação do usuário.
+
+**O problema.** Muitos conceitos e referências aparecem pela primeira vez
+depois da fundamentação: nos Caps. 3, 4 e 5 há cerca de 40 frases com
+citação que apresentam uma ideia nova, e não só a aplicam. O leitor encontra
+o conceito no meio da análise do código, e o Cap. 2 não prepara o que os
+capítulos seguintes usam. Somam-se a isso as informações novas de Harel
+(*statecharts*).
+
+**O princípio.** Todo conceito com fonte nasce no Cap. 2. Os Caps. 3, 4 e 5
+só o aplicam, remetendo à seção ("o superestado da Seção 2.2"). O Cap. 2
+continua sem exemplos do jogo, salvo uma frase de ligação, como já era a
+regra. Mover não é resumir: cada informação muda de lugar sem se perder, e as
+citações já conferidas vão junto.
+
+## 1. Inventário: o que nasce fora da fundamentação
+
+| Conceito ou fato (fonte) | Onde aparece hoje | Para onde vai |
+|---|---|---|
+| Programa determinístico; o não determinismo vem do mundo externo (Nystrom) | 4.4 | 2.1 |
+| Passo fixo: o jogo não se atrasa enquanto consegue atualizar em tempo real (Nystrom) | 5.5 | 2.1 |
+| Objeto criado durante a atualização age no mesmo quadro (Nystrom) | 4.2 e 5.1 | 2.1 |
+| Marcar e retirar depois; remover dentro do laço pula o seguinte (Nystrom) | 2.4, 4.2 e 5.4 | 2.1 (2.4 remete) |
+| *Double Buffer*: operações sequenciais que parecem simultâneas (Nystrom) | 5.4 | 2.1 |
+| Troca do objeto de estado depois que o método retorna (Nystrom) | 4.2 | 2.2 |
+| Máquinas concorrentes: n × m, testes grosseiros (Nystrom) | 4.2 | 2.2 |
+| Máquinas hierárquicas, superestado (Nystrom) | 4.2 e 5.1 | 2.2 |
+| Autômato com pilha (Nystrom) | 5.1 | 2.2 |
+| *Statecharts*: profundidade, ortogonalidade, difusão; histórico H e H\*; "in state" × "entered/left"; ações de saída; esperas por tempo (Harel) | novo | 2.2 |
+| Herança com moderação; Nystrom prefere composição | 4.2 | 2.3 |
+| *Component*: dividir a classe monolítica; custo; não aplicar sem problema (Nystrom) | 3.2, 4.2 e 4.3 | 2.4 (padrões) |
+| *Observer*: síncrono; ordem entre observadores; custo de seguir a cadeia; "pesado e rígido"; preferir algo explícito (Nystrom) | 3.6, 4.2 e 5.3 | 2.4 (a parte síncrona já está lá) |
+| *Command*: entrada como fluxo de comandos, reprodução, IA (Nystrom) | 4.2 e 4.4 | 2.4 |
+| *Event Queue* e *Object Pool* (Nystrom) | 4.2 | 2.4 |
+| Aborto forte (Berry) | 3.5 | 2.7 |
+| Esterel não compartilha variáveis entre ramos paralelos (Berry e Gonthier) | 5.4 | 2.7 |
+| Esterel: um processo perde o evento se não estiver atento (Harel, sobre o Esterel) | novo | 2.7 |
+| Céu: ordem léxica e verificação de acessos conflitantes (TECS) | 5.4 | 2.7 |
+| Custo da generalidade: Esterel em autômatos, Céu sem *hardware* nem pior caso (Esterel, TECS) | 3.1 | 2.7 (3.1 remete) |
+| Os cinco padrões de controle e a definição de cada um: despacho, continuação, tempo de vida, sinalização, máquinas de estados (Pingus) | só a lista, na 4.5; definições espalhadas pela 3.2, 4.2 e 4.3 | 2.8 |
+| Resultados do Pingus: razão 0,89; redução desprezível fora das máquinas; 515 → 173 linhas pelo fim do repasse; sinais do Boost trocados por eventos; "nem toda técnica reduz linhas" | 4.5, 5.1, 5.2 e 5.3 | 2.8 |
+| Critérios de Sebesta: legibilidade, facilidade de escrita (com a expressividade), confiabilidade, custo; legibilidade e facilidade influenciam a confiabilidade; confiabilidade × custo de execução; a árvore binária | 2.2 (só a lista), 4.5, 5.4 e 5.5 | 2.8 |
+
+Ficam onde estão, porque são da linguagem ou do método, e não conceitos da
+fundamentação:
+- **Cap. 3:** os fatos do Atmos (manual), o rastro bidimensional e o
+  `await(t)`, se o Francisco responder.
+- **Cap. 4:** a ordem do `pairs` (o manual de Lua já é citado no Cap. 2) e
+  as definições das métricas (decisões e estado).
+
+## 2. O novo Cap. 2
+
+Oito seções. As cinco atuais são reorganizadas, e a 2.2.4 vira seção própria.
+O tamanho estimado inclui o que entra.
+
+| Seção | Conteúdo | Origem |
+|---|---|---|
+| **2.1 Jogos: laço, tempo e atualização** | Laço de jogo e dono do laço; passo variável × fixo; o passo fixo não se atrasa enquanto consegue atualizar em tempo real; programa determinístico e as fontes de não determinismo; *Update Method* e os seus cuidados (ordem; objeto criado durante a atualização; marcar e retirar depois); simultaneidade aparente com o *Double Buffer*; "pausar e retomar" como ponte para as corrotinas | atual 2.1 (laço, *Update Method*) + 4.4, 5.5, 4.2, 5.1, 2.4, 5.4 |
+| **2.2 Estados e máquinas de estados** | Máquina de estados finita; *State* e o `if`; troca de estado depois do retorno; as extensões de Nystrom (concorrentes, hierárquicas, com pilha); os *statecharts* de Harel: a explosão de estados, profundidade (superestado), ortogonalidade, difusão, histórico (H e H\*), "in state" (intervalo) × "entered/left state" (instantes), ações de entrada e saída, esperas por tempo; o estado continua em campos, como ponte para os paradigmas | atual 2.1 (FSM, *State*) + 4.2, 5.1 + Harel |
+| **2.3 Programação estruturada e orientada a objetos** | Estruturada; orientada a objetos; objetos em Lua; herança × composição | atual 2.2.1 a 2.2.3 + 4.2 |
+| **2.4 Padrões de projeto** | O que é um padrão; *Observer* com os seus custos (síncrono, ordem, cadeia difícil de seguir, pesado e rígido, preferir o explícito); *Flyweight* e *Type Object*; *Component*; *Command*, *Event Queue* e *Object Pool*, em uma ou duas frases cada | atual 2.2.4 + 3.2, 3.6, 4.2, 4.4, 5.3 |
+| **2.5 Eventos, corrotinas e a pilha** | Sem mudança | atual 2.3 |
+| **2.6 Concorrência estruturada** | Sem mudança, exceto que "marcar e retirar" passa a remeter à 2.1 | atual 2.4 |
+| **2.7 Programação síncrona** | Hipótese de sincronismo, difusão, paralelo, preempção (abortar ou suspender), aborto forte; Esterel proíbe compartilhar variáveis; Harel sobre o Esterel (decisões parecidas com as dos *statecharts*; quem não está atento perde o evento); limites da hipótese; Céu: ordem léxica, verificação de acessos conflitantes, custo da generalidade | atual 2.5 + 3.5, 5.4, 3.1 + Harel |
+| **2.8 Padrões de controle e critérios de comparação** | O estudo do Pingus: método, os cinco padrões com a definição de cada e os resultados; os critérios de Sebesta, com a expressividade, as relações entre eles e a naturalidade (árvore binária). É o quadro de análise que os Caps. 4 e 5 usam | 4.5, 5.1 a 5.5, 3.2 + a menção atual da 2.1 e da 2.2 |
+
+**O fio do capítulo.** O laço e o retorno a cada quadro (2.1) levam ao
+estado em campos e às máquinas de estados (2.2). Os paradigmas e padrões
+(2.3 e 2.4) mostram como a orientação a objetos organiza isso. Os eventos,
+as corrotinas e a concorrência estruturada (2.5 e 2.6) devolvem a pilha e
+amarram o tempo de vida. A programação síncrona (2.7) junta a preempção e a
+difusão, que é onde Harel liga os *statecharts* ao Esterel. A 2.8 fecha com
+o quadro de comparação.
+
+**Borda e nível.** Na 2.2, os termos aparecem como nome nosso para a
+distinção de Harel entre "in state" (um intervalo) e "entered/left state"
+(instantes). A 2.7 traz a observação dele sobre o Esterel. Na 5.4, o achado
+passa a se apoiar nessas duas passagens.
+
+## 3. Os outros capítulos
+
+**Cap. 1.** Muda só o parágrafo que apresenta os capítulos, com as novas
+seções do Cap. 2.
+
+**Cap. 3 (Atmos).** Continua descrevendo a linguagem.
+- **3.1:** sai o parágrafo do custo da generalidade, que vai para a 2.7.
+  Fica uma frase: "o Atmos fica do lado da generalidade (Seção 2.7)".
+- **3.2:** o *Component* e os padrões do Pingus passam a ser remissões, sem
+  redefinir.
+- **3.5:** o aborto forte remete à 2.7. Entra uma frase sobre o `toggle`: é
+  a suspensão, e ao religar a tarefa continua de onde parou, que é o
+  histórico profundo da 2.2.
+- **3.6:** o custo do *Observer* remete à 2.4. O `defer` aparece como a
+  ação de saída da 2.2, numa frase.
+
+**Cap. 4 (implementações).** Só aplicação.
+- **4.2 e 4.3:** as frases que definem o superestado, as máquinas
+  concorrentes, o *Observer* síncrono, os cuidados da atualização, a herança
+  e os padrões não usados viram remissões curtas, mantendo o que é do jogo:
+  - o Escape é a transição de superestado (2.2);
+  - o pinguim é um produto ortogonal (2.2).
+- **4.4:** a definição de determinismo e o *Command* remetem à 2.1 e à 2.4.
+- **4.5:** deixa de apresentar os padrões e os critérios, que estão na 2.8,
+  e passa a se chamar "Métricas". Diz o que se mede (linhas, decisões,
+  estado) e como se conta.
+
+**Cap. 5 (resultados).** Só resultados e discussão.
+- **5.1:** sem redefinir o superestado nem o autômato com pilha. O Pingus
+  aparece como comparação ("como no estudo do Pingus, Seção 2.8").
+- **5.2:** os números do Pingus (0,89; a redução desprezível) são citados
+  como comparação, já apresentados na 2.8.
+- **5.3:** as críticas de Nystrom ao *Observer* ficam na 2.4. Aqui, só a
+  aplicação ao jogo.
+- **5.4:**
+  - a definição de expressividade e a árvore binária ficam na 2.8;
+  - o *Double Buffer*, o Esterel e o Céu ficam na 2.1 e na 2.7;
+  - o limite do estado compartilhado passa a se apoiar em Harel (2.2 e 2.7);
+  - o `defer` com `emit` aparece como a ação de saída;
+  - o histórico do `toggle` entra numa frase, como algo que não é limite.
+- **5.5:** Sebesta e o passo fixo viram remissões.
+
+**Caps. 6 e 7.** Fora deste plano. O Cap. 6 (relacionados) vem depois, com o
+Pingus como trabalho mais próximo, o 7GUIs e o Trio, e passa a ter base,
+porque o Pingus já estará apresentado na 2.8.
+
+## 4. Tamanho
+
+- **Cap. 2:** cresce umas 3 páginas. As principais parcelas são Harel (~0,7),
+  as extensões de Nystrom (~0,4), os padrões (~0,6), a 2.7 (~0,4) e a 2.8
+  (~1). Vai de ~12 para ~15 páginas.
+- **Caps. 3 a 5:** perdem umas 2 páginas com as remissões.
+- **Saldo:** +1 a +1,5 página no total, que hoje tem 50.
+
+## 5. Ordem de execução
+
+1. Reescrever o Cap. 2: mover os trechos, conferindo cada frase na fonte
+   (Nystrom, Harel, Pingus, Sebesta, Esterel, Céu) e trocando os exemplos do
+   jogo pelos das fontes.
+2. Trocar as definições dos Caps. 3 a 5 por remissões, sem perder
+   informação. Conferir as listagens e as linhas citadas.
+3. Ajustar o Cap. 1 e os rótulos das seções (`\label`), por causa das
+   referências cruzadas.
+4. Compilar e conferir: referências indefinidas, páginas, faixas em branco,
+   Resumo e Abstract.
+5. Atualizar o esqueleto e os docs; zip, PDF e pasta do que mudou; commit.
+
+## 6. Decisões para o usuário
+
+1. **A 2.8 como seção nova** (Pingus e Sebesta juntos, como quadro de
+   análise), em vez de espalhar o Pingus pela 2.1 e o Sebesta pela 2.3.
+   Recomendo a seção nova: dá um lugar claro aos critérios, e a 4.5 vira só
+   "Métricas".
+2. **Os resultados do Pingus (números) na 2.8,** e não no Cap. 6.
+   Recomendo a 2.8: o Cap. 5 compara com eles, e eles precisam estar antes.
+   O Cap. 6 discute só a relação com este trabalho.
+3. **O Cap. 2 crescer para ~15 páginas** (o esqueleto previa de 10 a 12).
+4. **A 2.2.4 virar seção própria (2.4 Padrões de projeto),** porque passa a
+   ter seis padrões.
