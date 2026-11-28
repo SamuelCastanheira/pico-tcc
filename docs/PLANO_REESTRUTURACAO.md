@@ -1,7 +1,9 @@
 # Plano de reestruturação do TCC
 
-Plano de 28/11/2026, feito a partir do alterado_30. Ainda não foi aplicado:
-espera a validação do usuário.
+Plano de 28/11/2026, feito a partir do alterado_30. **Aplicado no
+alterado_31**, com as recomendações das quatro decisões da seção 6 (a 2.8
+como seção nova; os números do Pingus na 2.8; o Cap. 2 maior; a 2.4 como
+seção). Diferenças em relação ao plano estão no fim, em "Como foi aplicado".
 
 **O problema.** Muitos conceitos e referências aparecem pela primeira vez
 depois da fundamentação: nos Caps. 3, 4 e 5 há cerca de 40 frases com
@@ -197,3 +199,35 @@ fora.
 3. **O Cap. 2 crescer para ~15 páginas** (o esqueleto previa de 10 a 12).
 4. **A 2.2.4 virar seção própria (2.4 Padrões de projeto),** porque passa a
    ter seis padrões.
+
+## Como foi aplicado (alterado_31)
+
+- **Cap. 2:** oito seções, como no plano. Rótulos novos: `sec:estados` (2.2)
+  e `sec:quadro` (2.8). Os antigos foram mantidos, e a 2.4 continua com
+  `sec:padroes`. Harel entrou em `ref.bib` como `harel-statecharts`, sem o
+  número do fascículo, que o PDF não mostra.
+- **Fontes:** cada frase movida foi conferida de novo:
+  - Nystrom: determinismo, máquinas concorrentes (n × m e "crude if
+    tests"), *Component*, *Event Queue*, *Object Pool* com coletor de lixo,
+    *Double Buffer*;
+  - Harel: as páginas 233, 235, 238, 242–243, 253–258, 265 e 270;
+  - o estudo do Pingus: as frases que definem os cinco padrões; as 5 de 16
+    ações; as variáveis de estado; os contêineres de C++ × o tempo de vida
+    léxico;
+  - Sebesta.
+- **Esterel ter linguagem hospedeira:** também passou para a 2.7, porque
+  aparecia só no Cap. 3.
+- **A Figura 2 foi dividida em duas.** Com os três painéis, ocupava ~80% de
+  uma página e atrasava as listagens da 4.2: a barreira de floats antes da
+  4.3 deixava um terço da página em branco. Agora:
+  - **Figura 2** (`fig:maquinas`): a rodada do Dojo e a praça como
+    superestado;
+  - **Figura 3** (`fig:regioes`): o Bean Counters como produto ortogonal,
+    logo depois do parágrafo das máquinas concorrentes.
+- **Teste novo:** `tests/atmos/toggle_historico.atm`, citado em nota na 3.5
+  (o `toggle` continua de onde parou, como o H*).
+- **Resultado:** 53 páginas, contra 50 antes. O Cap. 2 tem 11 páginas
+  (3 a 13). Sem erros, sem referências indefinidas e sem faixas em branco
+  no meio dos capítulos, exceto ~4 linhas na página de abertura do Cap. 3
+  (as Listagens 3.1 e 3.2 não cabem nela, mesmo com `!htbp`).
+

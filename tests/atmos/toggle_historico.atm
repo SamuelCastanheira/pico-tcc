@@ -1,0 +1,19 @@
+;; O toggle suspende uma tarefa sem abortá-la: religada, ela continua de onde
+;; parou, como o histórico profundo (H*) dos statecharts de Harel. O watching,
+;; ao contrário, aborta o corpo, que recomeça do início numa próxima volta.
+;; Uso: atmos tests/atmos/toggle_historico.atm
+;; Saída: t: etapa 1 / t: etapa 2 / t: etapa 3
+;; (o :passo emitido com t desligada é ignorado; ao religar, t segue da etapa 2)
+
+pin t = spawn {
+    print("t: etapa 1")
+    await :passo
+    print("t: etapa 2")
+    await :passo
+    print("t: etapa 3")
+}
+emit :passo           ;; t vai à etapa 2
+toggle t(false)
+emit :passo           ;; t desligada: não reage
+toggle t(true)
+emit :passo           ;; t continua de onde parou e vai à etapa 3
