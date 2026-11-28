@@ -339,6 +339,26 @@
 % a do roteiro), 2, 3 e 7: 40 execuções, todos os quadros iguais. O
 % spawn_no_quadro e o par Lua x Atmos das fases dos puffles ficam para o
 % Cap. 5.]
+% [27/11, alterado_20, a pedido do usuário: sem histórico do código (saiu a
+% seção da revisão segundo Nystrom, com as dívidas e a tabela das
+% adequações); as duas versões organizadas pelos padrões, cada um com o
+% código, a implicação e o achado; a Figura fig:maquinas, em TikZ sem
+% biblioteca extra, com a rodada do Dojo e as duas máquinas concorrentes do
+% pinguim, e em cada estado onde ele fica nas duas versões (campo em Lua,
+% linha de código em Atmos); a versão Atmos ampliada. Cinco seções (sec:jogo,
+% sec:versao-lua, sec:versao-atmos, sec:equivalencia, sec:criterios) e dez
+% listagens: lst:telas (Centro e Jogo: State com objetos, superestado do
+% Escape, clique só na fase da praça), lst:dojo-lua (o lst:dojo-ripping do
+% listagens_tcc.tex), lst:pinguim-lua (máquinas concorrentes, testes
+% grosseiros no estado da outra, entrada e saída em lugares diferentes,
+% avisos), lst:bean-lua (aviso no meio do passo e ordem do passo), lst:tipos,
+% lst:menu, lst:pinguim-atmos (toggle, await 2s, watching, abort,
+% await(false)), lst:bean-atmos, lst:env-pico e lst:roteiro. Saíram a
+% listagem do harness e a tabela dos roteiros. Achados no texto: stack
+% ripping e ordem semântica no Lua; prédios vivos durante o minigame,
+% coordenação por eventos, emit síncrono e alcance do emit no Atmos. Nystrom
+% conferido também em "crude if tests" (State, máquinas concorrentes) e nas
+% máquinas hierárquicas. Continua com 10 p. (26 a 35).]
 % =============================================================================
 
 \section{O jogo Ilha Geladeira}
@@ -386,8 +406,14 @@
 % =============================================================================
 
 \section{Comparação por padrão}
-% Um parágrafo e um par de trechos (ou diagrama) por linha da tabela 6.3 do
-% ANALISE_TCC.md e do PADROES.md:
+% [27/11] O Cap. 4 (alterado_20) já apresenta as duas versões padrão por
+% padrão, com os diagramas da Figura fig:maquinas e os achados. Aqui, não
+% repetir: uma síntese curta (tabela padrão x onde fica o estado em cada
+% versão), remetendo às listagens do Cap. 4, e o que só a comparação mostra
+% (P3 plataforma, P4 praça, a pilha de estados do Centro, spawn_no_quadro e
+% as fases dos puffles nas duas versões).
+% Plano original: um parágrafo e um par de trechos (ou diagrama) por linha
+% da tabela 6.3 do ANALISE_TCC.md e do PADROES.md:
 % P1 Dojo, rodada (estado em campos x posição no código).
 % P2 Bean Counters, pinguim atordoado (entrada e saída do estado separadas x
 %    uma acima da outra com await 2s).

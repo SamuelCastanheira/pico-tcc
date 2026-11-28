@@ -522,24 +522,29 @@ e só precisa virar texto.
     `TODO` nessa seção).
   - Na `ref.bib`, o `atmos-manual` ganhou o commit `a06998a` e a nova data
     de acesso; o TODO da versão saiu.
-- [x] **4. Metodologia e implementações** (rascunho de 27/11, no zip
-  `TCC___Samuel_alterado_19`, feito a partir do download do projeto do
-  orientador; ~10 p., dez listagens, uma figura e duas tabelas; detalhes no
-  `esqueleto_tcc.tex`):
+- [x] **4. Metodologia e implementações** (rascunho de 27/11; versão atual
+  no zip `TCC___Samuel_alterado_20`, feito a partir do download do projeto
+  do orientador; ~10 p., dez listagens e duas figuras; detalhes no
+  `esqueleto_tcc.tex`). A pedido do usuário, sem histórico do código: as
+  versões aparecem como estão, pelos padrões, com implicações e achados:
   - [x] 4.1 O jogo, com a figura das seis telas (capturas de `docs/imgs/`
     reduzidas), e o pico-sdl;
-  - [x] 4.2 A versão Lua: `Objeto`, as duas formas do *State* (`lst:jogo`,
-    `lst:tonto`), o *Observer* (`lst:observer`), a ordem do passo
-    (`lst:bean-tempo`), *Type Object* e *Flyweight* (`lst:tipos`), a herança
-    e os padrões que o jogo não usa;
-  - [x] 4.3 A versão Atmos: telas como tarefas (`lst:menu`), componentes,
-    uma tarefa por preocupação (`lst:bean-atmos`) e o porquê do ambiente
-    próprio (`lst:env-pico`);
-  - [x] 4.4 Revisão segundo Nystrom (Tabela `tab:revisao`);
-  - [x] 4.5 Equivalência por replay (`lst:harness`, `lst:roteiro`, Tabela
-    `tab:roteiros`), reconferida em 27/11: 40 execuções, todos os quadros
-    iguais;
-  - [x] 4.6 Critérios: os cinco padrões do Pingus, as métricas e a
+  - [x] 4.2 A versão Lua: hierarquia de despacho e retorno a cada quadro;
+    *State* com objetos e superestado do Escape (`lst:telas`); a rodada do
+    Dojo com enumeração e prazo (`lst:dojo-lua`) e as máquinas concorrentes
+    do pinguim (`lst:pinguim-lua`), com os diagramas da Figura
+    `fig:maquinas`; o *Observer* síncrono e a ordem semântica do passo
+    (`lst:bean-lua`); *Type Object* e *Flyweight* (`lst:tipos`); herança e
+    padrões que o jogo não usa;
+  - [x] 4.3 A versão Atmos: telas como tarefas (`lst:menu`), continuação e
+    superestado estruturais, os prédios vivos durante o minigame, os
+    estados como posições no código, o pinguim em tarefas coordenadas por
+    eventos (`lst:pinguim-atmos`), *pools*, `abort` e `await(false)`
+    (`lst:bean-atmos`), componentes, `emit` síncrono e alcance, e o porquê
+    do ambiente próprio (`lst:env-pico`);
+  - [x] 4.4 Equivalência por replay (`lst:roteiro`), reconferida em 27/11:
+    40 execuções, todos os quadros iguais;
+  - [x] 4.5 Critérios: os cinco padrões do Pingus, as métricas e a
     confiabilidade pelos erros encontrados.
 - [ ] **5. Resultados e discussão**
   - [ ] por padrão, com os pares Lua × Atmos da seção 6.3 (material pronto:
