@@ -1,0 +1,41 @@
+;; await(t) acorda quando a tarefa t termina normalmente, mas não quando ela
+;; é abortada (atmos-lang dev-4, CLI v0.8). O manual distingue "termina" de
+;; "é abortada" (o defer roda nos dois casos), e o await de uma tarefa só fala
+;; em término: é intencional? Para saber que uma tarefa morreu por aborto, o
+;; que funciona é um defer com emit (caso 3).
+;; Uso: atmos tests/atmos/await_tarefa_abortada.atm
+;; Saída observada: q: terminou normalmente / B: soube que q terminou /
+;;                  r: defer (abortada) / D: recebeu :morreu / fim
+;; (C nunca imprime.)
+
+;; 1. término normal: B acorda
+pin q = spawn {
+    await :x
+    print("q: terminou normalmente")
+}
+spawn {
+    await(q)
+    print("B: soube que q terminou")
+}
+emit :x
+
+;; 2. aborto: C não acorda
+pin r = spawn {
+    defer {
+        print("r: defer (abortada)")
+        emit @(:global) :morreu
+    }
+    await(false)
+}
+spawn {
+    await(r)
+    print("C: soube que r foi abortada")      ;; nunca
+}
+
+;; 3. o defer com emit avisa quem espera
+spawn {
+    await :morreu
+    print("D: recebeu :morreu")
+}
+abort(r)
+print("fim")
