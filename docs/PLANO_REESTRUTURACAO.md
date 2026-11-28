@@ -126,6 +126,28 @@ seções do Cap. 2.
 Pingus como trabalho mais próximo, o 7GUIs e o Trio, e passa a ter base,
 porque o Pingus já estará apresentado na 2.8.
 
+## 3.1 Onde os *statecharts* voltam depois do Cap. 2
+
+Os *statecharts* não ficam só na fundamentação: viram a lente que lê as
+máquinas de estados das duas versões. Cada conceito de Harel volta assim:
+
+| Conceito (Harel, Seção 2.2) | Onde volta | O que diz |
+|---|---|---|
+| Superestado: uma transição vale para todos os subestados (p. 235) | 4.2, 4.3, 5.1 | O Escape da praça é a transição de superestado: no Lua, um teste antes do repasse; no Atmos, o `watching` em volta do laço. O pinguim da praça tem três níveis aninhados, e a prioridade entre as saídas é a do aninhamento |
+| Ortogonalidade: regiões paralelas, linha tracejada, o produto evita n × m (p. 242–243) | 4.2, 4.3, Figura 2b | O pinguim do Bean Counters é um produto ortogonal: no Lua, pares de campos; no Atmos, uma tarefa por região. A Figura 2b já separa as regiões com a linha tracejada de Harel, e a legenda passa a dizer isso |
+| Difusão: um evento gerado num componente dispara transições noutro, no mesmo instante (p. 256–257) | 4.3, 5.3 | `:pinguim.atordoado` e `:pinguim.recuperado`; no Lua, o observador faz o papel |
+| Espera por tempo, "2 sec in ..." (p. 253–254) | 4.3 | O `await 2s` é a espera por tempo de Harel; no Lua, o `Temporizador` |
+| Ações de saída (p. 257) | 3.6, 5.4 | O `defer` é a ação de saída de um estado; com `emit`, garante a saída mesmo no aborto |
+| Histórico H e H\* (p. 238) | 3.5, 5.4 | O `watching` reentra pelo estado inicial (sem histórico); o `toggle` é o H\* (continua de onde parou). Não é limite; o histórico raso não tem construção direta. No Lua, o histórico vem de graça enquanto o objeto existe |
+| "in state" (intervalo) × "entered/left state" (instantes) (p. 265) e, sobre o Esterel, quem não está atento perde o evento (p. 270) | 5.4, Tabela 6 | É a base com fonte do limite do estado compartilhado: o Atmos não tem "in state", e o estado guardado como posição só pode ser anunciado. Os termos "borda" e "nível" ficam como nome nosso para essa distinção |
+| Tabela-síntese (5.1) | 5.1 | A linha "Máquinas de estados" ganha a correspondência com Harel (superestado, regiões, difusão) |
+
+O cuidado continua: os *statecharts* são um formalismo visual de
+especificação, não uma linguagem. O texto diz que o código Atmos *expressa
+como texto* a hierarquia, a ortogonalidade e a difusão que Harel desenha, e
+marca isso como leitura nossa. Os *SyncCharts* e a semântica formal ficam
+fora.
+
 ## 4. Tamanho
 
 - **Cap. 2:** cresce umas 3 páginas. As principais parcelas são Harel (~0,7),
