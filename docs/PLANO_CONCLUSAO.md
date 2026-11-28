@@ -1,7 +1,11 @@
 # Plano do Cap. 7 (Conclusão)
 
-Plano de 28/11/2026, a partir do alterado_31. Ainda não foi aplicado:
-espera a validação do usuário.
+Plano de 28/11/2026, a partir do alterado_31. **Aplicado no alterado_32**
+com as recomendações: a pergunta e os quatro objetivos entraram na
+Introdução; a conclusão ficou em texto corrido, com cerca de 1,8 página, e
+com a frase de fecho; o Cap. 6 continua por escrever. Uma frase foi
+corrigida em relação ao plano: o teste de sensibilidade mostrou a ordem do
+passo, e não a remoção das entidades.
 
 ## Premissas
 
