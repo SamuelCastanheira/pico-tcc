@@ -1,0 +1,81 @@
+;; Estado guardado como posição só sai da tarefa como borda (evento).
+;;
+;; O "pinguim" fica atordoado entre :atordoado e :recuperado. Quem depende
+;; desse estado não pode consultá-lo: só fica sabendo pelos eventos, e só se
+;; estiver esperando no instante do emit. O teste mostra o caso que funciona
+;; (A) e as quatro falhas: quem nasce depois (B), quem está noutra posição
+;; (C), quem está fora do alcance (D) e a saída que não é emitida (E). O
+;; remédio é publicar o estado também como dado (o campo "tonto" de pub),
+;; que quem nasce depois consulta (B2).
+;; Uso: atmos tests/emit/estado_borda.atm   (docs/ESTADO_COMPARTILHADO.md)
+
+task Pinguim () {
+    set pub = [tonto = false]
+    loop {
+        await :atinge
+        set pub.tonto = true
+        emit @(:global) :atordoado
+        await :passa                ;; o tempo do estado (2 s no jogo)
+        set pub.tonto = false
+        emit @(:global) :recuperado
+    }
+}
+
+task Dependente (nome) {
+    loop {
+        await :atordoado
+        print("  " ++ nome ++ ": parou (recebeu atordoado)")
+        await :recuperado
+        print("  " ++ nome ++ ": voltou (recebeu recuperado)")
+    }
+}
+
+pin pinguim = spawn Pinguim()
+
+print("1. quem esperava recebe a entrada e a saída")
+spawn Dependente("A")
+emit :atinge
+emit :passa
+
+print("2. quem nasce depois não sabe")
+emit :atinge                        ;; o pinguim fica atordoado de novo
+spawn Dependente("B")
+print("  B: nasceu com o pinguim atordoado e não sabe (espera atordoado)")
+spawn {
+    print("  B2: consulta o dado: tonto = " ++ tostring(pinguim.pub.tonto))
+}
+emit :passa
+print("  B: perdeu a saída também, porque ainda esperava a entrada")
+
+print("3. quem está noutra posição perde o evento")
+spawn {
+    await :outra_coisa              ;; ocupado com outra coisa
+    print("  C: terminou a outra coisa; agora espera recuperado")
+    await :recuperado
+    print("  C: voltou")
+}
+emit :atinge                        ;; C não está esperando atordoado
+emit :passa                         ;; nem recuperado
+emit :outra_coisa
+print("  C: ficou esperando um recuperado que já passou")
+
+print("4. quem está fora do alcance nunca recebe")
+spawn {
+    pin dentro = spawn {
+        await :aviso
+        print("  dentro: recebeu o aviso")
+    }
+    emit @(dentro) :aviso           ;; aviso dirigido a uma tarefa só
+}
+spawn {
+    await :aviso
+    print("  D: recebeu o aviso")   ;; nunca
+}
+print("  D: não recebeu o aviso dirigido à outra tarefa")
+
+print("5. a saída pode não ser emitida")
+spawn Dependente("E")
+pin outro = spawn Pinguim()
+emit @(outro) :atinge               ;; só este pinguim é atingido
+abort(outro)                        ;; abortado no meio do estado
+print("  E: o pinguim foi abortado atordoado; o recuperado nunca sai")
