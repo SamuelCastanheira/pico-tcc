@@ -739,6 +739,95 @@ O que entra em cada categoria:
 - **Limite:** uma local redeclarada a cada volta de um laço, como o `ponto`
   da praça, não é alterada por `set` e não entra.
 
+#### Os nomes de cada categoria, por programa (para o orientador e a banca)
+
+Saída de `python3 tools/metricas.py --listas`, com o código do commit
+`0ed3499`, organizada por papel. Cada linha põe lado a lado o que faz o mesmo
+papel nas duas versões.
+- **Dados que mudam:** o estado alterado que não é controle de fase.
+- **Controle:** os nomes que a regra `CONTROLE` do script separa.
+- **Dados fixos:** os campos Lua atribuídos só no `init`. No Atmos, o mesmo
+  papel é das constantes (`val`) e dos parâmetros das tarefas, que nenhuma
+  das duas contagens inclui.
+- **Fora da contagem:** as locais de uma só chamada ou reação, temporárias
+  como as locais de um método Lua.
+
+**Fluxo de telas** (`main.lua`, `jogo.lua` × `main.atm`): dados 2 × 2,
+controle 2 × 0.
+
+| Papel | Lua | Atmos |
+|---|---|---|
+| dados que mudam | `self.moedas`, `self.cor_pinguim` (campos do `Jogo`) | globais `moedas`, `cor_pinguim` (criadas no `main.atm`) |
+| controle | `self.tela` (a tela corrente, padrão *State*), `self.fim` | — (a tela corrente é a posição no `loop` do `main.atm`; o fim é o `break()`) |
+| à parte | globais de configuração `pico`, `package.path`; locais do laço de jogo `antes`, `atraso` (`main.lua`) | globais de configuração `pico`, `package.path`; o laço de jogo está no `ambiente.lua`, fora da contagem |
+
+**Menu e personalização:** nada muda depois da criação nas duas versões.
+
+| Papel | Lua | Atmos |
+|---|---|---|
+| dados fixos | menu: `self.botoes`, `self.fundo`, `self.jogo`, `self.logo`; personalização: `self.fundo`, `self.jogo`, `self.r_pinguim`, `self.voltar` | (constantes e parâmetros) |
+| alterado fora do próprio programa | a personalização chama `jogo:escolhe_cor` | a personalização faz `set cor_pinguim` direto na global |
+
+**Praça** (`centro.lua`, `pinguim.lua`, `predio.lua` × os `.atm`): dados
+7 × 7, controle 2 × 0.
+
+| Papel | Lua | Atmos |
+|---|---|---|
+| dados que mudam | `self.destino`, `self.ponto`, `self.vel`, `self.rect.x`, `self.rect.y`, `self.hitbox.x`, `self.hitbox.y` | `pub.dest`, `d` (vetor até o ponto), `vel`, `pub.rect.x`, `pub.rect.y`, `pub.hitbox.x`, `pub.hitbox.y` |
+| controle | `self.fase` (`"praca"` ou `"minigame"`), `self.atual` (o objeto da fase) | — (as fases são o `await Pinguim(...)` e o `await` do minigame no laço do `Centro`) |
+| dados fixos | `self.fundo`, `self.hitbox`, `self.jogo`, `self.moeda`, `self.predios`, `self.rect` | (constantes e parâmetros) |
+| alterado fora do próprio programa | o `Centro` chama `jogo:ganha_moedas` | o `Centro` faz `set moedas = moedas + ...` direto na global |
+| fora da contagem | — | `setor` (local da `func get_direcao`) |
+
+Observação: o `ponto` do Atmos é uma `var` redeclarada a cada clique, nunca
+alterada por `set`, e por isso não entra; o `d` faz o papel mais próximo.
+
+**Dojo** (`dojo.lua`, `carta.lua` × `dojo.atm`, `carta.atm`): dados 4 × 3,
+controle 6 × 0.
+
+| Papel | Lua | Atmos |
+|---|---|---|
+| dados que mudam | `self.vitorias`, `self.derrotas`, `self.rect` (posição da carta na mão), `self.resultado` (resultado guardado na carta) | `player_wins`, `enemy_wins`, `c.pub.rect` (o Dojo reposiciona a carta) |
+| controle | `self.fase` e `self.prazo_resultado` (a rodada), `self.rodada`, e na carta `self.estado`, `self.prazo`, `self.viva` | — (a rodada é o `loop in num_cartas` com as duas esperas; a carta fica na mão até o `:present` e termina com o `watching(r.dur)`, a duração que o Dojo manda, 2 s) |
+| dados fixos | `self.batalha`, `self.dono`, `self.fundo`, `self.mao`, `self.tipo` | (constantes e parâmetros) |
+| fora da contagem | — | `i` (`func ordenaCartas`), `usadas` (`func sorteiaCartas`); no Lua, o mesmo `usadas` é local de método |
+
+Observação: no Atmos, o resultado da carta chega no evento
+`:present [resul = ...]` e fica no `val r` da tarefa da carta
+(`carta.atm:24`), não como estado alterado; no Lua, a carta passa de
+`estado = "mao"` a `"jogada"` e guarda o `resultado` (`carta.lua:51-52`).
+
+**Bean Counters** (6 arquivos de cada lado): dados 11 × 13, controle 9 × 0.
+
+| Papel | Lua | Atmos |
+|---|---|---|
+| dados que mudam | `self.placar`, `self.carga`, `self.dir`, `self.img`, `self.vidas`, `self.qnt` (pilha), `self.t` (carga), `self.rect.x`, `self.rect.y`, `self.rect.h`, `self.hitbox.x` | `score`, `carga`, `dir`, `img`, `pub.vidas`, `pub.qnt`, `t`, `pub.rect.x`, `pub.rect.y`, `pub.rect.h`, `pub.hitbox.x`, e ainda `pub.rect` e `pub.hitbox` (retângulos trocados inteiros) |
+| controle | `self.estado` e `self.prazo_tonto`, `self.acesso` e `self.prazo_bloqueio`, `self.lancador` e `self.prazo_lancamento`, `self.fase` e `self.prazo_fim`, `self.viva` (cargas) | — (`await 2s`, `toggle ... await 250ms`, `watching :pinguim.atordoado`, `await 0.5s`; a carga termina e sai da *pool*) |
+| dados fixos | `self.caminhao`, `self.cargas`, `self.destino`, `self.fundo`, `self.giro0`, `self.hitbox`, `self.lancamento`, `self.max`, `self.neve`, `self.observador`, `self.pilhas`, `self.pinguim`, `self.plataforma`, `self.rect`, `self.tipo`, `self.vel`, `self.y` | (constantes e parâmetros) |
+| fora da contagem | — | `x` (local de uma reação ao `:clock`) |
+
+Observação: `self.lancador` é atribuído e nunca lido (seção 6.4).
+
+**Pega Puffles** (`pega_puffles.lua`, `puffle.lua` × os `.atm`): dados 5 × 5,
+controle 1 × 2.
+
+| Papel | Lua | Atmos |
+|---|---|---|
+| dados que mudam | `self.capturados`, `self.fugiram`, `self.direcao`, `self.rect.x`, `self.rect.y` | `num_capturados`, `num_fugiram`, `direcao`, `pub.rect.x`, `pub.rect.y` |
+| controle | `self.viva` (o puffle que fugiu) | `pub.fugiu` (a mesma marca), `decorrido` (relógio dos 100 s, porque o tempo restante aparece na tela) |
+| dados fixos | `self.cercado`, `self.fundo`, `self.img`, `self.paredes`, `self.puffles`, `self.rect`, `self.relogio` (um `Temporizador`, cujo contador interno aparece em utilitários) | (constantes e parâmetros) |
+| fora da contagem | — | `d` (`func slide_cerca`), `passo` (local de uma reação a `:puffle.anda`) |
+
+**Utilitários e componentes:** controle 1 × 0.
+
+| Papel | Lua | Atmos |
+|---|---|---|
+| controle | `self.decorrido` (o contador de todo `Temporizador`: é a máquina dos prazos do Lua) | — (as esperas são do *runtime* do Atmos) |
+| dados fixos | `self.duracao`, `self.id`, `self.img`, `self.img_hover`, `self.rect` | (constantes e parâmetros) |
+| fora da contagem | — | `img` (local de uma reação ao `:draw`, em `Image_Hover`) |
+
+**Totais:** dados que mudam 29 × 30; controle 21 × 2; total 50 × 32.
+
 Construções de concorrência no Atmos:
 
 | Programa | spawn | await | watching | par | loop on | toggle | emit | tasks/pin | abort |
