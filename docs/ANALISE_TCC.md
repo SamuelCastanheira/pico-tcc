@@ -857,9 +857,8 @@ O que entra em cada coluna:
   - `pinguim.lua:89`;
   - `botao.lua:26`;
   - `carta.lua:64` e `:68`;
-  - `dojo.lua:24`;
-  - `puffle.lua:37` e `:39`;
-  - mais uma.
+  - `dojo.lua:24` e `:25`;
+  - `puffle.lua:37` e `:39`.
 - **Testes, no Atmos:** `if`, também em expressão; cada braço de `ifs` e de
   `match`, sem o `else`; o `until`/`while` que sai de um laço ou filtra um
   `loop ... on`.
