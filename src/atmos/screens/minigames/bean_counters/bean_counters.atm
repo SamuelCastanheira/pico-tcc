@@ -60,7 +60,7 @@ task BeanCounters() {
                     }
                 }
             }
-            await 2s
+            await :pinguim.recuperado   ;; parado até o pinguim se recuperar
         }
     }
 

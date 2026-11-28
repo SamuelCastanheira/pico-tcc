@@ -44,7 +44,9 @@ task Pinguim(rect, hitbox, cargas, plataforma, jogo) {
     }
 
     ;; cargas: café com espaço é coletado; café com o pinguim cheio, ou
-    ;; objeto, derruba (perde vida e fica 2 s atordoado)
+    ;; objeto, derruba (perde vida e fica 2 s atordoado). O estado atordoado
+    ;; é esta espera de 2 s: só aqui se sabe quanto dura, e o pinguim avisa a
+    ;; entrada (:pinguim.atordoado) e a saída (:pinguim.recuperado)
     spawn {
         loop ret on :collided until (it.oth.pub.id != :Plataforma) {
             if ret.oth.pub.tipo.cafe && (carga < carga_maxima) {
@@ -62,6 +64,7 @@ task Pinguim(rect, hitbox, cargas, plataforma, jogo) {
                 await 2s
                 set img = img_carga(carga)
                 set pub.rect.h = 0.25
+                emit @(jogo) :pinguim.recuperado
             }
         }
     }
@@ -83,7 +86,8 @@ task Pinguim(rect, hitbox, cargas, plataforma, jogo) {
         }
     }
 
-    ;; movimento contínuo; mais carga, mais devagar; parado se atordoado
+    ;; movimento contínuo; mais carga, mais devagar; parado do atordoamento
+    ;; até a recuperação (o watching aborta o laço, que recomeça do zero)
     spawn {
         loop {
             watching :pinguim.atordoado {
@@ -97,7 +101,7 @@ task Pinguim(rect, hitbox, cargas, plataforma, jogo) {
                     }
                 }
             }
-            await 2s
+            await :pinguim.recuperado
         }
     }
 
