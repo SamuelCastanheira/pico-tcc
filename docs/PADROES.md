@@ -40,9 +40,16 @@ Caminhos relativos a `src/lua/` e `src/atmos/`. Estado do código em
 
 Não aparecem: Command, Event Queue (o `emit` do Atmos é síncrono, não uma
 fila), Spatial Partition (o empurrão dos puffles compara todos com todos),
-Double Buffer (feito pelo pico-sdl: `clear`, desenhos, `present`), Bytecode,
+Double Buffer da imagem (feito pelo pico-sdl: `clear`, desenhos, `present`), Bytecode,
 Service Locator, Data Locality, Dirty Flag. Vale citar no texto que a
 ausência é coerente com o tamanho do jogo.
+
+O *Double Buffer* do **estado** aparece, em pequena escala, no Pega Puffles:
+as duas fases de cada passo (todos calculam a direção, depois todos andam)
+fazem com que cada puffle decida com as posições do passo anterior, como os
+atores do capítulo de Nystrom. É feito por fases, e não com duas cópias do
+estado, nas duas versões (`DUVIDAS_LEITURA.md`, *Update Method* 6; TCC, 5.4).
+
 
 ---
 
