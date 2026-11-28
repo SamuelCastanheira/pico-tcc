@@ -27,10 +27,6 @@ function Pinguim:init (jogo, predios)
     self.destino = false    -- id do prédio escolhido
 end
 
-function Pinguim:escolhe_destino (id)
-    self.destino = id
-end
-
 -- devolve o id do prédio quando o pinguim chega nele
 function Pinguim:tempo (dt)
     for _, p in ipairs(self.predios) do
@@ -60,9 +56,15 @@ function Pinguim:distancia (p)
     return Vetor.magnitude(Vetor.subtract(p, self.rect))
 end
 
--- cada clique dá um novo ponto e uma nova direção
+-- o prédio clicado vira o destino; cada clique dá um novo ponto e uma nova
+-- direção
 function Pinguim:evento (e)
     if e.tag ~= 'mouse.button.dn' then return end
+    for _, p in ipairs(self.predios) do
+        if p:clicado(e) then
+            self.destino = p.id
+        end
+    end
     local ponto = pico.get.mouse('%')
     local delta = Vetor.subtract(ponto, self.rect)
     self.vel = Vetor.multiply(Vetor.normalize(delta), VELOCIDADE)

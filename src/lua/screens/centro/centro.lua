@@ -70,11 +70,6 @@ end
 
 -- devolve "MENU" com Escape, de qualquer fase
 function Centro:evento (e)
-    for _, p in ipairs(self.predios) do
-        if self.fase == "praca" and p:clicado(e) then
-            self.atual:escolhe_destino(p.id)
-        end
-    end
     if e.tag == 'key.dn' and e.key == 'Escape' then
         return "MENU"
     end

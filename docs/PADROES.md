@@ -332,7 +332,7 @@ flowchart TD
 
 - Atmos: `screens/centro/pinguim.atm:28-77`; o destino chega pelo
   `:clicked` dos prédios (`predio.atm`), a chegada pelo `:collided`.
-- Lua: `centro.lua:72` (`evento`), `pinguim.lua:29` (`escolhe_destino`),
+- Lua: `centro.lua:72` (`evento`, só o Escape e o repasse à fase), `pinguim.lua` (`evento`: o prédio clicado vira o destino),
   `:63` (`evento`), `:34` (`tempo`). Estado: `ponto`, `vel`, `destino`; no
   Centro, `fase` (`"praca"` ou `"minigame"`) e `atual` (o objeto da fase).
 
@@ -361,12 +361,13 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-    EV["Centro:evento e"] --> PC{"fase praca e Predio:clicado e?"}
-    PC -- sim --> ED["atual:escolhe_destino id"]
-    PC -- não --> ES
-    ED --> ES{"Escape?"}
+    EV["Centro:evento e"] --> ES{"Escape?"}
     ES -- sim --> VM["devolve MENU ao Jogo"]
-    ES -- não --> PE["atual:evento e: novo ponto e velocidade"]
+    ES -- não --> PE["atual:evento e (o pinguim)"]
+    PE --> PC{"Predio:clicado e?"}
+    PC -- sim --> ED["destino = id do prédio"]
+    PC -- não --> NV["novo ponto e velocidade"]
+    ED --> NV
     TE["Centro:tempo dt"] --> PT["atual:tempo dt (o pinguim)"]
     PT --> CH{"Predio:colide e id == destino?"}
     CH -- sim --> IM["devolve o id: Centro:fim_da_fase, inicia_minigame"]
@@ -471,7 +472,7 @@ continuam: desenham por baixo do minigame e emitem `:clicked` para a árvore do
 como carta; hoje há um filtro (`dojo.atm:34`). A correção pelo escopo seria
 criar os prédios num bloco `do { pin predios = tasks(3) ... await Pinguim(...) }`
 dentro do laço, para morrerem quando o pinguim chega. No Lua, o mesmo cuidado
-é manual: `centro.lua:63` só repassa o clique se houver pinguim.
+vem do repasse: o `Centro` entrega cada evento só à fase corrente, e só o `Pinguim` olha os prédios.
 
 ```mermaid
 flowchart TD

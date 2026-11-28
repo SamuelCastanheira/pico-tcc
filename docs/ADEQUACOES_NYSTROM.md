@@ -153,6 +153,14 @@ as combinações inválidas deixem de ser representáveis. O `atual` é o padrã
 Nystrom lembra que, às vezes, um `if` basta, e aqui só a transição depende
 da fase. As condicionais do Centro caem de 16 para 12.
 
+**Atualização (27/11/2026).** O laço que tratava o clique num prédio saiu do
+`Centro:evento` e foi para o `Pinguim:evento`, que já recebe os prédios no
+construtor: o `Centro` testava a fase e chamava um método que só o pinguim
+tem (`escolhe_destino`, removido), o que o *State* deveria evitar. Agora o
+`Centro` só trata o Escape e repassa o evento à fase corrente, como na
+versão Atmos, em que a tarefa do pinguim espera o `:clicked`. As duas
+versões seguem equivalentes (10 roteiros, 4 sementes).
+
 **Atmos.** Nada muda: as fases já são a posição no código
 (`loop { ... await Pinguim(...); ... await BeanCounters() ... }`).
 
