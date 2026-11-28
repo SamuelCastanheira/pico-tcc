@@ -689,16 +689,55 @@ script avisa se algum outro arquivo de `src/` não for contado.
 | base e componentes | 84 | 64 | 0,76 | 20 | 5+6 | 2 | 4 |
 | **total** | **1041** | **904** | **0,87** | | | | |
 
-| Programa | campos de estado Lua (`self.x =`) | `var` Atmos | alvos de `set` Atmos |
-|---|---:|---:|---:|
-| main e jogo | 4 | 1 | 4 |
-| menu | 4 | 0 | 0 |
-| personalização | 4 | 0 | 1 |
-| praça | 15 | 11 | 10 |
-| Dojo | 15 | 3 | 6 |
-| Bean Counters | 37 | 6 | 15 |
-| Pega Puffles | 13 | 6 | 11 |
-| base e componentes | 6 | 2 | 1 |
+Estado que dura mais que uma chamada (Lua) ou uma reação (Atmos) e muda
+depois de criado, em categorias que se correspondem (refeito em 28/11/2026,
+a pedido do usuário). A contagem anterior punha os campos de `self` ao lado do
+`var` e do `set` do Atmos, mas não eram comparáveis. O `set` também cria
+globais, quando o nome não foi declarado; o manual só diz que o Atmos imita os
+globais de Lua, e o teste confirmou. Os alvos de `set` misturavam quatro
+coisas:
+- locais já contadas em `var`;
+- campos de `pub`;
+- globais;
+- índices.
+
+Do lado Lua, os campos incluíam dados atribuídos só no `init`. As regras estão
+no topo do `tools/metricas.py`; `--listas` mostra cada nome.
+
+| Programa | Lua: campos só no init | Lua: campos alterados | Lua: controle | Atmos: locais que atravessam espera | Atmos: campos de `pub` | Atmos: globais do jogo | Atmos: total | Atmos: controle |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| main e jogo | 0 | 4 | 2 | 0 | 0 | 2 | 2 | 0 |
+| menu | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| personalização | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| praça | 6 | 9 | 2 | 2 | 5 | 0 | 7 | 0 |
+| Dojo | 5 | 10 | 6 | 2 | 1 | 0 | 3 | 0 |
+| Bean Counters | 17 | 20 | 9 | 5 | 8 | 0 | 13 | 0 |
+| Pega Puffles | 7 | 6 | 1 | 4 | 3 | 0 | 7 | 2 |
+| base e componentes | 5 | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
+| **total** | **48** | **50** | **21** | **13** | **17** | **2** | **32** | **2** |
+
+O que entra em cada categoria:
+- **Globais do jogo:** `moedas` e `cor_pinguim` contam uma vez, no `main.atm`,
+  que as cria. A praça e a personalização as alteram diretamente; no Lua, as
+  duas são campos do `Jogo`, alterados por `ganha_moedas` e `escolhe_cor`.
+- **Ficam de fora nas duas versões:**
+  - as locais de uma só chamada ou reação (no Atmos, `setor`, `i`, `usadas`,
+    `x`, `d`, `passo`, `img`);
+  - as globais de configuração (`pico`, `package.path`);
+  - as locais do laço de jogo do `main.lua` (`antes`, `atraso`), cujo
+    equivalente Atmos está no `ambiente.lua`.
+- **Controle:** a regra é por nome (estado, fase, acesso, lancador, tela,
+  atual, fim, rodada, viva, fugiu, decorrido, prazo\*). No Lua dá 21:
+  - Bean Counters: 9;
+  - Dojo: 6;
+  - `tela`, `fim`, `fase` e `atual` no fluxo e na praça;
+  - `viva` nos puffles;
+  - `decorrido` no `Temporizador`.
+
+  No Atmos dá 2, os dois no Pega Puffles: o relógio `decorrido`, porque o
+  tempo restante aparece na tela, e a marca `pub.fugiu`.
+- **Limite:** uma local redeclarada a cada volta de um laço, como o `ponto`
+  da praça, não é alterada por `set` e não entra.
 
 Construções de concorrência no Atmos:
 
@@ -722,18 +761,15 @@ Leitura dos números:
   12 × 3, fluxo 8 × 0). No Dojo e no Pega Puffles ficam perto, porque ali os
   `if` são regras do jogo (comparar cartas, testar colisão), não controle de
   fase;
-- **estado de controle de fase**: no Lua aparece como campos, agora em
-  máquinas de estados explícitas, cada uma com um enum e o seu prazo (Bean
-  Counters: `estado`/`prazo_tonto`, `acesso`/`prazo_bloqueio`,
+- **estado**: com as categorias que se correspondem, o Lua altera 50 campos e
+  o Atmos 32 alvos. Tirando o controle de fase (21 × 2), o resto, que são
+  dados do jogo (posições, placar, vidas, moedas), fica igual: 29 × 30. No
+  Lua, cada máquina tem o seu par nome e prazo (Bean Counters:
+  `estado`/`prazo_tonto`, `acesso`/`prazo_bloqueio`,
   `lancador`/`prazo_lancamento`, `fase`/`prazo_fim`, `viva`; Dojo:
-  `fase`/`prazo_resultado`, `rodada`, e na carta `estado`/`prazo`,
-  `resultado`, `viva`; praça: `fase`, `ponto`, `destino`). Tornar as
-  máquinas explícitas, como Nystrom recomenda, custou linhas e campos ao Lua
-  (Bean Counters de 288 para 312 linhas e de 32 para 37 campos;
-  `ADEQUACOES_NYSTROM.md` A9). No
-  Atmos, os mesmos papéis são pontos de suspensão (`await 2s`,
-  `watching :pinguim.atordoado`, `toggle ... await 250ms`). Os outros campos
-  das duas contagens são sobretudo dados (retângulos, imagens, placar);
+  `fase`/`prazo_resultado`, `rodada`, e na carta `estado`/`prazo`, `viva`).
+  No Atmos, os mesmos papéis são pontos de suspensão (`await 2s`,
+  `watching :pinguim.atordoado`, `toggle ... await 250ms`);
 - **custo de correção de cada versão**: no Lua, a ordem dos passos e a regra
   dos prazos criados no passo; no Atmos, o alcance dos eventos (seção 2).
 

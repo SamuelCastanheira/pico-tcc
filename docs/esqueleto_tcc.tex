@@ -435,6 +435,15 @@
 % precisam ficar iguais; a praça como superestados aninhados; o until que
 % tira a tarefa da máquina. Custo medido com tests/equiv/medir_custo.sh
 % (ANALISE_TCC.md 6.4). Pingus conferido (0,89; 515 -> 173; sinais).]
+% [28/11, alterado_26, a pedido do usuário: a contagem do estado foi
+% refeita. A antiga punha os campos do Lua ao lado do var e do set do Atmos,
+% mas o set também cria global, e os alvos misturavam locais, pub, globais e
+% índices. Agora (tools/metricas.py): Lua, campos alterados fora do init;
+% Atmos, locais que atravessam uma espera, campos de pub e globais do jogo;
+% e, nas duas, o controle de fase pelo nome. Resultado: 50 x 32, controle
+% 21 x 2, dados 29 x 30. A 4.5 define as categorias (com o set que cria
+% global); a 5.2 tem duas tabelas (tab:metricas, linhas e condicionais;
+% tab:estado); a 5.6 diz que a correspondência é nossa e pelo nome.]
 % =============================================================================
 
 \section{Comparação por padrão}
