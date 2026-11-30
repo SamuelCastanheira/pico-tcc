@@ -267,3 +267,41 @@ ordem do passo vê o valor anterior.
 - **Listagens 3.10 e 4.7, Seções 3.5 e 4.3, Resumo, Abstract e
   Introdução:** acompanham a mudança.
 
+
+## 10. O nível por `pub` (pergunta do usuário em 30/11; alterado_36)
+
+O usuário perguntou: dá para ter o nível no Atmos com uma tarefa em laço que
+lê o `pub` das entidades de que depende? **Dá, e o jogo já faz isso duas
+vezes:**
+- **Puffles.** Cada puffle testa `outro.pub.fugiu` na fase da direção
+  (`puffle.atm:26`), e a tela testa `p.pub.fugiu` na contagem
+  (`pega_puffles.atm:91`). O puffle publica o estado das duas formas:
+  `set pub.fugiu = true`, que é o nível, e `emit @2 :puffle.fugiu`, que é a
+  borda (`puffle.atm:68-69`).
+- **Bean Counters.** O fim espera `until (pinguim.pub.vidas == 0)`
+  (`bean_counters.atm:76`).
+
+**O preço é voltar, nesse ponto, à forma do Lua:**
+- quem escreve mantém o campo de acordo com a posição;
+- o estado existe em dois lugares;
+- quem lê volta a testar, a cada passo ou num `until`, e precisa de uma
+  referência à outra tarefa;
+- a leitura segue a ordem do escalonador.
+
+Não confirmei o que acontece com o `pub` de uma tarefa abortada; por isso o
+texto não fala de `defer` para o campo.
+
+**O achado não muda:** a estrutura não oferece o nível; para tê-lo, volta-se
+a campo e teste. O texto ficou mais preciso:
+- **Tabela 6:** "a posição não pode ser consultada, e o estado chega às
+  outras tarefas como avisos de entrada e de saída ou como cópia num campo de
+  `pub`".
+- **5.4:** o remédio cita as vidas e o `fugiu`, e diz o preço. O `fugiu` é
+  um dos dois nomes de controle que restam no Atmos.
+- **Listagem 3.4:** mostra o teste `outro.pub.fugiu` (linha 14), e o
+  `set pub.fugiu` e o `emit` (linhas 21 e 22).
+- **Conclusão:** "volta a existir em dois lugares e a ser testado por quem o
+  lê".
+- **Introdução, Resumo, Abstract e Cap. 6:** passam a falar do "estado
+  guardado na posição", que não pode ser consultado e chega às outras
+  tarefas por eventos ou por uma cópia publicada.
