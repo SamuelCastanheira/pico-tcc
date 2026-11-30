@@ -1,8 +1,16 @@
 # Pendências do TCC
 
-Guardadas a pedido do usuário em 28/11/2026, depois do alterado_34. Ainda
-**não foram aplicadas**. Ao aplicar, partir do download mais recente do
-Overleaf (ou do alterado_34, se não houver um mais novo).
+Guardadas a pedido do usuário em 28/11/2026, depois do alterado_34.
+**Todas aplicadas em 30/11 (alterado_35)**, a partir da última alteração do
+usuário, a pasta `~/Downloads/TCC___Samuel_alterado_34/`:
+- o usuário já tinha escrito o parágrafo de escopo (1) e ajustado o título
+  (2), além de três correções dos Agradecimentos;
+- no alterado_35, os trabalhos futuros ganharam o estudo com pessoas
+  programadoras, o jogo maior e o *port* do Doom (3); os Agradecimentos, a
+  regência ("agradeço o companheirismo", "com os quais nos ajudamos
+  mutuamente") e o paralelismo ("na busca") (4); e o parágrafo de escopo, só
+  o itálico de *Update Method*, *streams* e *threads* e "Para responder à
+  pergunta" no lugar de "Para respondê-la", que ficou longe da pergunta.
 
 | # | Pendência | Prioridade | Onde |
 |---|---|---|---|
