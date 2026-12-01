@@ -16,6 +16,8 @@ texto está em [`tcc/`](tcc/). As duas versões usam o
 um teste de replay determinístico confirma que elas fazem exatamente a mesma
 coisa ([`docs/EQUIVALENCIA.md`](docs/EQUIVALENCIA.md)).
 
+**Apresentação:** [slides do TCC no Google Slides](https://docs.google.com/presentation/d/1b9pi8_CCGibbmdOCn9KtNe3x_WmrdizbpoNp7znRpds/edit).
+
 ![Menu](docs/imgs/menu.jpg)
 
 ## O jogo
