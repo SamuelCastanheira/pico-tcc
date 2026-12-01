@@ -559,9 +559,9 @@ diretamente, e o código contorna.
 Na versão Lua, o que a estrutura não faz fica a cargo do programador, linha
 por linha. A ordem do passo é escrita à mão, e é semântica
 (Seção~\ref{sec:versao-lua}): no teste de sensibilidade da
-Seção~\ref{sec:equivalencia}, cinco das seis mutações detectadas no Bean
-Counters mexiam na ordem das chamadas ou no passo em que um prazo começa a
-contar, linhas que a versão Atmos não tem. A saída de uma entidade também
+Seção~\ref{sec:equivalencia}, quatro das cinco mutações detectadas no
+Bean Counters da versão Lua mexem na ordem das chamadas ou no passo em que
+um prazo começa a contar, linhas que a versão Atmos não tem. A saída de uma entidade também
 se escreve: ela é marcada e retirada da lista depois
 (Listagem~\ref{lst:bean-lua}, linhas~12 e~14), pelo cuidado da
 Seção~\ref{sec:jogos}; cada lista do jogo repete esse
@@ -711,8 +711,8 @@ teste equivalente na versão Lua. As métricas também deixam de
 fora o estado global da biblioteca gráfica, como a cor do lápis, as camadas
 e o giro compartilhado das imagens, que as duas versões mudam da mesma
 forma. A verificação vê só o que é desenhado, e, no teste de sensibilidade,
-duas mutações dependiam de situações que nenhum roteiro produziu
-(Seção~\ref{sec:equivalencia}). Como o relógio virtual avança um período a
+sete mutações dependem de situações que nenhum roteiro produz, como o
+deslizamento dos puffles na cerca (Seção~\ref{sec:equivalencia}). Como o relógio virtual avança um período a
 cada quadro, o laço de passo fixo faz sempre um passo por quadro, nas duas
 versões, e os roteiros não exercitam a recuperação de um atraso, com mais de
 um passo antes de desenhar (Listagem~\ref{lst:laco}, linhas~7 a~11). O

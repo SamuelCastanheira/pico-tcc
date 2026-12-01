@@ -395,8 +395,8 @@ evita o outro cuidado da mesma seção: um objeto acrescentado durante a
 atualização agir no mesmo quadro em que foi criado. A comparação das linhas~15 e~16 ignora o
 prazo trocado pelo aviso do pinguim. No teste de sensibilidade da
 Seção~\ref{sec:equivalencia}, trocar a ordem das cargas e do pinguim,
-ignorar a troca do prazo ou fazer um prazo contar no passo em que nasce
-mudou o que o jogo desenha.
+avançar o bloqueio antes da entrega ou fazer um prazo contar no passo em
+que nasce muda o que o jogo desenha.
 
 \begin{lstlisting}[language={[5.3]Lua}, float=!htbp, caption={O aviso do
 pinguim, a ordem de um passo e o lançamento de cargas do Bean Counters
@@ -713,12 +713,20 @@ da comparação.}, label={lst:roteiro}]
 # RESUMO: 525 quadros, 525 iguais, 0 diferentes
 \end{lstlisting}
 
-Para saber se o teste perceberia uma diferença pequena, mutações foram
-aplicadas a uma das versões, uma de cada vez. Num teste feito numa versão
-anterior do código, o comparador detectou onze de quinze; duas das outras não
-mudavam o comportamento, e as duas restantes dependiam de situações que
-nenhum roteiro produziu. A comparação vê só o que é desenhado: um estado que
-não aparece na tela é conferido pelos efeitos que tem depois.
+Para saber se o teste perceberia uma diferença pequena, aplicamos 34
+mutações às duas versões, uma de cada vez, com um \emph{script} que altera um
+trecho do código, roda os roteiros e compara a saída com a da outra versão.
+As mutações mudam a ordem das chamadas ou das tarefas, o passo em que um
+prazo começa a contar, constantes das regras e avisos entre as entidades, e
+26 delas formam pares, com a mesma mudança nas duas versões. O comparador
+detectou 12 das 17 mutações de cada versão, e os dois lados de cada par
+deram o mesmo resultado. Das dez não detectadas, três não mudam o
+comportamento; quatro mexem no deslizamento dos puffles na cerca, que nenhum
+roteiro executa; e três só pesam quando dois fatos coincidem num mesmo
+passo, como uma batida no passo em que o atordoamento acaba. Com a semente
+de cada roteiro, os roteiros executam 98\% das linhas da versão Lua. A
+comparação vê só o que é desenhado: um estado que não aparece na tela é
+conferido pelos efeitos que tem depois.
 
 \section{Métricas de Comparação}\label{sec:criterios}
 
