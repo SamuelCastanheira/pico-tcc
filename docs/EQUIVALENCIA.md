@@ -15,6 +15,9 @@ centro, os três minigames, Escape de dentro de um minigame e "Sair").
 10 roteiros com a semente de cada um e com as sementes 2, 3 e 7, 40
 execuções, todos os quadros iguais e nenhuma diferença de ordem de desenho.
 
+**Reconferido em 01/12/2026**, com o roteiro `pega_puffle_cerca` (seção 4):
+11 roteiros, 44 execuções, todos os quadros iguais.
+
 ---
 
 ## 1. Decisões do usuário (23/11/2026)
@@ -110,7 +113,7 @@ passar por "todos os quadros iguais".
 | `tests/equiv/compare.lua` | compara dois traços |
 | `tests/equiv/run.sh` | roda um roteiro nas duas versões e compara |
 | `tests/equiv/roteiros/*.txt` | roteiros |
-| `tests/equiv/gen_cercar.py`, `controles/bean.lua` | geradores de roteiros (pastoreio dos puffles; jogador do Bean Counters) |
+| `tests/equiv/gen_cercar.py`, `controles/bean.lua`, `controles/cerca.lua` | geradores de roteiros (pastoreio dos puffles; jogador do Bean Counters; puffle empurrado contra a cerca) |
 | `tests/equiv/proposta_env/` | `atmos.env.pico` proposto, o `ambiente.lua` que o configura e `medir_tempo.lua` (`PROPOSTA_ENV_PICO.md`); usado com `EQ_AMBIENTE` |
 | `tests/equiv/mutacoes.py` | teste de sensibilidade: mutações nas duas versões (seção 4.1) |
 | `tests/equiv/cobertura.py`, `cobertura.lua` | cobertura das linhas pelos roteiros (seção 4.2) |
@@ -164,10 +167,11 @@ SDL_VIDEODRIVER=offscreen EQ_TELA=bean_counters EQ_SEED=41 EQ_ROTEIRO=roteiro_va
 | `bean_counters_sobrecarga.txt` (semente 24) | Bean Counters | jogador gerado: pega o 6º café, é derrubado e perde as 3 vidas | 1908/1908 |
 | `pega_puffle.txt` | Pega Puffles | o mouse numa curva: empurrões entre puffles e 3 fugas | 901/901 |
 | `pega_puffle_cercar.txt` | Pega Puffles | pastoreio (gerado para a velocidade 0,3 e o passo de 16 ms): paredes, 5 capturas, 1 fuga, fim pelo tempo de 100 s (50 moedas) | 6250/6250 |
+| `pega_puffle_cerca.txt` (semente 120) | Pega Puffles | gerado por `controles/cerca.lua`: o puffle roxo nasce sobre o topo da parede esquerda do cercado, e o mouse o empurra contra a parede, sobre o topo e depois pela face de fora, até o canto com a parede de baixo; é o que faz o deslizamento na cerca rodar (seção 4.1) | 260/260 |
 | `fluxo.txt` | jogo inteiro | personaliza a cor, ganha o Dojo, volta ao centro, sai do Pega Puffles e do Bean Counters com Escape, "Sair" | 1550/1550 |
 
 Com as sementes 2, 3 e 7, todos os roteiros também dão todos os quadros
-iguais (40 execuções).
+iguais (44 execuções).
 
 **Passo fixo (25/11/2026).** Com o passo fixo (seção 2), o tempo de cada
 quadro mudou de 16 ou 17 ms para 16 ms exatos (o período do pico a 60 fps).
@@ -210,15 +214,15 @@ script roda os roteiros do minigame, depois `fluxo` e `smoke`, e compara o
 traço com o da outra versão sem mudança. Primeiro tenta a semente de cada
 roteiro e depois as sementes 2, 3 e 7, parando no primeiro roteiro que
 diverge. Antes das mutações, o script grava os traços de referência das duas
-versões (10 roteiros × 4 sementes) e confere que são iguais.
+versões (todos os roteiros × 4 sementes) e confere que são iguais.
 
 As mutações são as 15 do teste feito à mão em 23/11, levadas ao código de
 hoje, e as contrapartes de cada uma na outra versão, onde a linha existe. A
 lista completa está no script. Entram ainda mutações de ordem só do Atmos
 (a ordem de criação das tarefas e dos detectores de colisão) e duas do Dojo,
 nas duas versões. Saiu a da espera de 250 ms da plataforma, que já não
-existe no código. Rodada em 30/11/2026, com o código de `src/` sem mudança
-desde `b53461f`, em cerca de 24 min:
+existe no código. Rodada em 01/12/2026, com o código de `src/` sem mudança
+desde `b53461f` e já com o roteiro `pega_puffle_cerca`, em cerca de 17 min:
 
 ```bash
 python3 -I tests/equiv/mutacoes.py
@@ -240,7 +244,7 @@ python3 -I tests/equiv/mutacoes.py
 | BA5 | Atmos | ordem | lançador criado antes do pinguim | igual | — | — | — |
 | BA6 | Atmos | regra | velocidade sem o "+1" da carga máxima | diverge | bean_counters_jogo (própria) | 193 | BL6 |
 | BA7 | Atmos | aviso | lançador ignora o aviso de atordoamento | diverge | bean_counters_jogo (própria) | 2226 | — |
-| PA1 | Atmos | regra | cerca soma a direção deslizada, em vez de substituí-la | igual | — | — | PL1 |
+| PA1 | Atmos | regra | cerca soma a direção deslizada, em vez de substituí-la | diverge | pega_puffle_cerca (própria) | 1 | PL1 |
 | PA2 | Atmos | regra | empurrão com o sinal trocado | diverge | pega_puffle_cercar (própria) | 1 | PL2 |
 | PA3 | Atmos | regra | raio do empurrão 0,06 | diverge | pega_puffle_cercar (própria) | 2 | PL3 |
 | PA4 | Atmos | ordem | teste de fuga depois de andar | diverge | pega_puffle_cercar (própria) | 1291 | PL4 |
@@ -248,7 +252,7 @@ python3 -I tests/equiv/mutacoes.py
 | PA6 | Atmos | regra | fator da cerca 0,2 | igual | — | — | PL6 |
 | PA7 | Atmos | regra | empurra também os puffles que já fugiram | igual | — | — | PL7 |
 | PA8 | Atmos | ordem | as duas fases do passo em ordem trocada | diverge | pega_puffle_cercar (própria) | 1 | PL8 |
-| PL1 | Lua | regra | cerca soma a direção deslizada, em vez de substituí-la | igual | — | — | PA1 |
+| PL1 | Lua | regra | cerca soma a direção deslizada, em vez de substituí-la | diverge | pega_puffle_cerca (própria) | 1 | PA1 |
 | PL2 | Lua | regra | empurrão com o sinal trocado | diverge | pega_puffle_cercar (própria) | 1 | PA2 |
 | PL3 | Lua | regra | raio do empurrão 0,06 | diverge | pega_puffle_cercar (própria) | 2 | PA3 |
 | PL4 | Lua | ordem | teste de fuga depois de andar | diverge | pega_puffle_cercar (própria) | 1291 | PA4 |
@@ -261,14 +265,18 @@ python3 -I tests/equiv/mutacoes.py
 | DL2 | Lua | prazo | resultado um passo mais curto | diverge | dojo (própria) | 134 | DA2 |
 | DA2 | Atmos | prazo | resultado um passo mais curto | diverge | dojo (própria) | 134 | DL2 |
 
-**Resultado: 24 de 34 detectadas, 12 de 17 em cada versão.** Os 13 pares
+**Resultado: 26 de 34 detectadas, 13 de 17 em cada versão.** Os 13 pares
 de contrapartes dão o mesmo resultado nas duas versões: os dois divergem no
 mesmo quadro, ou nenhum dos dois diverge. Nenhuma mutação derrubou a versão
 mutada. BA7 não é contraparte de BL3: ignora o atordoamento o tempo todo,
 enquanto BL3 só muda o passo em que o prazo de lançamento acaba junto com a
-batida. As dez não detectadas são de três tipos:
+batida. As oito não detectadas são de dois tipos:
 
-- **Três não mudam o comportamento.**
+- **Cinco não mudam o comportamento.**
+  - PA6 e PL6: a direção só é usada normalizada, no passo
+    (`Vetor.normalize`, em `puffle.lua:87` e `puffle.atm:54`), e o fator
+    0,2 em vez de 0,1 não muda a direção. Era a equivalente do teste feito
+    à mão.
   - PA7 e PL7: o puffle que foge sai da lista, na versão Lua (`tira_mortos`,
     em `pega_puffles.lua:46`), ou da *pool*, na versão Atmos, antes da fase
     de direção do passo seguinte, e o teste que a mutação retira nunca é
@@ -279,17 +287,21 @@ batida. As dez não detectadas são de três tipos:
     pinguim (y entre 0,72 e 0,88), e só anda no passo seguinte em qualquer
     ordem, porque a tarefa criada durante uma reação não acorda com o mesmo
     evento.
-- **Quatro mexem no deslizamento dos puffles na cerca** (PA1, PA6, PL1,
-  PL6), que nenhum roteiro executa: a cobertura (seção 4.2) mostra
-  `Puffle:desliza` e `slide_cerca` nunca executados. No teste feito à mão, a
-  cerca somando a direção divergia no quadro 551 do `pega_puffle_cercar`
-  antigo. O roteiro gerado de novo para a velocidade de 0,3 (seção 5.4) não
-  encosta os puffles na cerca.
 - **Três só pesam quando dois fatos coincidem num mesmo passo.**
   - BL3: o prazo de lançamento acaba no passo em que o pinguim é atingido.
     No teste feito à mão, ela divergia no quadro 698 do roteiro antigo.
   - BL7: uma carga atinge o pinguim no passo em que o atordoamento acaba.
   - BA4: o pinguim toca a plataforma e uma carga no mesmo passo.
+
+**O deslizamento na cerca.** Na rodada de 30/11, sem o `pega_puffle_cerca`,
+as quatro mutações da cerca (PA1, PA6, PL1, PL6) passavam, e o resultado era
+24 de 34: a cobertura (seção 4.2) mostrava `Puffle:desliza` e `slide_cerca`
+nunca executados. Como o passo que entraria numa parede é bloqueado, um
+puffle só fica sobreposto a uma parede se nascer sobre ela, e o
+`pega_puffle_cercar` gerado de novo para a velocidade de 0,3 (seção 5.4) não
+tem esse caso. No teste feito à mão, com o código antigo, a cerca somando a
+direção divergia no quadro 551 do roteiro de então. Com o roteiro novo (semente 120),
+PA1 e PL1 divergem no quadro 1; PA6 e PL6 são equivalentes.
 
 **Ordem.** Na versão Lua, trocar a ordem das chamadas no passo foi detectado
 três vezes (BL2, BL5, PL8) e uma vez não (BL7, por coincidência). Na versão
@@ -306,13 +318,14 @@ versões.
 
 ### 4.2 Cobertura das linhas
 
-O `tests/equiv/cobertura.py` roda os dez roteiros, com a semente de cada
+O `tests/equiv/cobertura.py` roda os onze roteiros, com a semente de cada
 um, sob um hook de linha (`tests/equiv/cobertura.lua`). O hook é ligado
 também em cada corrotina, que é como as tarefas do Atmos executam. O script
 conta as linhas executadas sobre as linhas que têm instrução no bytecode
 (`luac5.4 -l -l`). No Atmos, essas linhas são as do Lua gerado pelo
 compilador, que mantém as linhas do `.atm`. Os programas são os de
-`tools/metricas.py`. Rodada em 30/11/2026, em cerca de 7 min:
+`tools/metricas.py`. Rodada em 01/12/2026, já com o `pega_puffle_cerca`
+(cerca de 7 min sem `--reusa`):
 
 ```bash
 python3 -I tests/equiv/cobertura.py --linhas
@@ -326,13 +339,15 @@ python3 -I tests/equiv/cobertura.py --linhas
 | centro | 144 | 142 | 99 | 114 | 113 | 99 |
 | dojo | 143 | 137 | 96 | 87 | 85 | 98 |
 | bean counters | 294 | 293 | 100 | 207 | 207 | 100 |
-| pega puffles | 142 | 135 | 95 | 139 | 133 | 96 |
+| pega puffles | 142 | 142 | 100 | 139 | 139 | 100 |
 | utilitários e componentes | 82 | 82 | 100 | 56 | 56 | 100 |
-| **total** | **971** | **953** | **98** | **717** | **708** | **99** |
+| **total** | **971** | **960** | **99** | **717** | **714** | **100** |
+
+Sem o `pega_puffle_cerca`, eram 953 linhas na versão Lua (98%) e 708 na
+versão Atmos: o deslizamento dos puffles na cerca (`puffle.lua:45-51` e
+`:68`; `puffle.atm:118-123`) não rodava em nenhum roteiro.
 
 **O que nenhum roteiro executa**, com a semente de cada roteiro:
-- o deslizamento dos puffles na cerca: `puffle.lua:45-51` e `:68`, e
-  `puffle.atm:118-123`;
 - o empate e a derrota no Dojo: `dojo.lua:107-108` e `dojo.atm:63`;
 - duas cartas do mesmo elemento em que a do jogador perde ou empata:
   `carta.lua:43-44` e `dojo.atm:106`;
@@ -347,10 +362,12 @@ detectada lá.
 
 **Na versão Atmos, o número é um limite superior.** O código que fecha um
 bloco fica na linha do último token do bloco, e essa linha conta como
-executada mesmo quando o corpo não roda. Por exemplo, a última linha de
-`slide_cerca` (`puffle.atm:126`) aparece executada, embora a função nunca
-seja chamada. Na versão Lua, a contagem é exata. A primeira instrução de
-cada arquivo (`VARARGPREP`) não dispara o hook e fica fora das executáveis.
+executada mesmo quando o corpo não roda. Por exemplo, o braço `else => 0`
+do prêmio do Dojo (`dojo.atm:64`) aparece executado, porque a linha também
+guarda o fim da tarefa, embora nenhum roteiro perca o Dojo
+(`dojo.lua:108` não roda). Na versão Lua, a contagem é exata. A primeira
+instrução de cada arquivo (`VARARGPREP`) não dispara o hook e fica fora das
+executáveis.
 
 ## 5. Divergências encontradas e como foram resolvidas
 
@@ -411,9 +428,8 @@ de novo com o controlador segurando as setas (`key`/`keyup`).
 
 ## 6. Limitações
 
-- Sete mutações não equivalentes não são detectadas pelos roteiros atuais
-  (seção 4.1): quatro no deslizamento na cerca, que nenhum roteiro executa, e
-  três que pedem uma coincidência num mesmo passo.
+- Três mutações não equivalentes não são detectadas pelos roteiros atuais
+  (seção 4.1): as três pedem uma coincidência num mesmo passo.
 - O relógio virtual dá exatamente um passo por quadro, e a recuperação de
   atraso do laço de passo fixo (`MAX_PASSOS`) nunca roda nos roteiros.
 - A comparação vê o que é desenhado. Estado que não aparece na tela só é

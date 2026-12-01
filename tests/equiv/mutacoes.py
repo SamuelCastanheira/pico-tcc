@@ -12,8 +12,8 @@ assets, e roda sob o mesmo módulo de teste do run.sh. O traço de cada roteiro
 é comparado com o da OUTRA versão, sem mudança, pelo compare.lua.
 
 Antes das mutações, o script grava os traços de referência das duas versões
-(10 roteiros, com a semente de cada um e com as sementes 2, 3 e 7) e confere
-que são iguais: é a suíte de equivalência inteira.
+(todos os roteiros, com a semente de cada um e com as sementes 2, 3 e 7) e
+confere que são iguais: é a suíte de equivalência inteira.
 
 Para cada mutação, os roteiros do minigame vêm primeiro, depois fluxo e
 smoke, com a semente de cada roteiro; se nenhum diverge, as sementes 2, 3 e
@@ -39,7 +39,7 @@ SEMENTES_EXTRA = ["2", "3", "7"]
 ROTEIROS = {    # roteiros de cada minigame, na ordem em que são tentados
     "bean_counters": ["bean_counters_jogo", "bean_counters_sobrecarga",
                       "bean_counters"],
-    "pega_puffles": ["pega_puffle_cercar", "pega_puffle"],
+    "pega_puffles": ["pega_puffle_cercar", "pega_puffle", "pega_puffle_cerca"],
     "dojo": ["dojo"],
 }
 GERAIS = ["fluxo", "smoke"]

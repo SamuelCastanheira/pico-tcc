@@ -5,7 +5,7 @@ Uso: python3 -I tests/equiv/cobertura.py           (tabela por programa)
      python3 -I tests/equiv/cobertura.py --linhas  (e as linhas não executadas)
      ... --reusa  (usa as linhas já gravadas em tests/equiv/out/cobertura)
 
-Roda os dez roteiros, com a semente de cada um, nas duas versões, sob o hook
+Roda todos os roteiros, com a semente de cada um, nas duas versões, sob o hook
 de linha de tests/equiv/cobertura.lua, e junta as linhas executadas. As
 linhas executáveis são as que têm instrução no bytecode (luac5.4 -l -l): nos
 arquivos .lua, do próprio arquivo; nos .atm, do Lua que o compilador do Atmos
