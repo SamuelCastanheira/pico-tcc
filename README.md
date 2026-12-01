@@ -9,8 +9,9 @@ comportamento quadro a quadro:
   estruturada síncrona: tasks, `await`, `par`, `watching` e eventos.
 
 É o projeto prático do TCC *Desenvolvimento de Jogos: Uma Análise Comparativa
-entre Orientação a Objetos e Concorrência Estruturada* (UERJ, 2026), sob
-orientação de Francisco Sant'Anna. As duas versões usam o
+entre Orientação a Objetos com Laço de Atualização e Concorrência Estruturada
+Síncrona* (UERJ, 2026), sob orientação de Francisco Sant'Anna. O fonte do
+texto está em [`tcc/`](tcc/). As duas versões usam o
 [pico-sdl](https://github.com/fsantanna/pico-sdl) para desenho e entrada, e
 um teste de replay determinístico confirma que elas fazem exatamente a mesma
 coisa ([`docs/EQUIVALENCIA.md`](docs/EQUIVALENCIA.md)).
@@ -124,12 +125,14 @@ src/
   lua/        versão Lua: main.lua, jogo.lua, screens/ (telas e minigames), util/
   atmos/      versão Atmos: main.atm, screens/ (telas e minigames), util/
 assets/       imagens do jogo, compartilhadas pelas duas versões
-tests/equiv/  teste de equivalência por replay determinístico (Lua x Atmos)
+tests/equiv/  teste de equivalência por replay determinístico (Lua x Atmos),
+              mutações (mutacoes.py) e cobertura dos roteiros (cobertura.py)
 tests/emit/   testes do emit e dos erros do Atmos, citados em ADEQUACOES_NYSTROM.md
 tests/atmos/  testes de tempo de vida, watching e temporizadores (CAPITULO3_ATMOS.md)
 tools/        metricas.py: métricas de comparação entre as duas versões
 docs/         ANALISE_TCC.md, EQUIVALENCIA.md, PADROES.md, ADEQUACOES_NYSTROM.md,
               PROPOSTA_ENV_PICO.md e capturas
+tcc/          fonte LaTeX do texto do TCC (sh tcc/compila.sh gera tcc/_build/main.pdf)
 ```
 
 | Tela | Lua (`src/lua/`) | Atmos (`src/atmos/`) |
@@ -159,6 +162,22 @@ for r in tests/equiv/roteiros/*.txt; do sh tests/equiv/run.sh "$r" "" 0 | grep -
 Hoje todos os roteiros dão todos os quadros iguais. O método, os roteiros e
 as divergências encontradas (e corrigidas) estão em
 [`docs/EQUIVALENCIA.md`](docs/EQUIVALENCIA.md).
+
+Para saber se o teste perceberia uma diferença pequena, o script de mutações
+confere primeiro a suíte inteira (os 11 roteiros com 4 sementes) e depois
+aplica 34 mutações, 17 em cada versão, uma de cada vez; o de cobertura mede
+as linhas que os roteiros executam:
+
+```bash
+python3 -I tests/equiv/mutacoes.py
+```
+
+```bash
+python3 -I tests/equiv/cobertura.py
+```
+
+Os resultados (26 de 34 mutações detectadas; 99% das linhas da versão Lua)
+estão nas seções 4.1 e 4.2 de [`docs/EQUIVALENCIA.md`](docs/EQUIVALENCIA.md).
 
 ## Métricas
 
