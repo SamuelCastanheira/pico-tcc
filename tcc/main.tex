@@ -288,7 +288,8 @@ Os resultados mostram que, com versões equivalentes, o tamanho total é
 próximo (1041 linhas em Lua e 905 em Atmos), mas o controle de fase muda de
 forma: em Lua, ele fica em campos dos objetos testados a cada quadro; em
 Atmos, na posição do código, onde os testes viram esperas e preempções. O
-número de decisões não diminui (84 em Lua e 99 em Atmos), mas o estado que
+número de decisões não diminui (84 testes em Lua; em Atmos, 55 testes e 44
+esperas e preempções), mas o estado que
 guarda a fase de cada comportamento cai de 21 nomes para 2. 
 Cada abordagem mostrou limites próprios de expressividade: em Lua, a ordem
 das atualizações dentro do quadro e a saída das entidades são escritas à
@@ -323,7 +324,8 @@ The results show that, with equivalent versions, the total size is similar
 (1041 lines in Lua and 905 in Atmos), but phase control changes form: in
 Lua, it lives in object fields tested every frame; in Atmos, in the position
 in the code, where tests become waits and preemptions. The number of
-decisions does not decrease (84 in Lua and 99 in Atmos), but the state that
+decisions does not decrease (84 tests in Lua; in Atmos, 55 tests and 44
+waits and preemptions), but the state that
 keeps the phase of each behavior drops from 21 names to 2.
 Each approach showed its own limits of expressiveness: in Lua, the order of
 the updates within a frame and the removal of entities are written by hand;
