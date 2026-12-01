@@ -685,7 +685,7 @@ e os roteiros longos foram gerados por controladores, programas que leem os
 desenhos já produzidos e escolhem os comandos seguintes. É a ideia do padrão
 \emph{Command} (Seção~\ref{sec:padroes}): a entrada tratada como um fluxo de
 comandos, que se reproduz em outra máquina e que um programa pode produzir
-no lugar do jogador. Os dez roteiros cobrem cada tela
+no lugar do jogador. Os onze roteiros cobrem cada tela
 isolada e o jogo inteiro, de 40 a 6.250 quadros, e, com a semente de cada
 roteiro e com as sementes 2, 3 e 7, todos os quadros são iguais nas duas
 versões, inclusive a ordem dos desenhos. Os roteiros, o módulo de teste e o
@@ -719,12 +719,11 @@ trecho do código, roda os roteiros e compara a saída com a da outra versão.
 As mutações mudam a ordem das chamadas ou das tarefas, o passo em que um
 prazo começa a contar, constantes das regras e avisos entre as entidades, e
 26 delas formam pares, com a mesma mudança nas duas versões. O comparador
-detectou 12 das 17 mutações de cada versão, e os dois lados de cada par
-deram o mesmo resultado. Das dez não detectadas, três não mudam o
-comportamento; quatro mexem no deslizamento dos puffles na cerca, que nenhum
-roteiro executa; e três só pesam quando dois fatos coincidem num mesmo
-passo, como uma batida no passo em que o atordoamento acaba. Com a semente
-de cada roteiro, os roteiros executam 98\% das linhas da versão Lua. A
+detectou 13 das 17 mutações de cada versão, e os dois lados de cada par
+deram o mesmo resultado. Das oito não detectadas, cinco não mudam o
+comportamento, e três só pesam quando dois fatos coincidem num mesmo passo,
+como uma batida no passo em que o atordoamento acaba. Com a semente de cada
+roteiro, os roteiros executam 99\% das linhas da versão Lua. A
 comparação vê só o que é desenhado: um estado que não aparece na tela é
 conferido pelos efeitos que tem depois.
 
