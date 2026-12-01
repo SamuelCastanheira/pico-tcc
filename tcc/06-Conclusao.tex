@@ -52,8 +52,8 @@ o fim das máquinas e o par de nome e prazo de cada estado. A versão Atmos
 não deixa dizer diretamente a consulta ao estado de outra tarefa, a
 prioridade entre estados aninhados nem o alcance de um evento. Na
 confiabilidade, esses limites são também os pontos de risco: na versão Lua,
-a ordem das chamadas, como mostrou o teste de sensibilidade; na versão
-Atmos, essa consulta, tratada a seguir. No custo, a versão Atmos gasta de 30\% a 40\% mais
+a ordem das chamadas, escrita em linhas próprias que mudam o que o jogo
+desenha; na versão Atmos, essa consulta, tratada a seguir. No custo, a versão Atmos gasta de 30\% a 40\% mais
 por quadro no Bean Counters e de 2 a 2,4 vezes mais no Pega Puffles, sempre
 bem abaixo do período de 16~ms. Com o passo fixo, isso não muda o jogo, e o
 custo só pesou pelo relógio do ambiente da distribuição, que deixava a

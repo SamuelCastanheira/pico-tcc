@@ -561,7 +561,14 @@ por linha. A ordem do passo é escrita à mão, e é semântica
 (Seção~\ref{sec:versao-lua}): no teste de sensibilidade da
 Seção~\ref{sec:equivalencia}, quatro das cinco mutações detectadas no
 Bean Counters da versão Lua mexem na ordem das chamadas ou no passo em que
-um prazo começa a contar, linhas que a versão Atmos não tem. A saída de uma entidade também
+um prazo começa a contar, linhas que a versão Atmos não tem. O teste mostra
+que essa ordem muda o que o jogo desenha, e não que ela seja a única
+correta: a versão Lua segue a ordem de reações da versão Atmos
+(Seção~\ref{sec:ameacas}), e cada mutação é medida contra ela. Na versão
+Atmos, a ordem também é semântica (Seção~\ref{sec:comunicacao}), mas vem da
+posição das tarefas e dos \texttt{emit} no código. Trocar as duas fases do
+Pega Puffles muda o desenho nas duas versões; trocar a ordem em que duas
+tarefas do Bean Counters são criadas não mudou o que os roteiros desenham. A saída de uma entidade também
 se escreve: ela é marcada e retirada da lista depois
 (Listagem~\ref{lst:bean-lua}, linhas~12 e~14), pelo cuidado da
 Seção~\ref{sec:jogos}; cada lista do jogo repete esse
