@@ -1,0 +1,115 @@
+\chapter{CONCLUSÃO}\label{cap:conclusao}
+% Escrito em 28/11/2026 (alterado_32), a partir de docs/PLANO_CONCLUSAO.md.
+% Não traz conceito nem referência nova: retoma os Caps. 2 a 5 e responde à
+% pergunta e aos quatro objetivos da Introdução. Números iguais aos do
+% Resumo.
+
+Este trabalho comparou a orientação a objetos com laço de atualização, em
+Lua, e a concorrência estruturada síncrona, em Atmos, na forma de expressar
+os comportamentos que atravessam vários quadros de um jogo. Os dois
+primeiros objetivos foram cumpridos: o mesmo jogo, a Ilha Geladeira, foi
+implementado nas duas abordagens, e o \emph{replay} determinístico mostrou
+que as duas versões desenham exatamente as mesmas cenas em todos os quadros
+de dez roteiros, com quatro sementes. O \emph{replay} também percebeu onze
+das quinze mutações aplicadas a uma delas (Seção~\ref{sec:equivalencia}). A comparação,
+portanto, é entre programas que fazem a mesma coisa.
+
+A resposta à pergunta é que as duas abordagens usam os mesmos padrões de
+controle, mas guardam o estado de cada comportamento em lugares diferentes.
+Na versão Lua, a etapa de cada comportamento fica em campos que os métodos
+testam a cada quadro; na versão Atmos, ela é a posição em que a tarefa está
+suspensa. Vistas como \emph{statecharts}, as duas versões têm superestados,
+regiões ortogonais e difusão de eventos (Figuras~\ref{fig:maquinas}
+e~\ref{fig:regioes}). A versão Lua escreve esses conceitos à mão: o
+superestado é um teste antes do repasse, cada região é um par de campos, e a
+difusão é o observador. A versão Atmos os tem como estrutura: o superestado
+é um \texttt{watching}, cada região é uma tarefa, e a difusão é o
+\texttt{emit}.
+
+As métricas mostram o que essa diferença muda e o que não muda
+(Seção~\ref{sec:metricas}), e cumprem o terceiro objetivo. O tamanho fica
+próximo, com uma razão de 0,87 entre as linhas das versões Atmos e Lua,
+perto da razão de 0,89 do estudo do Pingus. As decisões não diminuem: são 84
+na versão Lua e 99 na versão Atmos, em que os testes dão lugar a esperas e
+preempções. O estado que guarda dados do jogo tem o mesmo tamanho nas duas
+versões, 29 e 30 nomes, e o que muda é o estado de controle, que cai de 21
+nomes para 2. A versão Atmos, portanto, não economiza decisões nem dados:
+economiza o estado de controle e as linhas que, na versão Lua, ordenam o
+passo e mantêm as entidades vivas.
+
+Pelos critérios de Sebesta (Seção~\ref{sec:quadro}), que respondem ao quarto
+objetivo, a comparação se resume assim. Na legibilidade, a versão Atmos
+deixa ler um comportamento de cima para baixo, como uma sequência, mas exige
+conhecer a semântica do aborto, dos filtros e do aninhamento; a versão Lua
+exige reconstruir a sequência a partir dos campos espalhados pelos métodos.
+Na comunicação, as duas versões avisam de forma síncrona; o \texttt{emit}
+desacopla mais quem avisa de quem recebe, mas prende o aviso à posição na
+árvore de tarefas, e o rastro bidimensional compensa parte da dificuldade
+de seguir uma cadeia de avisos. Na facilidade de escrita, cada abordagem tem
+limites de expressividade próprios (Tabela~\ref{tab:expressividade}): a
+versão Lua obriga a escrever à mão a ordem do passo, a saída das entidades,
+o fim das máquinas e o par de nome e prazo de cada estado. A versão Atmos
+não deixa dizer diretamente a consulta ao estado de outra tarefa, a
+prioridade entre estados aninhados nem o alcance de um evento. Na
+confiabilidade, esses limites são também os pontos de risco: na versão Lua,
+a ordem das chamadas, como mostrou o teste de sensibilidade; na versão
+Atmos, essa consulta, tratada a seguir. No custo, a versão Atmos gasta de 30\% a 40\% mais
+por quadro no Bean Counters e de 2 a 2,4 vezes mais no Pega Puffles, sempre
+bem abaixo do período de 16~ms. Com o passo fixo, isso não muda o jogo, e o
+custo só pesou pelo relógio do ambiente da distribuição, que deixava a
+versão Atmos mais lenta que a versão Lua.
+
+O achado central é que o ganho de guardar o estado na posição do código se
+perde quando outra entidade precisa consultar esse estado. Harel prevê duas formas de uma região depender de outra: a condição
+de estar num estado, um nível, e os eventos de entrar e de sair dele,
+bordas. O estado guardado como posição só oferece a segunda, e cada tarefa
+que depende dele mantém um espelho, que só se atualiza se ela estiver
+esperando no instante do aviso. O jogo funciona porque as suas tarefas
+sempre estão, mas o limite é estrutural. A saída pode ser garantida por um
+\texttt{defer}, a ação de saída dos \emph{statecharts}; o resto só se
+resolve publicando o estado também como dado, que volta, então, a existir em
+dois lugares e a ser testado por quem o lê. Há ainda um limite comum às duas abordagens, o das decisões
+simultâneas de várias entidades, que as duas versões resolvem do mesmo
+modo, com o \emph{Double Buffer} feito por fases, sem um idioma próprio em
+nenhuma delas.
+
+As contribuições do trabalho são quatro. A primeira são as duas versões
+equivalentes e o método de \emph{replay} que verifica a equivalência antes
+de comparar. A segunda é a comparação
+pelos padrões de controle e pela notação dos \emph{statecharts}, com
+métricas que se correspondem nas duas versões: as decisões contam também as
+esperas e as preempções, e o estado é separado em categorias equivalentes.
+A terceira são os limites de expressividade e o achado central, discutidos
+acima. A quarta é a correção do
+relógio e a opção de passo fixo propostas ao \texttt{atmos.env.pico}, com
+as quais as duas versões continuam equivalentes. O código das duas versões,
+os testes e o \emph{script} de métricas estão no repositório do trabalho~\cite{pico-tcc}.
+
+O trabalho tem limites, discutidos na Seção~\ref{sec:ameacas}. A comparação
+usa um jogo pequeno, escrito por um único autor, e a equivalência impõe à
+versão Lua a ordem de reações da versão Atmos. As métricas são léxicas, as
+correspondências entre as categorias são nossas, e nenhum leitor além do
+autor avaliou a legibilidade. A verificação vê só o que é desenhado, o custo
+foi medido numa única máquina, e, como o Atmos é experimental, os
+resultados valem para a versão usada.
+
+Esses limites indicam os próximos passos. O primeiro é um estudo com
+pessoas programadoras, que leiam e modifiquem as duas versões, para avaliar
+a legibilidade na prática: neste trabalho, ela foi estimada pelas métricas
+e pela análise do próprio autor. O segundo é repetir a comparação num jogo
+maior, com mais instâncias de cada padrão de controle e um custo de
+modificar que se possa medir; uma possibilidade é o próprio autor fazer um
+\emph{port} do Doom. Outra direção é uma terceira versão em Lua, com corrotinas mas sem
+concorrência estruturada, separaria o efeito da pilha automática, que as
+corrotinas já oferecem (Seção~\ref{sec:corrotinas}), do efeito do tempo de
+vida estruturado. No Atmos, valeria estudar uma forma de consultar o estado
+de uma tarefa, o nível de Harel, e uma verificação dos acessos conflitantes
+entre tarefas, como a do Céu. A proposta para o \texttt{atmos.env.pico} pode
+ser incorporada à distribuição da linguagem. E os \emph{streams} funcionais
+e as \emph{threads} do sistema operacional que o Atmos oferece, e que o jogo
+não usa, ficam para estudos futuros.
+
+Para os jogos, a escolha entre as duas abordagens não é entre ter ou não
+máquinas de estados, mas entre guardá-las em campos, que qualquer parte do
+programa consulta, mas que é preciso testar e ordenar, ou em posições do
+código, que dispensam esses testes, mas só se comunicam por eventos.

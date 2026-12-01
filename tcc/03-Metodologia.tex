@@ -1,0 +1,742 @@
+\chapter{METODOLOGIA E IMPLEMENTAÇÕES}\label{cap:metodologia}
+% Material e fontes: README.md, PADROES.md, ADEQUACOES_NYSTROM.md (seções 8
+% e 10), DUVIDAS_LEITURA.md (State), EQUIVALENCIA.md, PROPOSTA_ENV_PICO.md e
+% docs/listagens_tcc.tex, no repositório deste trabalho. Todo exemplo citado
+% no texto aparece numa listagem; os diagramas da Figura 2 são desenhados com
+% TikZ, sem biblioteca extra.
+% TODO: creditar a origem das imagens do jogo na Figura 1, se for o caso.
+
+Este capítulo descreve o jogo, as suas duas implementações e o método da
+comparação. As duas versões são apresentadas pelos padrões que usam, cada um
+com as suas implicações, e a verificação por \emph{replay} confirma que elas
+fazem exatamente a mesma coisa, condição para que o
+Capítulo~\ref{cap:resultados} as compare.
+
+\section{O Jogo Ilha Geladeira}\label{sec:jogo}
+
+A Ilha Geladeira é um jogo bidimensional de pinguins, com um menu, uma tela
+de personalização, uma praça e três minigames (Figura~\ref{fig:telas}). O
+menu leva à praça, à escolha da cor do pinguim ou ao fim do jogo. Na praça,
+um clique no chão faz o pinguim andar até o ponto clicado, e um clique num
+prédio faz dele o destino: o pinguim caminha até a porta, e o minigame do
+prédio começa. Quando o minigame termina, as moedas ganhas se somam às
+anteriores, e um novo pinguim aparece na praça. A tecla Escape volta ao
+menu, da praça ou de dentro de um minigame.
+
+\begin{figure}[!htbp]
+  \centering
+  \caption{Telas da Ilha Geladeira.}\label{fig:telas}
+  \begin{subfigure}[t]{0.32\textwidth}
+    \includegraphics[width=\linewidth]{figuras/tela_menu.jpg}
+    \caption{Menu}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.32\textwidth}
+    \includegraphics[width=\linewidth]{figuras/tela_personalizacao.jpg}
+    \caption{Personalização}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.32\textwidth}
+    \includegraphics[width=\linewidth]{figuras/tela_centro.jpg}
+    \caption{Praça}
+  \end{subfigure}
+
+  \medskip
+  \begin{subfigure}[t]{0.32\textwidth}
+    \includegraphics[width=\linewidth]{figuras/tela_dojo.jpg}
+    \caption{Dojo}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.32\textwidth}
+    \includegraphics[width=\linewidth]{figuras/tela_bean_counters.jpg}
+    \caption{Bean Counters}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.32\textwidth}
+    \includegraphics[width=\linewidth]{figuras/tela_pega_puffles.jpg}
+    \caption{Pega Puffles}
+  \end{subfigure}
+
+  \medskip
+  \raggedright Fonte: capturas de tela do jogo, feitas pelo autor.
+\end{figure}
+
+Os três minigames exercitam comportamentos diferentes. No Dojo, o jogador
+enfrenta um inimigo em três rodadas de cartas: escolhe uma carta da mão, o
+inimigo joga uma ao acaso, e o resultado fica dois segundos na tela. Quem
+vence mais rodadas ganha 100 moedas, e o empate vale 50. No Bean Counters,
+um caminhão lança sacos de café e objetos, e o pinguim, movido pelas setas,
+pega os sacos e os entrega numa plataforma. Um objeto, ou um saco que chega
+quando o pinguim já carrega cinco, derruba o pinguim por dois segundos e
+tira uma vida. O minigame acaba quando as duas pilhas da plataforma enchem ou
+as três vidas acabam, e o placar vira moedas. No Pega Puffles, dez puffles
+fogem do mouse, e o jogador tem cem segundos para empurrá-los para dentro de
+um cercado; cada puffle capturado vale dez moedas, e o que sai do mapa foge.
+
+As duas versões usam a biblioteca pico-sdl~\cite{pico-sdl}, com as mesmas
+imagens e as mesmas chamadas de desenho, de entrada e de teste de colisão. No
+modo usado pelo jogo, a leitura da entrada espera até o próximo quadro, ou
+até chegar um evento. A configuração desse modo devolve o período de
+quadro que a biblioteca aplica, em milissegundos inteiros: 16~ms, a 60
+quadros por segundo. Esse período é o passo fixo das duas versões
+(Listagem~\ref{lst:laco}).
+
+\section{A Versão Lua}\label{sec:versao-lua}
+
+A versão Lua organiza o jogo em objetos de subclasses de \texttt{Objeto}
+(Listagem~\ref{lst:objeto}), segundo os padrões das Seções~\ref{sec:jogos}
+a~\ref{sec:padroes}. O
+laço de jogo chama os métodos \texttt{tempo}, \texttt{evento} e
+\texttt{desenha} do \texttt{Jogo}, que os repassa à tela corrente, e cada
+tela os repassa aos objetos que gerencia: é a hierarquia de despacho da
+Seção~\ref{sec:quadro}. Como cada método precisa retornar
+dentro do quadro, tudo o que continua no quadro seguinte fica em campos,
+inclusive a etapa de cada comportamento e os seus prazos, contados por
+objetos \texttt{Temporizador} que somam o tempo recebido em \texttt{tempo}.
+
+Na versão Lua, a tela e a fase correntes ficam num campo, e quem as contém
+só delega: é o padrão \emph{State} na forma com objetos
+(Listagem~\ref{lst:telas}). O \texttt{Jogo} não sabe qual tela está ativa:
+repassa o evento à tela corrente (linha~2) e, se ela devolve a próxima tela,
+faz a troca (linha~3). A troca acontece depois que
+o método da tela retornou, e não dentro dele, como pede o padrão
+(Seção~\ref{sec:estados}). A praça repete essa forma com as suas
+duas fases, o pinguim que anda até um prédio e o minigame, guardadas no
+campo \texttt{atual}: trata o Escape (linhas~7 a~9), repassa o resto à fase
+corrente (linha~10) e troca de fase quando ela devolve um valor (linha~11).
+O Escape vem antes do repasse porque vale nas duas fases: é a transição de
+superestado das máquinas hierárquicas e dos \emph{statecharts}
+(Seção~\ref{sec:estados}), uma entrada comum aos dois estados tratada uma só
+vez (Figura~\ref{fig:maquinas}b). O clique
+num prédio só interessa à fase da praça, e quem o trata é o próprio
+pinguim: o prédio clicado vira o seu destino (linhas~16 a~18).
+
+\begin{lstlisting}[language={[5.3]Lua}, float=!htbp, caption={O \texttt{Jogo}
+e a praça delegam à tela e à fase correntes, e o pinguim trata o clique num
+prédio (\texttt{jogo.lua}, \texttt{centro.lua} e \texttt{centro/pinguim.lua},
+simplificado).}, label={lst:telas}]
+function Jogo:evento (e)            -- o mesmo em Jogo:tempo
+    local proxima = self.tela:evento(e)
+    if proxima ~= nil then self:troca_tela(proxima) end
+end
+
+function Centro:evento (e)          -- a praca e as suas duas fases
+    if e.tag == 'key.dn' and e.key == 'Escape' then
+        return "MENU"               -- vale nas duas fases
+    end
+    local r = self.atual:evento(e)  -- o pinguim ou o minigame
+    if r ~= nil then self:fim_da_fase(r) end
+end
+
+function Pinguim:evento (e)         -- a fase da praca
+    if e.tag ~= 'mouse.button.dn' then return end
+    for _, p in ipairs(self.predios) do
+        if p:clicado(e) then self.destino = p.id end
+    end
+    -- ... o ponto clicado: nova direcao
+end
+\end{lstlisting}
+
+Nas máquinas pequenas, o estado e o seu prazo ficam em campos, a outra forma
+da Seção~\ref{sec:estados}: um campo com o nome do estado e outro com o prazo
+em que ele acaba. A rodada do Dojo tem dois estados
+(Figura~\ref{fig:maquinas}a): escolhendo, à espera do clique numa carta, e
+mostrando, enquanto o resultado fica dois segundos na tela. O método
+\texttt{evento} só aceita o clique no primeiro estado
+(Listagem~\ref{lst:dojo-lua}, linha~2), e a jogada passa ao segundo e cria o
+prazo (linhas~13 e~14). O método \texttt{tempo} avança o prazo a cada quadro
+e, quando ele acaba, volta ao primeiro estado ou encerra a partida
+(linhas~19 a~23). A rodada, uma sequência de três passos para o jogador, se
+divide entre três métodos e fica nos campos \texttt{fase},
+\texttt{prazo\_resultado} e \texttt{rodada}, além do placar; cada carta
+jogada guarda ainda o seu resultado e o seu prazo. É o \emph{stack ripping}
+da Seção~\ref{sec:eventos}: o que seria uma variável local da sequência vira
+campo do objeto, com os acessos espalhados pelos métodos, o mesmo sintoma
+que o estudo do Pingus descreve no código original em C++
+(Seção~\ref{sec:quadro}).
+
+\begin{lstlisting}[language={[5.3]Lua}, float=!htbp, caption={A rodada do Dojo
+dividida entre \texttt{evento} e \texttt{tempo} (\texttt{dojo.lua},
+simplificado).}, label={lst:dojo-lua}]
+function Dojo:evento (e)            -- escolhendo: espera o clique
+    if self.fase ~= "escolhendo" then return nil end
+    for _, c in ipairs(self.mao.player) do
+        if c:clicada(e) then
+            self:joga(c)
+            return nil
+        end
+    end
+end
+
+function Dojo:joga (carta)
+    -- ... carta do inimigo, resultado, placar e rodada
+    self.fase = "mostrando"
+    self.prazo_resultado = Temporizador:new(DURACAO_RESULTADO)
+end
+
+function Dojo:tempo (dt)            -- mostrando: espera 2 s
+    -- ... avanca as cartas e tira as que acabaram
+    if self.fase == "mostrando" and self.prazo_resultado:tempo(dt) then
+        self.fase = "escolhendo"
+        if self.rodada == NUM_CARTAS then
+            -- ... fim: devolve 100, 50 ou 0 moedas
+        end
+    end
+end
+\end{lstlisting}
+
+\begin{figure}[!htbp]
+  \centering
+  \caption{Uma máquina simples e um superestado do jogo, na notação dos
+  \emph{statecharts} (Seção~\ref{sec:estados}), e onde cada estado fica nas
+  duas versões.}\label{fig:maquinas}
+  \begin{subfigure}[t]{\textwidth}
+    \centering
+    \begin{tikzpicture}[>=stealth, font=\scriptsize,
+        estado/.style={draw, rounded corners, align=center, inner sep=4pt},
+        ini/.style={circle, fill, inner sep=2pt},
+        fim/.style={circle, draw, double, inner sep=3pt}]
+      \node[estado] (esc) at (0,0) {{\small\textbf{escolhendo}}\\
+        Lua: \texttt{fase = "escolhendo"}\\
+        Atmos: \texttt{await <:clicked ...>}};
+      \node[estado] (mos) at (7.6,0) {{\small\textbf{mostrando}}\\
+        Lua: \texttt{fase = "mostrando"}\\
+        Atmos: \texttt{await(duracao\_resultado)}};
+      \node[ini] (i) at (-3.3,0) {};
+      \node[fim] (f) at (7.6,-1.9) {};
+      \draw[->] (i) -- (esc);
+      \draw[->] ([yshift=4pt]esc.east) -- node[above] {clique numa carta}
+        ([yshift=4pt]mos.west);
+      \draw[->] ([yshift=-4pt]mos.west) -- node[below] {2 s e rodada $<3$}
+        ([yshift=-4pt]esc.east);
+      \draw[->] (mos) -- node[right] {2 s e rodada $=3$: o prêmio} (f);
+    \end{tikzpicture}
+    \caption{A rodada do Dojo: uma máquina simples}
+  \end{subfigure}
+
+  \bigskip
+  \begin{subfigure}[t]{\textwidth}
+    \centering
+    \begin{tikzpicture}[>=stealth, font=\scriptsize,
+        estado/.style={draw, rounded corners, align=center, inner sep=4pt},
+        ini/.style={circle, fill, inner sep=2pt}]
+      \draw[rounded corners=8pt] (-0.4,0.9) rectangle (11.9,-2.5);
+      \node[anchor=north west] at (-0.3,0.85) {\small\textbf{Praça}};
+      \node[estado] (cam) at (2.3,-0.9) {{\small\textbf{caminhando}}\\
+        Lua: \texttt{fase = "praca"}\\
+        Atmos: \texttt{await Pinguim(...)}};
+      \node[estado] (min) at (9.3,-0.9) {{\small\textbf{minigame}}\\
+        Lua: \texttt{fase = "minigame"}\\
+        Atmos: \texttt{await} do minigame};
+      \node[ini] (i) at (-0.05,-0.15) {};
+      \draw[->] (i) -- (cam.north west);
+      \draw[->] ([yshift=4pt]cam.east) -- node[above] {chega ao prédio}
+        ([yshift=4pt]min.west);
+      \draw[->] ([yshift=-4pt]min.west) -- node[below] {fim: as moedas}
+        ([yshift=-4pt]cam.east);
+      \node[estado] (menu) at (14.6,-0.9) {{\small\textbf{menu}}};
+      \draw[->] (11.9,-0.9) -- node[above] {Escape} (menu);
+      \node[align=left, anchor=north west] at (12.0,-1.4)
+        {Lua: teste antes\\ do repasse\\ Atmos: \texttt{watching}};
+    \end{tikzpicture}
+    \caption{A praça como superestado: o Escape vale para os dois
+    subestados}
+  \end{subfigure}
+
+
+  \medskip
+  \raggedright Fonte: elaborada pelo autor.
+\end{figure}
+
+Onde duas máquinas convivem num objeto, uma testa o estado da outra. O
+pinguim do Bean Counters tem duas máquinas concorrentes, as regiões
+ortogonais de Harel (Seção~\ref{sec:estados}; Figura~\ref{fig:regioes}):
+o seu estado, normal ou tonto por dois segundos depois de atingido, e o
+acesso à plataforma, bloqueado por 250~ms depois de cada coleta ou entrega
+(Listagem~\ref{lst:pinguim-lua}, linhas~1 e~2). Onde elas interagem,
+aparecem os testes grosseiros que Nystrom admite: o pinguim só pega
+cargas no estado normal (linha~19), só entrega com o acesso livre (linha~23)
+e só anda se não estiver tonto (linha~30). Os métodos \texttt{entra\_tonto}
+e \texttt{sai\_tonto} reúnem as ações de entrada e de saída do estado, mas
+são chamados de lugares diferentes: a entrada, no meio das colisões
+(linha~11); a saída, no fim do passo (linha~29). O método \texttt{tempo}
+guarda os estados do início do passo (linha~17), para que um prazo criado
+durante as colisões só comece a contar no passo seguinte.
+
+\begin{figure}[!htbp]
+  \centering
+  \caption{O Bean Counters como produto ortogonal de \emph{statecharts}
+  (Seção~\ref{sec:estados}): quatro regiões, separadas pelas linhas
+  tracejadas, e onde cada estado fica nas duas versões. Os avisos do estado
+  do pinguim mudam o movimento e o lançador.}\label{fig:regioes}
+  \begin{tikzpicture}[>=stealth, font=\scriptsize,
+      estado/.style={draw, rounded corners, align=center, inner sep=3pt,
+        minimum width=4.4cm},
+      ini/.style={circle, fill, inner sep=1.6pt},
+      regiao/.style={anchor=north west, font=\scriptsize\itshape}]
+    \draw[rounded corners=8pt] (0,0) rectangle (15.8,-8.0);
+    \draw[dashed] (7.9,-0.1) -- (7.9,-7.9);
+    \draw[dashed] (0.1,-4.0) -- (15.7,-4.0);
+    \node[regiao] at (0.1,-0.05) {estado do pinguim};
+    \node[estado] (nor) at (3.95,-1.05) {{\small\textbf{normal}}\\
+      Lua: \texttt{estado = "normal"}\\
+      Atmos: \texttt{loop on :collided}};
+    \node[estado] (ton) at (3.95,-3.05) {{\small\textbf{tonto}}\\
+      Lua: \texttt{estado = "tonto"}\\
+      Atmos: \texttt{await 2s}};
+    \node[ini] (i1) at (1.05,-1.05) {};
+    \draw[->] (i1) -- (nor.west);
+    \draw[->] ([xshift=-12pt]nor.south) -- node[left, align=right]
+      {atingido:\\ emite atordoado} ([xshift=-12pt]ton.north);
+    \draw[->] ([xshift=12pt]ton.north) -- node[right, align=left]
+      {2 s: emite\\ recuperado} ([xshift=12pt]nor.south);
+    \node[regiao] at (8.0,-0.05) {acesso à plataforma};
+    \node[estado] (liv) at (11.85,-1.05) {{\small\textbf{livre}}\\
+      Lua: \texttt{acesso = "livre"}\\
+      Atmos: \texttt{await <coleta || entrega>}};
+    \node[estado] (blo) at (11.85,-3.05) {{\small\textbf{bloqueado}}\\
+      Lua: \texttt{acesso = "bloqueado"}\\
+      Atmos: \texttt{toggle} e \texttt{await 250ms}};
+    \node[ini] (i2) at (8.95,-1.05) {};
+    \draw[->] (i2) -- (liv.west);
+    \draw[->] ([xshift=-12pt]liv.south) -- node[left, align=right]
+      {coleta ou\\ entrega} ([xshift=-12pt]blo.north);
+    \draw[->] ([xshift=12pt]blo.north) -- node[right] {250 ms}
+      ([xshift=12pt]liv.south);
+    \node[regiao] at (0.1,-4.05) {movimento};
+    \node[estado] (and) at (3.95,-5.05) {{\small\textbf{andando}}\\
+      Lua: lê o \texttt{estado} do pinguim\\
+      Atmos: \texttt{watching :pinguim.atordoado}};
+    \node[estado] (par) at (3.95,-7.05) {{\small\textbf{parado}}\\
+      Lua: \texttt{estado == "tonto"}\\
+      Atmos: \texttt{await :pinguim.recuperado}};
+    \node[ini] (i3) at (1.05,-5.05) {};
+    \draw[->] (i3) -- (and.west);
+    \draw[->] ([xshift=-12pt]and.south) -- node[left] {atordoado}
+      ([xshift=-12pt]par.north);
+    \draw[->] ([xshift=12pt]par.north) -- node[right] {recuperado}
+      ([xshift=12pt]and.south);
+    \node[regiao] at (8.0,-4.05) {lançador de cargas};
+    \node[estado] (lan) at (11.85,-5.05) {{\small\textbf{lançando}}\\
+      Lua: \texttt{prazo\_lancamento}\\
+      Atmos: \texttt{watching :pinguim.atordoado}};
+    \node[estado] (pau) at (11.85,-7.05) {{\small\textbf{parado}}\\
+      Lua: prazo próprio de 2 s\\
+      Atmos: \texttt{await :pinguim.recuperado}};
+    \node[ini] (i4) at (8.95,-5.05) {};
+    \draw[->] (i4) -- (lan.west);
+    \draw[->] ([xshift=-12pt]lan.south) -- node[left] {atordoado}
+      ([xshift=-12pt]pau.north);
+    \draw[->] ([xshift=12pt]pau.north) -- node[right, align=left]
+      {recuperado\\ (Lua: 2 s)} ([xshift=12pt]lan.south);
+  \end{tikzpicture}
+
+  \medskip
+  \raggedright Fonte: elaborada pelo autor.
+\end{figure}
+
+\begin{lstlisting}[language={[5.3]Lua}, float=!htbp, caption={As duas máquinas
+de estados do pinguim do Bean Counters e os avisos ao observador
+(\texttt{bean\_counters/pinguim.lua}, simplificado).},
+label={lst:pinguim-lua}]
+self.estado, self.prazo_tonto = "normal", nil    -- em init: ou "tonto"
+self.acesso, self.prazo_bloqueio = "livre", nil  -- ou "bloqueado"
+
+function Pinguim:pega (carga)       -- colidiu com uma carga
+    if carga:e_cafe() and self.carga < CARGA_MAXIMA then
+        self:bloqueia_plataforma()  -- acesso = "bloqueado"
+        self.observador:ao_coletar()  -- avisa e espera o retorno
+        -- ... mais um saco carregado
+    else
+        -- ... perde uma vida e a carga que levava
+        self:entra_tonto(carga.tipo.atingido)  -- estado = "tonto"
+        self.observador:ao_ser_atingido()
+    end
+end
+
+function Pinguim:tempo (dt)
+    local estado, acesso = self.estado, self.acesso  -- inicio do passo
+    for _, c in ipairs(self.cargas) do
+        if c.viva and self.estado == "normal" and self:colide(c) then
+            self:pega(c)
+        end
+    end
+    if self:colide(self.plataforma) and self.acesso == "livre"
+       and self.carga > 0 then self:entrega() end
+    if acesso == "bloqueado" and self.prazo_bloqueio:tempo(dt) then
+        self:libera_plataforma()
+    end
+    if estado == "tonto" then
+        if self.prazo_tonto:tempo(dt) then self:sai_tonto() end
+    elseif self.estado == "normal" and self.dir ~= 0 then
+        self:anda(dt)
+    end
+end
+\end{lstlisting}
+
+Na versão Lua, a ordem das chamadas dentro de um passo faz parte das regras.
+O pinguim avisa o minigame pelo padrão \emph{Observer}, chamando os métodos
+do observador que recebe no construtor (Listagem~\ref{lst:pinguim-lua},
+linhas~7 e~12). O aviso é síncrono, como no padrão
+(Seção~\ref{sec:padroes}): quem avisa só continua depois que o observador
+retorna. Avisado de que o pinguim foi atingido, o
+minigame para o caminhão e troca o prazo do lançamento de cargas
+(Listagem~\ref{lst:bean-lua}, linhas~2 e~3) no meio das colisões do pinguim,
+e o passo do minigame precisa levar isso em conta. A ordem desse passo é
+escrita à mão e é semântica. As cargas andam antes do pinguim, que testa as
+colisões com
+as posições já atualizadas (linhas~9 a~13). As cargas que tocam o chão ou
+que o pinguim pega são marcadas com \texttt{viva = false} e retiradas da
+lista depois (linhas~12 e~14), como a
+Seção~\ref{sec:jogos} recomenda para remover objetos durante a atualização.
+A carga lançada no passo entra depois do laço das cargas
+(linha~17) e só anda no passo seguinte, o que
+evita o outro cuidado da mesma seção: um objeto acrescentado durante a
+atualização agir no mesmo quadro em que foi criado. A comparação das linhas~15 e~16 ignora o
+prazo trocado pelo aviso do pinguim. No teste de sensibilidade da
+Seção~\ref{sec:equivalencia}, trocar a ordem das cargas e do pinguim,
+ignorar a troca do prazo ou fazer um prazo contar no passo em que nasce
+mudou o que o jogo desenha.
+
+\begin{lstlisting}[language={[5.3]Lua}, float=!htbp, caption={O aviso do
+pinguim, a ordem de um passo e o lançamento de cargas do Bean Counters
+(\texttt{bean\_counters.lua}, simplificado).}, label={lst:bean-lua}]
+function BeanCounters:ao_ser_atingido ()  -- aviso do pinguim
+    self.lancador = "parado"        -- o caminhao para por 2 s
+    self.prazo_lancamento = Temporizador:new(2 * Temporizador.S)
+    if self.pinguim.vidas == 0 then self:acaba() end
+end
+
+function BeanCounters:tempo (dt)
+    local prazo_lancamento, fase = self.prazo_lancamento, self.fase
+    for _, c in ipairs(self.cargas) do
+        c:tempo(dt)                 -- as cargas que ja existiam
+    end
+    lista.tira_mortos(self.cargas)  -- as que tocaram o chao
+    self.pinguim:tempo(dt)          -- colisoes, com as cargas movidas
+    lista.tira_mortos(self.cargas)  -- as que o pinguim pegou
+    if prazo_lancamento == self.prazo_lancamento
+       and prazo_lancamento:tempo(dt) then
+        self:lanca()                -- a carga nova anda no proximo passo
+    end
+    if fase == "acabando" and self.prazo_fim:tempo(dt) then
+        return self.placar          -- fim: as moedas vao para a praca
+    end
+end
+
+function BeanCounters:lanca ()      -- nova carga e novo prazo
+    self.cargas[#self.cargas + 1] = Carga:new()
+    self.lancador = "lancando"
+    self.prazo_lancamento = Temporizador:new(...)  -- 0,2 a 1 s
+end
+\end{lstlisting}
+
+Os dados das regras seguem os padrões \emph{Type Object} e \emph{Flyweight}
+(Seção~\ref{sec:padroes}): cada tipo de carga é uma linha de uma tabela, com
+a imagem, a indicação de que é café e a imagem do pinguim atingido. Cada
+carga guarda só uma referência ao seu tipo, ao lado da sua posição e da sua
+velocidade (Listagem~\ref{lst:tipos}). É essa referência que o pinguim
+consulta ao ser atingido (Listagem~\ref{lst:pinguim-lua}, linha~11), e as
+cartas do Dojo guardam do mesmo modo a sua entrada do baralho
+(Listagem~\ref{lst:compara}). A hierarquia de tempo de vida, por sua vez, é
+mantida à mão: uma carga sai do jogo quando é marcada e retirada da lista, e
+um minigame, quando a praça troca o objeto da fase e deixa o antigo sem
+referência.
+
+\begin{lstlisting}[language={[5.3]Lua}, float=!htbp, caption={Tipos de carga
+do Bean Counters (\texttt{tipos.lua} e \texttt{carga.lua}, simplificado).},
+label={lst:tipos}]
+local TIPOS = {                     -- um tipo por linha: dados
+    { img = BASE.."Anvil.webp", cafe = false,
+      atingido = BASE.."penguin_anvil.webp" },
+    CAFE,                           -- o saco de cafe, com cafe = true
+    -- ... o vaso de flor e o peixe
+}
+
+function Carga:init ()              -- em carga.lua
+    self.tipo = TIPOS[math.random(1, #TIPOS)]  -- compartilhado
+    -- ... posicao, destino e velocidade: proprios de cada carga
+end
+\end{lstlisting}
+
+A reutilização vem da herança, com a moderação que Nystrom aceita
+(Seção~\ref{sec:paradigmas}): a hierarquia mais funda tem três níveis,
+\texttt{Objeto}, \texttt{Botao} e \texttt{Predio}. O pinguim do Bean
+Counters junta numa classe a entrada, o movimento, as colisões, os avisos e
+a imagem, como a classe monolítica que o padrão \emph{Component} divide em
+partes (Seção~\ref{sec:padroes}). A versão Lua não usa esse padrão nem os
+outros da mesma seção que não têm problema a resolver no jogo: o
+\emph{Command}, porque não há entrada remapeável nem jogadas a desfazer; o
+\emph{Event Queue}, porque nenhuma comunicação precisa ser desacoplada no
+tempo; e o \emph{Object Pool}, porque Lua tem coletor de lixo.
+
+\section{A Versão Atmos}\label{sec:versao-atmos}
+
+Na versão Atmos, cada tela e cada entidade é uma tarefa, e o que vem depois
+de uma tela é a linha seguinte à espera do seu fim. O fluxo de telas é
+o laço da Listagem~\ref{lst:main}, que espera cada tela terminar, e uma tela
+termina com um valor, o da própria tarefa. O menu (Listagem~\ref{lst:menu})
+espera os três botões com um \texttt{par :any}, que termina com o primeiro
+ramo a terminar, aborta os outros e vale o valor desse
+ramo~\cite{atmos-manual}; cada botão termina no primeiro clique e vale o seu
+identificador (Listagem~\ref{lst:menu}, linhas~3 e~4). Na praça (Listagem~\ref{lst:centro}), o fim
+de um minigame leva à linha seguinte ao \texttt{await}, que soma as moedas
+(linha~9): é a passagem de continuação da
+Seção~\ref{sec:quadro}, escrita como a linha seguinte, e não como um valor que um objeto devolve ao
+seu hospedeiro.
+
+\begin{lstlisting}[language=Atmos, float=!htbp, caption={O menu espera o
+primeiro botão clicado (\texttt{util/components/botao.atm} e
+\texttt{telas\_menu/menu.atm}, simplificado).}, label={lst:menu}]
+task Botao (id, rect, off, on_) {
+    spawn Predio(id, rect, rect, off, on_, task)  ;; avisa a si mesmo
+    await :clicked
+    id
+}
+
+task Menu () {
+    ...                               ;; fundo e logotipo
+    par :any {
+        await Botao(:CENTRO, ...)
+    } with {
+        await Botao(:PERSON, ...)
+    } with {
+        await Botao(:SAIR, ...)
+    }
+}
+\end{lstlisting}
+
+O superestado vira estrutura. O Escape da praça é um \texttt{watching} em
+volta do laço das duas fases (Listagem~\ref{lst:centro}, linha~6), a borda do
+superestado da Figura~\ref{fig:maquinas}b. O que a versão Lua trata à mão
+antes de delegar, aqui vem de fora: o \texttt{watching} aborta a caminhada
+ou o minigame inteiro, com todas as tarefas que ele criou, pela hierarquia
+de tempo de vida. A mesma regra tem o custo apontado na
+Seção~\ref{sec:atmos-tarefas}: os prédios continuam vivos durante o
+minigame, desenhando por baixo dele e avisando cliques à tarefa da praça, que contém o
+minigame. Um clique onde fica um prédio chega ao Dojo, que por isso filtra
+os cliques pela origem (Listagem~\ref{lst:dojo}, linha~2). Na versão Lua, a
+questão não aparece, porque a praça repassa cada evento só à fase corrente
+(Listagem~\ref{lst:telas}, linha~10), e o minigame não consulta os prédios.
+
+As máquinas de estados viram posições no código. Na rodada do Dojo
+(Listagem~\ref{lst:dojo}), o estado escolhendo é a espera da linha~2, e o
+estado mostrando, a espera da linha~8 (Figura~\ref{fig:maquinas}a): a rodada
+se lê de cima para baixo, sem campo de fase nem prazo. No pinguim do Bean
+Counters (Listagem~\ref{lst:pinguim-atmos}), cada região da
+Figura~\ref{fig:regioes} é uma tarefa. A do acesso desliga com
+\texttt{toggle} a tarefa que entrega e espera 250~ms para religá-la
+(linhas~7 a~12). A das colisões, quando
+uma carga atinge o pinguim, avisa o minigame, espera dois segundos e avisa a
+recuperação (linhas~20 a~26). As ações de
+entrada e de saída do estado tonto ficam uma acima da outra, separadas pelo
+\texttt{await}, e o pinguim tonto não pega cargas porque essa tarefa está
+parada na espera, e não por um teste. As máquinas não consultam o estado uma
+da outra; elas se coordenam por eventos, a difusão dos \emph{statecharts}
+(Seção~\ref{sec:estados}). Os avisos \texttt{:pinguim.atordoado} e
+\texttt{:pinguim.recuperado}, dirigidos ao minigame, alcançam também as
+tarefas que ele contém: o movimento do pinguim, que para entre os dois
+(linhas~30 a~37), e o lançador de cargas
+(Listagem~\ref{lst:lancador}).
+
+\begin{lstlisting}[language=Atmos, float=!htbp, caption={O pinguim do Bean
+Counters como tarefas (\texttt{bean\_counters/pinguim.atm}, simplificado).},
+label={lst:pinguim-atmos}]
+task Pinguim (rect, hitbox, cargas, plataforma, jogo) {
+    set pub = [rect = rect, hitbox = hitbox, vidas = 3]
+    spawn XCollidable(task, task, cargas)
+    spawn XCollidable(task, task, plataforma)
+    spawn {                           ;; acesso: livre ou bloqueado
+        pin entrega = spawn { ... }   ;; entrega na plataforma, com carga
+        loop {
+            await <:pinguim.coleta || :pinguim.entrega>
+            toggle entrega(false)
+            await 250ms
+            toggle entrega(true)
+        }
+    }
+    spawn {                           ;; estado: normal ou tonto
+        loop ret on :collided until (it.oth.pub.id != :Plataforma) {
+            if ret.oth.pub.tipo.cafe && (carga < carga_maxima) {
+                emit @(jogo) :pinguim.coleta
+                ...                   ;; mais um saco carregado
+                abort(ret.oth)        ;; a carga pega termina
+            } else {
+                abort(ret.oth)
+                ...                   ;; perde uma vida e a carga
+                emit @(jogo) :pinguim.atordoado
+                await 2s
+                ...                   ;; volta a imagem normal
+                emit @(jogo) :pinguim.recuperado
+            }
+        }
+    }
+    spawn {                           ;; movimento, parado se tonto
+        loop {
+            watching :pinguim.atordoado {
+                loop us on :clock { ... }   ;; anda conforme a seta
+            }
+            await :pinguim.recuperado
+        }
+    }
+    ...                               ;; setas e desenho
+    await(false)
+}
+\end{lstlisting}
+
+Os avisos viram eventos que tarefas esperam, e o tempo de vida segue a
+estrutura. O minigame
+(Listagem~\ref{lst:bean-atmos}) guarda a plataforma e as cargas em
+\emph{pools} (linhas~2 a~4), soma os pontos em tarefas que esperam os avisos
+do pinguim (linhas~7 e~8) e termina meio segundo depois de a plataforma
+encher ou de as vidas acabarem, valendo o placar (linhas~10 a~12). Quando
+pega um saco, o pinguim aborta a tarefa da carga
+(Listagem~\ref{lst:pinguim-atmos}, linha~19), que sai da \emph{pool} ao
+terminar, sem lista a percorrer nem remoção a lembrar. O pinguim termina com
+\texttt{await(false)} (linha~39), como o prédio da
+Listagem~\ref{lst:predio} e as outras tarefas do jogo que criam filhas.
+
+\begin{lstlisting}[language=Atmos, float=!htbp, caption={A tarefa do Bean
+Counters (\texttt{bean\_counters.atm}, simplificado).},
+label={lst:bean-atmos}]
+task BeanCounters () {
+    pin plataforma = tasks()
+    spawn @(plataforma) Plataforma(..., task)
+    pin cargas = tasks()              ;; o lancador cria as cargas aqui
+    pin pinguim = spawn Pinguim(..., cargas, plataforma, task)
+    var score = 0
+    spawn { loop on :pinguim.coleta  { set score = score + 2 } }
+    spawn { loop on :pinguim.entrega { set score = score + 3 } }
+    ...                               ;; lancador de cargas e placar
+    await <:plataforma.cheia || until (pinguim.pub.vidas == 0)>
+    await 0.5s
+    score
+}
+\end{lstlisting}
+
+A reutilização vem da composição de tarefas. Os componentes \texttt{Image},
+\texttt{Image\_Hover}, \texttt{XClickable} e \texttt{XCollidable} são
+tarefas que uma entidade cria dentro de si para desenhar uma imagem,
+destacá-la sob o mouse, avisar um clique ou avisar uma colisão. O pinguim
+ganha dois componentes de colisão, um para as cargas e outro para a
+plataforma (Listagem~\ref{lst:pinguim-atmos}, linhas~3 e~4). O botão do menu
+é um prédio que avisa a si mesmo (Listagem~\ref{lst:menu}, linha~2), a
+relação inversa da versão Lua, em que \texttt{Predio} herda de
+\texttt{Botao}. Cada preocupação do pinguim é uma tarefa, e não um trecho do
+método \texttt{tempo}: a divisão que o padrão \emph{Component} propõe, sem
+objetos a ligar à mão, porque as partes se comunicam por eventos.
+
+Dois cuidados acompanham os eventos. O \texttt{emit} é síncrono, como o aviso
+da versão Lua, e as tarefas acordadas mudam o mundo antes de quem emitiu
+continuar. E o alcance padrão de um \texttt{emit}, a tarefa que emite e as
+suas descendentes, desloca o acoplamento para a posição na árvore de
+tarefas, como mostrou o clique dos prédios. Por isso o jogo dirige os
+eventos a uma tarefa, como em \texttt{emit @(jogo)}, e quem emite passa a
+conhecer quem recebe, como no observador único da versão Lua. A ordem das
+reações, escrita à mão na versão Lua, vem do escalonador
+(Seção~\ref{sec:atmos-escalonamento}), e a versão Atmos não precisa das
+linhas que ordenam o passo da Listagem~\ref{lst:bean-lua}.
+
+O ambiente da versão Atmos (Listagem~\ref{lst:ambiente}) não é o da
+distribuição da linguagem. O \texttt{atmos.env.pico} emite, a cada passo, o
+tempo que a leitura da entrada informa (Listagem~\ref{lst:env-pico}), que
+conta só a espera dentro da chamada, sem o processamento do quadro. Numa
+medição com 12~ms de trabalho simulado por quadro, um segundo real virava
+0,24~s de programa, e a versão Atmos, que gasta mais por quadro, andava mais
+devagar que a versão Lua. O jogo usa, por isso, um ambiente próprio, com o
+passo fixo da versão Lua (Listagem~\ref{lst:laco}) e 60 quadros por segundo,
+contra os 30 da distribuição. Este trabalho propõe ao \texttt{atmos.env.pico}
+uma correção do relógio e uma opção de passo fixo, com as quais as duas
+versões continuam equivalentes.
+
+\begin{lstlisting}[language={[5.3]Lua}, float=!htbp, caption={O tempo emitido
+pelo ambiente da distribuição (\texttt{atmos.env.pico}, trecho).},
+label={lst:env-pico}]
+e, ms = pico.input.event()   -- ms: so a espera dentro da chamada
+M.now = pico.get.now()
+emit(ms * 1000)              -- o passo de tempo emitido ao programa
+\end{lstlisting}
+
+\section{Equivalência por Replay Determinístico}\label{sec:equivalencia}
+
+A verificação parte do determinismo das Seções~\ref{sec:jogos}
+e~\ref{sec:sincrona}: com o tempo tratado como entrada, as mesmas entradas
+devem produzir as mesmas saídas, e o não determinismo só entra pelo mundo
+externo. Como as duas
+versões não têm estruturas de dados em comum, a comparação usa o que cada
+uma desenha. O traço de um quadro é o conjunto dos seus desenhos, cada
+imagem com o retângulo e a rotação, cada texto com o retângulo, e o placar,
+as vidas e as moedas entram nele porque são desenhados. Dois quadros são
+iguais quando os seus conjuntos coincidem, e a ordem dos desenhos é
+conferida à parte.
+
+Um módulo de teste substitui, dentro do processo, as poucas funções do
+pico-sdl que trazem não determinismo ou produzem saída, sem mudar o código
+dos jogos: a semente dos sorteios é fixa, o relógio é virtual, a entrada vem
+de um roteiro, com no máximo um evento por quadro, e cada desenho entra no
+traço. Uma última fonte apareceu no próprio jogo: a ordem em que
+\texttt{pairs} percorre uma tabela não é especificada em
+Lua~\cite{lua-manual}, e as paredes do cercado do Pega Puffles, percorridas
+assim, viraram uma lista de ordem fixa nas duas versões.
+
+Cada roteiro é uma lista de comandos por quadro (Listagem~\ref{lst:roteiro}),
+e os roteiros longos foram gerados por controladores, programas que leem os
+desenhos já produzidos e escolhem os comandos seguintes. É a ideia do padrão
+\emph{Command} (Seção~\ref{sec:padroes}): a entrada tratada como um fluxo de
+comandos, que se reproduz em outra máquina e que um programa pode produzir
+no lugar do jogador. Os dez roteiros cobrem cada tela
+isolada e o jogo inteiro, de 40 a 6.250 quadros, e, com a semente de cada
+roteiro e com as sementes 2, 3 e 7, todos os quadros são iguais nas duas
+versões, inclusive a ordem dos desenhos. Os roteiros, o módulo de teste e o
+comparador estão no repositório do trabalho~\cite{pico-tcc}.
+
+\begin{lstlisting}[float=!htbp, caption={Roteiro do Dojo
+(\texttt{tests/equiv/roteiros/dojo.txt}), um quadro do traço e o resultado
+da comparação.}, label={lst:roteiro}]
+# tela: dojo
+# Tres rodadas: clica sempre na carta mais a direita do jogador.
+1 mouse 0.5 0.5
+10 click 0.9 0.88
+200 click 0.9 0.88
+400 click 0.9 0.88
+650 quit
+
+# traco do quadro 250, igual nas duas versoes:
+#   img dojo/background.png %(0.5,0.5,1,1)
+#   img dojo/gelo_6.png %(0.8,0.3,0.2,0.4423)
+#   img dojo/x.png %(0.8,0.3,0.2,0.4423)
+#   img dojo/fogo_4.png %(0.9,0.88,0.1,0.2)
+#   img dojo/carta_azul.png %(0.1,0.88,0.1,0.2)
+#   img dojo/fogo_7.png %(0.2,0.3,0.2,0.4339)
+#   img dojo/ok.png %(0.2,0.3,0.2,0.4339)
+# RESUMO: 525 quadros, 525 iguais, 0 diferentes
+\end{lstlisting}
+
+Para saber se o teste perceberia uma diferença pequena, mutações foram
+aplicadas a uma das versões, uma de cada vez. Num teste feito numa versão
+anterior do código, o comparador detectou onze de quinze; duas das outras não
+mudavam o comportamento, e as duas restantes dependiam de situações que
+nenhum roteiro produziu. A comparação vê só o que é desenhado: um estado que
+não aparece na tela é conferido pelos efeitos que tem depois.
+
+\section{Métricas de Comparação}\label{sec:criterios}
+
+O Capítulo~\ref{cap:resultados} compara as versões segundo os cinco padrões
+de controle e os critérios da Seção~\ref{sec:quadro}, e os cinco padrões
+estão presentes nas Seções~\ref{sec:versao-lua} e~\ref{sec:versao-atmos}.
+As métricas completam essa leitura. Como o estudo do Pingus mostra que nem
+toda técnica reduz linhas, além das linhas de código contamos as decisões e
+o estado. As decisões são os pontos em que o código escolhe um
+caminho ou espera uma condição para seguir. Nas duas versões, há os testes,
+como \texttt{if} e \texttt{while}; na versão Atmos, parte das decisões passa
+para a estrutura, nas esperas (\texttt{await}) e nas preempções
+(\texttt{watching}, \texttt{par :any} e \texttt{toggle}). O estado conta o
+que dura mais que uma chamada ou uma reação e muda depois de criado. Na versão Lua, esse
+estado são os campos dos objetos atribuídos fora do construtor
+\texttt{init}. Na versão Atmos, ele fica em três lugares: as variáveis
+locais de uma tarefa que atravessam uma espera e são alteradas, os campos de
+\texttt{pub} alterados depois da criação e as variáveis globais. O Atmos
+imita a semântica das variáveis globais e locais de
+Lua~\cite{atmos-manual}, e um \texttt{set} num nome não declarado cria uma
+global. As locais que vivem uma só chamada ou reação ficam de fora nas duas
+versões. As contagens são léxicas, feitas por um \emph{script} com
+expressões regulares, sem linhas em branco nem comentários. Nos termos de Sebesta (Seção~\ref{sec:quadro}),
+os padrões e as métricas dão uma medida da legibilidade e da facilidade de
+escrita, aí incluída a expressividade, e o que cada abordagem obriga a
+escrever à mão indica onde a confiabilidade corre risco.

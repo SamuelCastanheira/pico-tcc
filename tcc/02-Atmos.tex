@@ -1,0 +1,454 @@
+\chapter{A LINGUAGEM ATMOS}\label{cap:atmos}
+% Material e fontes: docs/CAPITULO3_ATMOS.md no repositório. Versão usada:
+% atmos-lang dev-4 (interpretador atmos v0.8, runtime atmos dev-3);
+% documentação: atmos-lang/atmos, commit a06998a. Todo exemplo citado no
+% texto aparece numa listagem; as saídas dos testes vêm como comentário.
+
+% Listagens em Atmos: comentários com ;; e palavras-chave em negrito
+\lstdefinelanguage{Atmos}{
+    morekeywords={task,tasks,spawn,pin,await,emit,watching,par,with,loop,on,
+        in,until,while,val,var,set,if,ifs,match,toggle,defer,abort,throw,catch,
+        do,func,pub,break,return,where,true,false,nil},
+    sensitive=true,
+    morecomment=[l]{;;},
+    morestring=[b]",
+}
+
+Este capítulo apresenta a linguagem Atmos a partir do seu manual e do seu
+guia~\cite{atmos-manual}, na versão usada no jogo: o pacote
+\texttt{atmos-lang} de desenvolvimento, com o interpretador \texttt{atmos}
+0.8. Os exemplos vêm do jogo e de testes do repositório deste trabalho, e a
+comparação com a versão Lua fica para o Capítulo~\ref{cap:resultados}.
+
+\section{Visão Geral e Ambiente}\label{sec:atmos-visao}
+
+O Atmos é uma linguagem experimental que concilia a concorrência
+estruturada com a programação orientada a eventos. Ele estende a
+programação estruturada clássica com dois mecanismos: a concorrência
+estruturada determinística e a sinalização por eventos~\cite{atmos-manual}.
+A linguagem se declara inspirada em Céu e em Esterel e é ligada a Lua: imita
+a semântica de Lua para valores, tipos, declarações e expressões e compila
+para Lua~\cite{atmos-manual}. As tarefas do Atmos são construídas sobre as
+corrotinas de Lua (Seção~\ref{sec:corrotinas}) e executam sem interrupção
+até um \texttt{await} explícito~\cite{atmos-manual}. Nos termos de Adya et
+al., a linguagem combina a gerência cooperativa com a pilha automática
+(Tabela~\ref{tab:adya}). Como o Atmos compila para Lua e imita a sua
+semântica, a comparação deste trabalho é entre duas formas de organizar o
+programa, e não entre duas linguagens de base.
+
+Esterel não é uma linguagem completa (Seção~\ref{sec:sincrona}). O Atmos,
+ao contrário, tem os recursos de uma
+linguagem de programação comum, como tipagem dinâmica, tabelas, exceções e
+integração com Lua~\cite{atmos-manual}, e fica, assim, do lado da
+generalidade, com o custo discutido na Seção~\ref{sec:sincrona}. O Atmos
+oferece ainda
+\emph{streams} funcionais e \emph{threads} do sistema operacional, que o jogo
+não usa~\cite{atmos-manual}.
+
+Um programa Atmos depende de um ambiente, o componente que traz os eventos
+do mundo real para a aplicação. O ambiente executa um laço contínuo que lê
+os eventos externos e os repassa ao programa por meio de \texttt{emit}, e o
+corpo principal do programa é uma tarefa anônima que reage a
+eles~\cite{atmos-manual}. É a inversão de controle da
+Seção~\ref{sec:eventos}, com o ambiente como dono do laço, como numa
+\emph{engine} (Seção~\ref{sec:jogos}). O jogo usa um ambiente próprio, sobre
+a biblioteca pico-sdl~\cite{pico-sdl}, com o mesmo laço da versão Lua
+(Listagem~\ref{lst:laco}). A Listagem~\ref{lst:ambiente} mostra um passo
+desse laço: em vez de chamar métodos, ele emite os passos de tempo, a entrada
+e um evento de desenho, que as tarefas esperam com \texttt{await}. O
+Capítulo~\ref{cap:metodologia} explica por que o jogo não usa o ambiente da
+distribuição.
+
+\begin{lstlisting}[language={[5.3]Lua}, float=htbp, caption={Um passo do ambiente da
+versão Atmos (\texttt{ambiente.lua}, simplificado).}, label={lst:ambiente}]
+function M.step ()
+    local e = pico.input.event()
+    ...                           -- acumula em atraso o tempo real
+    while atraso >= periodo do
+        emit(periodo * 1000)      -- um passo de tempo, em microssegundos
+        atraso = atraso - periodo
+    end
+    if e then emit(e) end         -- a entrada: tecla, mouse
+    pico.output.clear()
+    emit('draw')                  -- hora de desenhar
+    pico.output.present()
+end
+\end{lstlisting}
+
+O programa principal é um laço que espera cada tela terminar
+(Listagem~\ref{lst:main}). A linha 2 cria a tarefa do menu, espera o seu fim
+e recebe a opção escolhida; a tela seguinte depende dessa opção.
+
+\begin{lstlisting}[language=Atmos, float=htbp, caption={Fluxo de telas da
+versão Atmos (\texttt{main.atm}).}, label={lst:main}]
+loop {
+    var v = await Menu()
+    pico.push()
+    match v {
+        :CENTRO => await Centro()
+        :PERSON => await Personalizar()
+        :SAIR   => break()
+    }
+    pico.pop()
+}
+\end{lstlisting}
+
+\section{Tarefas, Hierarquia e Tempo de Vida}\label{sec:atmos-tarefas}
+
+No Atmos, as tarefas são tratadas como as variáveis locais da programação
+estruturada. Quando um bloco termina ou sai de escopo, as suas variáveis
+deixam de existir, e as tarefas presas a ele são abortadas e
+finalizadas~\cite{atmos-manual}. É a regra dos blocos da
+Seção~\ref{sec:estruturada} aplicada às tarefas, como propõe a concorrência
+estruturada (Seção~\ref{sec:concorrencia-estruturada}). Toda tarefa fica
+presa a um bloco, e as tarefas formam uma hierarquia que segue a posição no
+código em que foram criadas~\cite{atmos-manual}. A tarefa faz o papel do
+escopo de Chen e You, e a hierarquia, o da árvore de escopos.
+
+A primitiva \texttt{spawn} cria uma tarefa a partir de um protótipo
+(\texttt{task}) ou de um bloco anônimo. Por padrão, a tarefa fica presa ao
+bloco que a contém; a declaração \texttt{pin} associa a referência a uma
+variável do bloco e é obrigatória para as \emph{pools}~\cite{atmos-manual}.
+No teste da Listagem~\ref{lst:synch}, o programa cria uma tarefa que aguarda
+um segundo e segue em frente sem esperar por ela. O programa termina logo depois do último
+\texttt{print}, e a tarefa é abortada com o bloco principal, sem chegar a
+imprimir.
+
+\begin{lstlisting}[language=Atmos, float=htbp, caption={Uma tarefa abortada com o bloco
+que a criou (\texttt{tests/synch.atm}).}, label={lst:synch}]
+require "atmos.env.clock"
+var a = 1
+var b = 2
+spawn {
+    await 1s
+    print("Asych")
+}
+print("Synch")
+print(a)
+print(b)
+;; saida: Synch, 1, 2 (e o programa termina, sem Asych)
+\end{lstlisting}
+
+Cada tarefa tem um único campo público, \texttt{pub}, lido de fora como
+\texttt{t.pub}~\cite{atmos-manual}. A Listagem~\ref{lst:predio} mostra a
+tarefa de um prédio da praça. Ela publica o identificador e os retângulos e
+cria duas tarefas filhas (linhas 7 e 8): \texttt{Image\_Hover} desenha a
+imagem com destaque, e \texttt{XClickable} avisa o clique. As duas cuidam de
+aspectos diferentes da entidade, sem depender uma da outra, como os
+componentes do padrão \emph{Component} (Seção~\ref{sec:padroes}). A linha 9, \texttt{await(false)}, nunca
+acorda: sem ela, a tarefa chegaria ao fim e abortaria as próprias filhas,
+como no teste da Listagem~\ref{lst:synch}.
+
+\begin{lstlisting}[language=Atmos, float=htbp, caption={Tarefa de um prédio da praça e o
+componente que avisa o clique (\texttt{centro/predio.atm} e
+\texttt{xclickable.atm}).}, label={lst:predio}]
+task Predio (id, rect, hitbox, off, on_, alvo) {
+    set pub = [
+        id = id,
+        rect = rect,
+        hitbox = hitbox,
+    ]
+    spawn Image_Hover(rect, off, on_)
+    spawn XClickable(alvo, task)
+    await(false)
+}
+
+task XClickable (alvo, me) {
+    loop on :mouse.button.dn {
+        val m = pico.get.mouse('%')
+        if pico.vs.pos.rect(m, me.pub.rect) {
+            emit @(alvo) :clicked [me = me]
+        }
+    }
+}
+\end{lstlisting}
+
+Tarefas relacionadas podem ficar numa \emph{pool}, criada com
+\texttt{tasks()}. Sem argumento, a \emph{pool} não tem limite; com um número
+$n$, guarda no máximo $n$ tarefas, e um \texttt{spawn} numa \emph{pool} cheia
+falha e devolve \texttt{nil}. Quando a \emph{pool} sai de escopo, aborta as
+tarefas que ainda vivem, e uma tarefa que termina sai dela
+automaticamente~\cite{atmos-manual}. Uma tarefa também pode ser esperada:
+\texttt{await T()} cria a tarefa, espera o seu fim e vale o valor final
+dela~\cite{atmos-manual}.
+
+A tarefa da praça (Listagem~\ref{lst:centro}) reúne esses recursos. Os três
+prédios ficam numa \emph{pool} de tamanho 3 (linhas 2 a 5). A linha 8 espera
+o pinguim chegar a um prédio e recebe qual foi; as linhas 9 a 13 esperam o
+minigame correspondente e somam às moedas o valor que ele devolve. A
+passagem de continuação (Seção~\ref{sec:quadro}) é a linha seguinte ao
+\texttt{await}.
+
+\begin{lstlisting}[language=Atmos, float=htbp, caption={Tarefa da praça
+(\texttt{centro/centro.atm}, simplificado).}, label={lst:centro}]
+task Centro () {
+    pin predios = tasks(3)
+    spawn @predios Predio(:BEAN, ...)
+    spawn @predios Predio(:DOJO, ...)
+    spawn @predios Predio(:PUFF, ...)
+    watching :key.dn until (it.key == :Escape) {
+        loop {
+            val v = await Pinguim(..., predios)
+            set moedas = moedas + match v {
+                :BEAN => await BeanCounters()
+                :DOJO => await Dojo()
+                :PUFF => await PegaPuffles()
+            }
+        }
+    }
+}
+\end{lstlisting}
+
+A hierarquia de tempo de vida (Seção~\ref{sec:quadro}) também aparece na
+Listagem~\ref{lst:centro}: o laço da praça roda dentro de um
+\texttt{watching} do Escape (linha 6), que aborta a caminhada ou o minigame
+inteiro, com todas as tarefas que ele criou. A regra também tem um custo,
+visível na mesma listagem: os prédios são criados fora do \texttt{watching}
+e do laço e, por isso, continuam vivos durante o minigame. A
+Seção~\ref{sec:versao-atmos} discute o que isso implica.
+
+\section{Escalonamento Determinístico}\label{sec:atmos-escalonamento}
+
+O escalonador do Atmos é determinístico e cooperativo. Quando várias tarefas
+são criadas ou acordam ao mesmo tempo, elas executam na ordem em que
+aparecem no código, e a que executa mantém o controle até chegar a um
+\texttt{await} ou terminar~\cite{atmos-manual}. Um \texttt{emit} percorre a
+árvore de tarefas numa ordem que segue a estrutura do programa: as tarefas
+aninhadas reagem antes da tarefa que as contém, e as irmãs, na ordem
+do código~\cite{atmos-manual}.
+
+As tarefas, como os objetos do \emph{Update Method}, não executam de fato ao
+mesmo tempo (Seção~\ref{sec:jogos}). A ordem continua a importar quando uma
+tarefa lê o estado de outra, mas passa a ser definida pelo escalonador, e não
+pela ordem das chamadas escritas à mão. No Pega Puffles
+(Listagem~\ref{lst:puffles}), cada puffle decide a direção olhando a posição
+dos outros. Por isso, a tela emite duas fases a cada passo: todos os
+puffles reagem a \texttt{:puffle.direcao} e calculam a direção, e só então
+todos reagem a \texttt{:puffle.anda} e andam.
+
+\begin{lstlisting}[language=Atmos, float=htbp, caption={As duas fases de cada passo no
+Pega Puffles (\texttt{pega\_puffles.atm} e \texttt{puffle.atm},
+simplificado).}, label={lst:puffles}]
+;; na tela: cada passo de tempo em duas fases
+loop us on :clock {
+    set decorrido = decorrido + us          ;; relogio dos 100 s
+    emit :puffle.direcao
+    emit :puffle.anda [dt = us]
+    ...
+}
+
+;; em cada puffle
+spawn {
+    loop on :puffle.direcao {
+        set direcao = fuga_mouse(pub.rect, dist_max)
+        loop _, outro in puffles {          ;; empurrao dos vizinhos
+            if (outro != task) && (!outro.pub.fugiu) { ... }
+        }
+    }
+}
+loop e on :puffle.anda {
+    ...                                     ;; anda ate sair do mapa
+}
+set pub.fugiu = true                        ;; o nivel, que os outros leem
+emit @2 :puffle.fugiu                       ;; a borda, que a tela conta
+\end{lstlisting}
+
+O tempo também chega como evento. O ambiente emite os passos de tempo, e uma
+espera como \texttt{await 2s} acorda quando a soma dos passos recebidos
+depois dela alcança dois segundos.\footnote{O guia atual do Atmos descreve
+esperas que aproveitam o tempo excedente dentro do mesmo passo; na versão
+usada, cada espera começa do zero (\texttt{tests/atmos/temporizadores.atm}).}
+Com a entrada, o tempo e a semente dos sorteios controlados, a mesma
+sequência de eventos produz sempre a mesma execução, como na hipótese de
+sincronismo (Seção~\ref{sec:sincrona}). É isso que permite a verificação por
+\emph{replay} da Seção~\ref{sec:equivalencia}.
+
+\section{Eventos}\label{sec:atmos-eventos}
+
+O \texttt{await} suspende a tarefa até que ocorra um evento compatível com um
+padrão: um valor ou um evento identificado por uma \emph{tag}, uma duração, o
+fim de uma tarefa, uma condição (\texttt{until}) ou combinações desses
+padrões~\cite{atmos-manual}. A Listagem~\ref{lst:dojo} mostra a rodada do
+Dojo descrita na introdução. A linha 2 espera um evento com uma condição: um
+clique numa carta do jogador. A linha 8 espera uma duração,
+os dois segundos em que o resultado fica na tela, e as linhas 6 e 7 avisam
+as duas cartas jogadas com o \texttt{emit} descrito a seguir. A fase da
+rodada não fica em nenhuma variável: é a posição no laço.
+
+\begin{lstlisting}[language=Atmos, float=htbp, caption={A rodada do Dojo
+(\texttt{dojo/dojo.atm}, simplificado).}, label={lst:dojo}]
+loop in num_cartas {
+    val player_card = await <:clicked until (it.me.pub.id == :player)>
+    val enemy_card = ...                  ;; carta do inimigo, ao acaso
+    val resul = comparaCartas(player_card.me, enemy_card)
+    ...                                   ;; conta vitorias e derrotas
+    emit @(player_card.me) :present [resul = resul, dur = duracao_resultado]
+    emit @(enemy_card) :present [resul = -resul, dur = duracao_resultado]
+    await(duracao_resultado)
+}
+\end{lstlisting}
+
+O \texttt{emit} difunde um evento às tarefas que o esperam, e o seu percurso
+``roda até o fim antes de passar à instrução seguinte, como uma chamada de
+função''~\cite[tradução nossa]{atmos-manual}. No teste da
+Listagem~\ref{lst:emit}, o programa principal só imprime ``depois do emit 1''
+depois que \texttt{B} e \texttt{C} reagiram. É o \emph{Observer} síncrono da
+Seção~\ref{sec:padroes} como primitiva da linguagem, e não uma fila de
+eventos. O mesmo teste mostra que não há registro de observadores:
+\texttt{C} termina depois do primeiro evento e não recebe o segundo. Uma
+tarefa recebe o evento enquanto o espera e deixa de recebê-lo quando
+termina, o que evita o \emph{lapsed listener} da
+Seção~\ref{sec:concorrencia-estruturada}.
+
+\begin{lstlisting}[language=Atmos, float=htbp, caption={O \texttt{emit} é síncrono
+(\texttt{tests/emit/emit\_sync.atm}).}, label={lst:emit}]
+spawn {
+    loop {
+        val v = await :x
+        print("  B: recebeu", v.n, "e reage")
+        print("  B: volta a esperar")
+    }
+}
+spawn {
+    await :x
+    print("  C: recebeu e termina")
+}
+print("main: antes do emit 1")
+emit :x [n=1]
+print("main: depois do emit 1")
+emit :x [n=2]
+print("main: depois do emit 2")
+;; saida: main: antes do emit 1 / B: recebeu 1 e reage / B: volta a esperar /
+;;        C: recebeu e termina / main: depois do emit 1 /
+;;        B: recebeu 2 e reage / B: volta a esperar / main: depois do emit 2
+\end{lstlisting}
+
+O alcance de um \texttt{emit} pode ser escolhido. Por padrão, o evento
+alcança a tarefa corrente, o que inclui as suas descendentes, mas pode ir à
+tarefa mãe, a todas as tarefas ou a uma tarefa específica; um bloco anônimo
+emite em nome da tarefa que o contém~\cite{atmos-manual}. O jogo usa o
+\texttt{emit} dirigido: o componente \texttt{XClickable} avisa a tarefa que
+recebeu como alvo (Listagem~\ref{lst:predio}, linha 16), e o Dojo avisa cada
+carta jogada pela sua referência (Listagem~\ref{lst:dojo}, linhas 6 e 7).
+Com isso, o acoplamento passa de quem recebe o evento para onde ele chega na
+árvore. O Capítulo~\ref{cap:resultados} discute o que isso implica no
+jogo.
+
+\section{Compostos}\label{sec:atmos-compostos}
+
+Sobre as tarefas, o Atmos oferece composições
+estruturadas~\cite{atmos-manual}. O \texttt{par} cria várias tarefas, que
+nunca se reencontram; o \texttt{par :all} termina quando todas terminam, e
+o \texttt{par :any}, quando a primeira termina, abortando as outras. O
+\texttt{watching} executa um bloco até que um padrão ocorra, o
+\texttt{loop on} espera um evento a cada volta, e o \texttt{toggle} desliga
+e religa uma tarefa, que deixa de reagir aos eventos sem morrer. É a
+suspensão da Seção~\ref{sec:sincrona}: religada, a tarefa continua de onde
+parou, como no histórico profundo dos \emph{statecharts}
+(Seção~\ref{sec:estados}).\footnote{Conferido no teste
+\texttt{tests/atmos/toggle\_historico.atm}.}
+
+Um \texttt{watching P \{ B \}} equivale a um \texttt{par :any} entre
+\texttt{await P} e o bloco \texttt{B}~\cite{atmos-manual}. Ele é um aborto
+forte, como o \texttt{do ... watching} de Esterel
+(Seção~\ref{sec:sincrona}): no teste da
+Listagem~\ref{lst:watching}, o corpo é abortado no instante em que
+\texttt{:X} ocorre, sem reagir a esse \texttt{:X}.
+
+\begin{lstlisting}[language=Atmos, float=htbp, caption={O \texttt{watching} aborta o corpo
+sem deixá-lo reagir (\texttt{tests/atmos/watching\_forte.atm}).},
+label={lst:watching}]
+spawn {
+    watching :X {
+        defer { print("  corpo abortado") }
+        loop on :X {
+            print("  corpo reagiu ao :X")
+        }
+    }
+    print("depois do watching")
+}
+print("emit :X")
+emit :X
+;; saida: emit :X / corpo abortado / depois do watching
+\end{lstlisting}
+
+No lançador de cargas do Bean Counters (Listagem~\ref{lst:lancador}), um
+\texttt{watching} dentro de um laço forma uma máquina de estados. Depois de
+meio segundo, o lançador cria cargas em intervalos aleatórios (linhas 5 a
+11) até o pinguim ser atingido; então para até ele se recuperar
+(linha 12) e recomeça. Os dois estados, lançando e parado, não ficam em nenhuma variável:
+são as duas posições do laço, dentro e depois do \texttt{watching}. O
+Capítulo~\ref{cap:resultados} compara essa forma das máquinas de estados
+(Seção~\ref{sec:estados}) com a da versão Lua.
+
+\begin{lstlisting}[language=Atmos, float=htbp, caption={Lançador de cargas do Bean
+Counters (\texttt{bean\_counters.atm}).}, label={lst:lancador}]
+spawn {
+    await 0.5s
+    loop {
+        watching :pinguim.atordoado {
+            loop {
+                spawn @cargas Carga()
+                await (t * 1s) where {
+                    t = 0.2 + (math.random() * 0.8)  ;; entre 0.2s e 1s
+                }
+            }
+        }
+        await :pinguim.recuperado
+    }
+}
+\end{lstlisting}
+
+\section{Finalização, Aborto e Erros}\label{sec:atmos-erros}
+
+Um bloco \texttt{defer} executa quando o bloco que o contém termina ou é
+abortado, e os \texttt{defer} executam na ordem inversa da que aparecem no
+código. É a ação de saída dos \emph{statecharts} (Seção~\ref{sec:estados}).
+O \texttt{abort} aborta uma tarefa e todas as suas descendentes, e os
+\texttt{defer} delas executam~\cite{atmos-manual}. A
+Listagem~\ref{lst:watching} já mostrou um \texttt{defer} executando no aborto.
+
+As exceções seguem a hierarquia das tarefas. O \texttt{throw} aborta os
+blocos até o \texttt{catch} correspondente, e uma tarefa mãe captura os erros
+das filhas~\cite{atmos-manual}, como na concorrência estruturada da
+Seção~\ref{sec:concorrencia-estruturada}. No teste da
+Listagem~\ref{lst:erro}, a tarefa \texttt{C} é acordada pelo \texttt{emit} do
+segundo bloco e lança um erro. O erro não volta para quem emitiu, cujo
+\texttt{catch} devolve \texttt{true}: ele sobe pela hierarquia de quem criou
+\texttt{C} e é capturado pelo primeiro bloco. Na versão Lua, ao
+contrário, o erro volta pela pilha de chamadas a quem
+notificou.
+
+\begin{lstlisting}[language=Atmos, float=htbp, caption={O erro sobe para quem criou a
+tarefa (\texttt{tests/emit/erro\_captura.atm}, simplificado).},
+label={lst:erro}]
+task C () {
+    await :b
+    throw :erro_em_C
+}
+spawn {
+    val ok, e = catch :erro_em_C {
+        spawn C()               ;; C e filha deste bloco
+        await(false)
+    }
+    print("mae de C capturou:", ok, e)
+}
+spawn {
+    val ok = catch :erro_em_C {
+        emit :b                 ;; acorda C
+        print("emissor: depois do emit")
+    }
+    print("catch do emissor:", ok)
+}
+;; saida: mae de C capturou: false erro_em_C / emissor: depois do emit /
+;;        catch do emissor: true
+\end{lstlisting}
+
+Quando um erro atravessa uma cadeia de \texttt{emit}s, um rastro de pilha
+comum pararia na fronteira de cada tarefa, que é uma corrotina. O Atmos gera
+um rastro bidimensional: uma dimensão segue os \texttt{emit}s entre as
+tarefas, e a outra mostra onde cada tarefa foi criada~\cite{atmos-manual}.
+É uma resposta ao custo do \emph{Observer} apontado na
+Seção~\ref{sec:padroes}, em que só a execução mostra quem foi notificado. O
+Capítulo~\ref{cap:metodologia} apresenta o jogo e as suas duas
+implementações.

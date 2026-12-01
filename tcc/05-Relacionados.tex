@@ -1,0 +1,132 @@
+\chapter{TRABALHOS RELACIONADOS}\label{cap:relacionados}
+% Escrito em 28/11/2026 (alterado_33), a partir de docs/PLANO_RELACIONADOS.md.
+% Texto corrido, sem seções. Os conceitos estão no Cap. 2; aqui, cada
+% trabalho aparece pelo que fez e pela diferença em relação a este.
+
+Entre os trabalhos que encontramos, poucos comparam a orientação a objetos e
+a concorrência estruturada síncrona na escrita de um mesmo programa. Os mais
+próximos deste formam três grupos: a reescrita de um jogo numa linguagem
+síncrona, a comparação de abordagens por meio dos mesmos programas e a
+concorrência estruturada em bibliotecas e linguagens de uso geral. Depois
+deles, este capítulo trata de duas outras formas de organizar os
+comportamentos de um jogo: as corrotinas das \emph{engines} e a programação
+reativa funcional. A linhagem de Esterel e Céu, que inspira o Atmos, está na
+Seção~\ref{sec:sincrona}.
+
+O trabalho mais próximo é o estudo da reescrita do Pingus, de C++ para Céu,
+cujo método e cujos resultados estão na
+Seção~\ref{sec:quadro}~\cite{pingus-ceu}. Este trabalho segue o mesmo
+caminho: um jogo reescrito numa linguagem síncrona, lido pelos cinco padrões
+de controle e comparado pelas linhas de código, com uma razão próxima, de
+0,87 contra 0,89, embora contada de outra forma (Seção~\ref{sec:metricas}).
+As diferenças estão em três pontos. O primeiro é a base das versões: no
+Pingus, elas estão em linguagens diferentes, C++ e Céu; aqui, o Atmos
+compila para Lua e imita a sua semântica (Seção~\ref{sec:atmos-visao}), e a
+diferença entre as versões vem da organização do programa, e não da
+linguagem. O segundo é a verificação: antes de serem comparadas, as duas
+versões foram verificadas iguais quadro a quadro, por \emph{replay}
+(Seção~\ref{sec:equivalencia}). O terceiro é o que se mede além das linhas:
+as decisões, contando as esperas e as preempções; o estado, separado em
+categorias que se correspondem nas duas versões; e o custo de execução
+(Seções~\ref{sec:metricas} e~\ref{sec:custo}). A leitura pelos
+\emph{statecharts} mostrou ainda o limite que acompanha o ganho do estado
+guardado como posição do código: esse estado só chega às outras tarefas por
+eventos ou por uma cópia publicada (Seção~\ref{sec:expressividade}).
+
+O 7GUIs parte do mesmo princípio de implementar os mesmos programas em mais
+de uma abordagem. É um \emph{benchmark} de sete tarefas de interface gráfica
+em que, ao contrário de um \emph{benchmark} tradicional, as implementações
+são comparadas ``pela notação'', e não pelo consumo de recursos~\cite[tradução
+nossa]{7guis}. O objetivo é entender as vantagens e as
+desvantagens das alternativas à abordagem tradicional de interfaces,
+orientada a objetos~\cite{7guis}.
+A comparação usa um subconjunto das dimensões cognitivas de notações, como o
+nível de abstração, as dependências ocultas e a propensão a erro, aplicadas
+analiticamente~\cite{7guis}. As diferenças estão no domínio e na
+verificação. As tarefas são de interface, e o tempo só aparece numa delas,
+um temporizador que avança enquanto o usuário interage~\cite{7guis}; e o
+\emph{benchmark} define as tarefas e as dimensões, mas não um modo de
+verificar que as implementações se comportam igual. Aqui, o programa é um
+jogo, cujos comportamentos atravessam vários quadros, a equivalência é
+verificada, e as métricas são contadas no código. As dimensões cognitivas
+poderiam guiar o estudo com leitores proposto no
+Capítulo~\ref{cap:conclusao}.
+
+A concorrência estruturada também chegou a bibliotecas e linguagens de uso
+geral, que mostram o que o modelo síncrono lhe acrescenta. O Trio é a
+biblioteca de Python em que Smith implementou as \emph{nurseries} da
+Seção~\ref{sec:concorrencia-estruturada}~\cite{smith-nurseries}. Nele, as
+tarefas são cooperativas e têm o tempo de vida estruturado, mas a ordem em
+que avançam não é fixa. O escalonador torna aleatória, de propósito, a ordem
+de cada lote de tarefas prontas, invertendo-o com 50\% de chance, ``para
+evitar que suposições sobre a ordem de escalonamento se infiltrem'' no
+código; a ordem só fica determinística nos testes, sob a biblioteca
+Hypothesis~\cite[tradução nossa]{trio}. O relógio padrão também evita a
+reprodução: é o relógio do sistema somado a um deslocamento aleatório, para
+que comparar tempos entre execuções revele logo o erro~\cite{trio}. No Atmos, ao contrário, as tarefas reagem na ordem do
+código, e o tempo chega como evento (Seção~\ref{sec:atmos-escalonamento}); é
+essa reprodução que permitiu verificar as duas versões por \emph{replay}.
+
+O Kotlin, linguagem da JetBrains adotada pelo Android como preferencial
+desde 2019, leva a concorrência estruturada a uma linguagem orientada a
+objetos de uso amplo~\cite{kotlin-coroutines}. Os seus autores descrevem a
+concorrência estruturada como a regra de que, se uma tarefa A inicia uma
+tarefa B, B não pode viver mais que A~\cite{kotlin-coroutines}. Essa regra
+troca a relação de quem chama e quem é chamado pela de quem lança e quem é
+lançado~\cite{kotlin-coroutines}.
+Ela não faz parte da linguagem: fica na biblioteca
+\texttt{kotlinx.coroutines}, que, sem poder mudar o código gerado pelo
+compilador, cancela as tarefas suspensas com uma
+exceção~\cite{kotlin-coroutines}. No Atmos, o aborto é uma construção da
+linguagem, como em Esterel (Seção~\ref{sec:sincrona}). Duas observações do
+artigo tocam este trabalho. A primeira é a implementação: o compilador
+transforma cada função suspensível numa máquina de estados, em que as
+variáveis locais viram campos de um objeto, um inteiro guarda o estado
+atual, e cada ponto de suspensão vira um estado~\cite{kotlin-coroutines}. É
+a divisão que a versão Lua faz à mão na rodada do Dojo, com o campo
+\texttt{fase} e os campos que guardam o resto da sequência
+(Listagem~\ref{lst:dojo-lua}). No Kotlin, quem a faz é o compilador, e o
+programador escreve a sequência, como no Atmos. A segunda é a relação com os
+objetos. Os autores consideram complexa a relação entre a orientação a
+objetos e as computações assíncronas e deixam em aberto como as corrotinas
+se combinam com construtores, destrutores e hierarquias de
+classes~\cite{kotlin-coroutines}. Objetos e tarefas, portanto, convivem numa
+mesma linguagem, ainda que com questões abertas, e o que este trabalho
+compara não são objetos contra tarefas, mas onde fica o estado de cada
+comportamento e quem define quanto ele vive
+(Seções~\ref{sec:eventos} e~\ref{sec:concorrencia-estruturada}).
+
+As \emph{engines} de jogos também oferecem corrotinas para os comportamentos
+que atravessam vários quadros. Na Unity, uma corrotina é ``um método que
+pode suspender a execução e continuá-la mais tarde'', o que permite
+``espalhar tarefas por vários quadros''~\cite[tradução
+nossa]{unity-coroutines}. É a saída que Nystrom aponta para o custo do
+\emph{Update Method} (Seção~\ref{sec:corrotinas}), oferecida pela própria
+\emph{engine}. O tempo de vida dessas corrotinas fica preso ao objeto, e não
+a um bloco: uma corrotina para quando é parada explicitamente, quando o
+objeto a que o \emph{script} está ligado é desativado ou quando o
+\emph{script} é destruído, mas não quando o \emph{script} é apenas
+desabilitado~\cite{unity-coroutines}. É um meio-termo entre as corrotinas de
+Lua, cujo tempo de vida fica com quem as retoma (Seção~\ref{sec:corrotinas}),
+e a concorrência estruturada, em que uma tarefa não sobrevive ao bloco que a
+criou. A versão em Lua com corrotinas e sem concorrência estruturada, que o
+Capítulo~\ref{cap:conclusao} propõe, permitiria medir esse meio-termo.
+
+Fica de fora a programação reativa funcional. Nystrom a cita, com a
+programação por fluxo de dados, entre as tentativas de eliminar o código
+repetitivo dos observadores, que recebem o aviso de que um estado mudou e
+alteram a interface para refleti-lo. Essas tentativas tiveram sucesso em
+domínios limitados, e a alternativa menos ambiciosa, o \emph{data binding},
+que automatiza essa alteração, seria provavelmente lenta e complexa demais
+para o núcleo de uma \emph{engine}~\cite{game_program_patters}. Esse problema
+quase não aparece no jogo: as duas versões redesenham a cena
+inteira a cada quadro, a partir do estado
+(Listagens~\ref{lst:laco} e~\ref{lst:ambiente}), em vez de alterar a
+interface a cada aviso. Por isso, a comparação se restringe às duas
+abordagens.
+
+Entre os trabalhos que encontramos, nenhum compara a orientação a objetos e
+a concorrência estruturada síncrona num mesmo jogo, com as duas versões
+verificadas iguais quadro a quadro. É o que este trabalho acrescenta, ao
+lado da leitura pelos \emph{statecharts} e das métricas que se correspondem
+nas duas versões.

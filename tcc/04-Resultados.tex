@@ -1,0 +1,715 @@
+\chapter{RESULTADOS E DISCUSSÃO}\label{cap:resultados}
+% Material e fontes: docs/ANALISE_TCC.md (seções 2 e 6), PADROES.md,
+% ADEQUACOES_NYSTROM.md (seção 10), EQUIVALENCIA.md (seções 4.1 e 5),
+% PROPOSTA_ENV_PICO.md (seção 2) e, para o custo de execução,
+% tests/equiv/medir_custo.sh, no repositório deste trabalho. Métricas de
+% tools/metricas.py com o código do commit 0ed3499 (estado por categorias
+% que se correspondem, refeito em 28/11). Citações conferidas no
+% texto de Nystrom (State, Observer, Game Loop, Update Method), no estudo do
+% Pingus, no manual do Atmos (until) e em Sebesta (seções 1.3.3, 1.3.4 e
+% 1.4).
+
+Este capítulo compara as duas versões, que a Seção~\ref{sec:equivalencia}
+mostrou fazerem a mesma coisa, segundo os critérios da
+Seção~\ref{sec:criterios}. As duas usam os mesmos padrões de controle, mas
+guardam o estado de cada comportamento em lugares diferentes, e isso muda o
+que o código precisa testar, o que o leitor precisa acompanhar e o que
+cabe ao programador. A Seção~\ref{sec:comparacao} compara os padrões, a
+Seção~\ref{sec:metricas} traz as métricas, a Seção~\ref{sec:comunicacao}
+trata da comunicação e da depuração, a Seção~\ref{sec:expressividade}
+reúne os limites de expressividade de cada abordagem, a Seção~\ref{sec:custo} mede o custo de execução,
+e a Seção~\ref{sec:ameacas} discute as ameaças à validade.
+
+\section{Comparação por Padrão}\label{sec:comparacao}
+
+A Tabela~\ref{tab:sintese} resume onde cada padrão de controle do estudo do
+Pingus fica nas duas versões e aponta as listagens que o mostram. Os padrões
+já foram apresentados versão a versão no Capítulo~\ref{cap:metodologia};
+esta seção discute o que só aparece com as duas lado a lado.
+
+\begin{table}[!htbp]
+\centering
+\caption{Onde cada padrão fica nas duas versões.}\label{tab:sintese}
+\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.6cm}
+                >{\raggedright\arraybackslash}p{6cm}
+                >{\raggedright\arraybackslash}p{6cm}}
+\toprule
+\textbf{Padrão} & \textbf{Versão Lua} & \textbf{Versão Atmos} \\
+\midrule
+Máquinas de estados & um campo com o nome do estado e outro com o prazo,
+testados a cada quadro (Listagens~\ref{lst:dojo-lua}
+e~\ref{lst:pinguim-lua}); o superestado é um teste antes do repasse & a
+posição em que a tarefa espera: \texttt{await}, \texttt{watching},
+\texttt{toggle} (Listagens~\ref{lst:dojo}, \ref{lst:pinguim-atmos}
+e~\ref{lst:lancador}); o superestado é um \texttt{watching}, e cada região,
+uma tarefa (Figuras~\ref{fig:maquinas} e~\ref{fig:regioes}) \\
+\addlinespace
+Continuação & o valor que \texttt{tempo} ou \texttt{evento} devolve,
+tratado por quem contém a tela ou a fase (Listagem~\ref{lst:telas}) & a
+linha seguinte ao \texttt{await} (Listagens~\ref{lst:main}
+e~\ref{lst:centro}) \\
+\addlinespace
+Despacho & cada contêiner repassa \texttt{tempo}, \texttt{evento} e
+\texttt{desenha} aos objetos que gerencia (Listagens~\ref{lst:telas}
+e~\ref{lst:bean-lua}) & o \texttt{emit} do ambiente percorre a árvore de
+tarefas, sem repasse (Listagem~\ref{lst:ambiente}) \\
+\addlinespace
+Tempo de vida & a marca \texttt{viva}, a retirada da lista e a troca da
+referência (Listagem~\ref{lst:bean-lua}) & a tarefa termina com o bloco
+ou sai da \emph{pool} ao terminar (Listagens~\ref{lst:centro}
+e~\ref{lst:bean-atmos}) \\
+\addlinespace
+Sinalização & um observador único, avisado por métodos com nome
+(Listagens~\ref{lst:pinguim-lua} e~\ref{lst:bean-lua}) & \texttt{emit}
+dirigido a uma tarefa e \texttt{await} (Listagens~\ref{lst:pinguim-atmos}
+e~\ref{lst:bean-atmos}) \\
+\bottomrule
+\end{tabular}
+
+\medskip
+\raggedright Fonte: elaborada pelo autor.
+\end{table}
+
+Nas máquinas de estados, as duas versões têm os mesmos estados e as mesmas
+transições, e os diagramas das Figuras~\ref{fig:maquinas} e~\ref{fig:regioes}
+valem para as duas.
+O que muda é quem guarda o estado corrente: na versão Lua, um campo, que
+cada método testa antes de agir; na versão Atmos, a posição em que a tarefa
+está suspensa, que nenhum código testa. O lançador de cargas do Bean
+Counters mostra uma consequência dessa diferença. Na versão Atmos
+(Listagem~\ref{lst:lancador}), os estados lançando e parado são as duas
+posições do laço, dentro e depois do \texttt{watching}. Na versão Lua, a
+mesma máquina tem dois campos, o nome do estado, \texttt{lancador}, e o
+prazo, \texttt{prazo\_lancamento}. O aviso do pinguim passa o lançador a
+\texttt{"parado"} e cria um prazo de dois segundos
+(Listagem~\ref{lst:bean-lua}, linhas~2 e~3), e o método \texttt{lanca} o
+devolve a \texttt{"lancando"} (linha~26).
+Nenhuma linha, porém, lê o campo \texttt{lancador}: quem decide quando sai a
+próxima carga é só o prazo (linhas~15 a~17). O
+nome do estado documenta a máquina, mas nada obriga o código a consultá-lo,
+e o estado efetivo fica em outro campo. Na versão Atmos, nome e controle não
+podem divergir, porque o estado não tem nome: é o lugar onde a tarefa
+espera.
+
+O fim de uma máquina também muda de forma. A plataforma do Bean Counters
+enche uma pilha de cada vez e, com as duas cheias, deixa de receber. Na
+versão Atmos (Listagem~\ref{lst:plataforma-atmos}), os três estados são três
+posições em sequência. O primeiro \texttt{watching} leva as entregas à
+primeira pilha até ela avisar que encheu (linhas~6 a~10), e o segundo faz o
+mesmo com a segunda (linhas~11 a~15). A tarefa então avisa o minigame e
+para no \texttt{await(false)} (linhas~16 e~17), onde nenhuma entrega a
+alcança. Na versão Lua (Listagem~\ref{lst:plataforma-lua}), o estado é
+calculado das pilhas a cada entrega, e o fim é um teste: só o
+\texttt{elseif} da linha~5 impede a plataforma cheia de receber.
+
+\begin{lstlisting}[language=Atmos, float=!htbp, caption={A plataforma do
+Bean Counters como três posições em sequência (\texttt{plataforma.atm},
+simplificado).}, label={lst:plataforma-atmos}]
+task Plataforma (rect, img, jogo) {
+    spawn Image(rect, img)
+    set pub = [id = :Plataforma, rect = rect, hitbox = rect]
+    pin pilha1 = spawn Pilha(0.1, 0.85, 10, task)
+    pin pilha2 = spawn Pilha(0.15, 0.85, 10, task)
+    watching :pilha.cheia {             ;; enchendo a primeira pilha
+        loop on :pinguim.entrega {
+            emit @(pilha1) :plataforma.entrega
+        }
+    }
+    watching :pilha.cheia {             ;; enchendo a segunda
+        loop on :pinguim.entrega {
+            emit @(pilha2) :plataforma.entrega
+        }
+    }
+    emit @(jogo) :plataforma.cheia      ;; cheia: nao recebe mais
+    await(false)
+}
+\end{lstlisting}
+
+\begin{lstlisting}[language={[5.3]Lua}, float=!htbp, caption={A plataforma do
+Bean Counters decide o estado a cada entrega (\texttt{plataforma.lua}).},
+label={lst:plataforma-lua}]
+function Plataforma:recebe ()       -- chamado pelo observador
+    local p1, p2 = self.pilhas[1], self.pilhas[2]
+    if not p1:cheia() then
+        p1:adiciona()
+    elseif not p2:cheia() then      -- cheia: nao recebe mais
+        p2:adiciona()
+    end
+end
+\end{lstlisting}
+
+Onde as máquinas dependem umas das outras, a dependência muda de direção.
+Na versão Lua, quem depende consulta o estado do outro: o movimento do
+pinguim testa se ele está tonto (Listagem~\ref{lst:pinguim-lua}, linha~30).
+O lançador, no minigame, não consulta o pinguim: cria, no aviso, um prazo
+próprio de dois segundos (Listagem~\ref{lst:bean-lua}, linha~3), uma cópia
+do estado. Na versão Atmos, quem muda de estado avisa a entrada e a saída, e
+quem depende reage: o movimento e o lançador param com
+\texttt{:pinguim.atordoado} e voltam com \texttt{:pinguim.recuperado}
+(Listagem~\ref{lst:pinguim-atmos}, linhas~30 a~37, e
+Listagem~\ref{lst:lancador}, linhas~4 a~12). A duração do estado tonto
+fica num lugar só, a espera da tarefa das colisões
+(Listagem~\ref{lst:pinguim-atmos}, linha~24). Não há teste no estado do
+outro, mas também não há como consultá-lo: cada dependente guarda o seu
+espelho do estado, a posição entre os dois avisos, e só o atualiza se
+estiver esperando no instante em que o aviso chega
+(Seção~\ref{sec:expressividade}).
+
+Na praça, a versão Atmos aninha as máquinas. O pinguim
+(Listagem~\ref{lst:praca-atmos}) tem três níveis de \texttt{watching}: o de
+fora termina a caminhada quando o pinguim toca o prédio de destino
+(linha~7), o do meio recomeça a caminhada a cada clique (linha~12), e o de
+dentro para o pinguim quando ele chega ao ponto (linha~13). Cada
+\texttt{watching} é um superestado (Seção~\ref{sec:estados}), cuja saída
+aborta tudo o que está dentro dele, e a prioridade entre as saídas é a ordem do aninhamento: tocar
+o prédio vence um clique, que vence a chegada ao ponto. Na versão Lua, o
+pinguim guarda o ponto e o destino em campos
+(Listagem~\ref{lst:telas}, linhas~14 a~20), e o método \texttt{tempo} testa
+primeiro a chegada ao prédio e depois a chegada ao ponto: a prioridade é a
+ordem dos testes. A versão Atmos troca esses testes pelo aninhamento, e,
+para saber o que um clique interrompe, o leitor sobe pelos blocos.
+
+\begin{lstlisting}[language=Atmos, float=!htbp, caption={O pinguim da praça
+com três níveis de \texttt{watching} (\texttt{centro/pinguim.atm},
+simplificado).}, label={lst:praca-atmos}]
+task Pinguim (rect, hitbox, predios) {
+    set pub = [rect = rect, hitbox = hitbox, dest = false]
+    spawn XCollidable(task, task, predios)
+    spawn {                             ;; o predio clicado e o destino
+        loop c on :clicked { set pub.dest = c.me.pub.id }
+    }
+    watching :collided until (it.oth.pub.id == pub.dest) {
+        par {
+            await :mouse.button.dn
+            loop {                      ;; um ponto por clique
+                ...                     ;; ponto e velocidade
+                watching :mouse.button.dn {
+                    watching until (dist <= 0.01) {
+                        loop us on :clock { ... }   ;; anda
+                    }
+                    await(false)        ;; parado no ponto
+                }
+            }
+        } with {
+            loop on :draw { ... }       ;; imagem conforme a direcao
+        }
+    }
+    pub.dest
+}
+\end{lstlisting}
+
+Na passagem de continuação, a diferença aparece como memória do estado
+anterior, o que o autômato com pilha da Seção~\ref{sec:estados} guarda. Na
+versão Atmos, essa pilha vem da
+própria espera: enquanto o minigame roda, a praça fica suspensa no
+\texttt{await}, com as suas variáveis, e continua na linha seguinte quando
+ele termina (Listagem~\ref{lst:centro}, linhas~9 a~13); o fluxo de telas faz
+o mesmo um nível acima (Listagem~\ref{lst:main}). Na versão Lua, cada nível
+guarda só o estado corrente, a tela no \texttt{Jogo} e a fase na praça, e o
+anterior é recriado: ao fim de um minigame, a praça cria um novo pinguim, e
+a volta ao menu cria um novo menu. No jogo isso basta, porque nenhuma tela
+precisa voltar como estava; se precisasse, a versão Lua teria de guardar os
+objetos anteriores, e a versão Atmos já os teria na estrutura.
+
+No despacho, o estudo do Pingus mediu o efeito mais visível da troca, com a
+remoção do código de repasse (Seção~\ref{sec:quadro}). No jogo, o efeito
+aparece no fluxo de telas, o
+programa com a maior diferença de tamanho (Seção~\ref{sec:metricas}): na
+versão Lua, o \texttt{Jogo} repassa os três métodos à tela corrente e trata
+o valor que ela devolve (Listagem~\ref{lst:telas}, linhas~1 a~4). Na versão
+Atmos, o laço da Listagem~\ref{lst:main} espera cada tela, e as tarefas
+recebem os eventos do ambiente sem repasse. Um cuidado do \emph{Update
+Method} também vem da estrutura: o do objeto criado durante a atualização,
+que pode agir no mesmo quadro em que nasceu (Seção~\ref{sec:jogos}). Na
+versão Lua, a carga nova entra depois
+do laço das cargas (Listagem~\ref{lst:bean-lua}, linha~17). Na versão
+Atmos, uma tarefa criada durante uma reação só acorda com os eventos
+seguintes,\footnote{Conferido no teste
+\texttt{tests/emit/spawn\_no\_quadro.atm}.} e a carga criada pelo lançador
+(Listagem~\ref{lst:lancador}, linha~6) só cai a partir do passo seguinte.
+
+O Pega Puffles mostra o limite. Lá, cada puffle decide a direção pela
+posição dos outros, e a ordem entre os puffles importa como no
+\emph{Update Method} (Seção~\ref{sec:jogos}): as duas versões dividem o
+passo em duas fases, em que todos calculam a direção e só então todos
+andam. A versão Lua faz isso com dois laços sobre a lista de puffles, e a
+versão Atmos, com dois \texttt{emit} (Listagem~\ref{lst:puffles},
+linhas~4 e~5), que refazem com eventos o repasse que a estrutura
+dispensaria. Onde o comportamento é uma simulação passo a passo, e não uma
+sequência de etapas, a versão Atmos não tem o que transformar em posição no
+código, e o Pega Puffles é o único minigame em que ela fica maior que a
+versão Lua. A Seção~\ref{sec:expressividade} volta a esse caso.
+
+\section{Métricas}\label{sec:metricas}
+
+As Tabelas~\ref{tab:metricas}, \ref{tab:decisoes} e~\ref{tab:estado}
+trazem, por programa, as contagens descritas na Seção~\ref{sec:criterios}.
+Os números confirmam a comparação por padrão. O tamanho total fica próximo.
+As decisões não diminuem, mas mudam de forma: onde há fases, os testes viram
+esperas e preempções. E o estado de controle quase desaparece da versão
+Atmos, enquanto o estado que guarda dados do jogo fica do mesmo tamanho nas
+duas.
+
+\begin{table}[!htbp]
+\centering
+\caption{Linhas de código por programa.}
+\label{tab:metricas}
+\small
+\begin{tabular}{lrrr}
+\toprule
+\textbf{Programa} & \textbf{Lua} & \textbf{Atmos} & \textbf{Atmos/Lua} \\
+\midrule
+fluxo de telas      &   78 &  23 & 0,29 \\
+menu                &   34 &  37 & 1,09 \\
+personalização      &   69 &  81 & 1,17 \\
+praça               &  158 & 144 & 0,91 \\
+Dojo                &  153 & 112 & 0,73 \\
+Bean Counters       &  312 & 269 & 0,86 \\
+Pega Puffles        &  153 & 175 & 1,14 \\
+base e componentes  &   84 &  64 & 0,76 \\
+\midrule
+\textbf{total}      & \textbf{1041} & \textbf{905} & \textbf{0,87} \\
+\bottomrule
+\end{tabular}
+
+\medskip
+\raggedright Fonte: elaborada pelo autor, com o \emph{script} de métricas
+do repositório. Sem as linhas em branco e sem comentários.
+\end{table}
+
+No total, a versão Atmos tem 905 linhas, 13\% menos que as 1041 da versão
+Lua, uma razão de 0,87, próxima da razão de 0,89 do estudo do Pingus, que
+parte de outra linguagem e usa outra contagem (Seção~\ref{sec:quadro}).
+Como lá, as razões mais baixas ficam nas partes mais suscetíveis à
+programação reativa estruturada. A menor razão é a do
+fluxo de telas (0,29), em que o repasse e a troca de telas viram um laço com
+\texttt{await}. A versão Atmos fica maior no menu, na personalização e no
+Pega Puffles. Nos dois primeiros, a diferença é pequena, de 3 e 12 linhas,
+e são telas sem fases, com pouco a transformar em posição no código; no Pega
+Puffles, as fases do passo são refeitas com eventos
+(Seção~\ref{sec:comparacao}).
+
+\begin{table}[!htbp]
+\centering
+\caption{Decisões por programa: testes e, na versão Atmos, esperas e
+preempções.}
+\label{tab:decisoes}
+\small
+\begin{tabular}{lrrrrrrr}
+\toprule
+ & \textbf{Lua} & \multicolumn{6}{c}{\textbf{Atmos}} \\
+\cmidrule(lr){2-2}\cmidrule(lr){3-8}
+\textbf{Programa} & testes & testes & \texttt{await} & \texttt{watching} &
+\texttt{par} & \texttt{toggle} & total \\
+\midrule
+fluxo de telas      &  5 &  3 &  3 & 0 & 0 & 0 &  6 \\
+menu                &  1 &  0 &  3 & 0 & 1 & 0 &  4 \\
+personalização      &  4 &  1 &  1 & 0 & 0 & 0 &  2 \\
+praça               & 13 &  6 &  7 & 4 & 0 & 0 & 17 \\
+Dojo                & 21 & 18 &  3 & 2 & 0 & 0 & 23 \\
+Bean Counters       & 23 & 10 & 12 & 5 & 0 & 2 & 29 \\
+Pega Puffles        & 14 & 13 &  0 & 0 & 0 & 0 & 13 \\
+base e componentes  &  3 &  4 &  1 & 0 & 0 & 0 &  5 \\
+\midrule
+\textbf{total}      & \textbf{84} & \textbf{55} & \textbf{30} &
+\textbf{11} & \textbf{1} & \textbf{2} & \textbf{99} \\
+\bottomrule
+\end{tabular}
+
+\medskip
+\raggedright Fonte: elaborada pelo autor, com o \emph{script} de métricas
+do repositório. Testes: em Lua, \texttt{if}, \texttt{elseif},
+\texttt{while} e a expressão \texttt{a and b or c}; em Atmos, \texttt{if},
+também em expressões, cada braço de \texttt{ifs} e de \texttt{match}, sem o
+\texttt{else}, e o \texttt{until} ou \texttt{while} que sai de um laço ou
+filtra um \texttt{loop on}. O filtro \texttt{until} de um \texttt{await} ou
+de um \texttt{watching} conta com ele; \texttt{par}: só \texttt{par :any} e
+\texttt{par :all}. Ficam de fora o \texttt{loop on}, que é o despacho, e os
+cinco testes do laço de jogo do \texttt{main.lua}, cujo equivalente Atmos
+está no ambiente, fora da contagem.
+\end{table}
+
+As decisões mudam de forma, mas não diminuem (Tabela~\ref{tab:decisoes}).
+Os testes caem onde há fases: de 23 para 10 no Bean Counters, de 13 para 6
+na praça e de 5 para 3 no fluxo de telas. No Dojo (21 e 18) e no Pega
+Puffles (14 e 13), ficam próximos, porque ali os testes são regras do jogo,
+como a comparação das cartas (Listagem~\ref{lst:compara}) e as colisões, e
+não testes de fase. O estudo do Pingus registra um limite parecido, com a
+redução de linhas desprezível fora das ações que implementam máquinas de
+estados (Seção~\ref{sec:quadro}). Onde os testes caem, porém, entram as esperas
+e as preempções: no Bean Counters, 12 \texttt{await}, 5 \texttt{watching} e
+2 \texttt{toggle}, e o minigame passa de 23 para 29 decisões. No jogo
+inteiro, são 84 decisões na versão Lua e 99 na versão Atmos, 44 delas
+esperas e preempções. Parte da diferença vem de esperas sem teste
+equivalente na versão Lua: o menu espera os três botões com três
+\texttt{await} e um \texttt{par :any} (Listagem~\ref{lst:menu}), onde a
+versão Lua tem um único teste, num laço sobre os botões.
+
+A versão Atmos, portanto, não decide menos: decide em outro lugar. Na versão
+Lua, cada decisão de fase é um teste sobre campos, que o método repete a
+cada quadro ou a cada evento, mesmo quando não está na fase a que o teste se
+refere. Na versão Atmos, quase metade das decisões é uma espera ou uma
+preempção escrita uma vez, no ponto da sequência em que vale, e é o
+escalonador que verifica, a cada passo, se o tempo passou ou o evento
+chegou. As contagens medem quantas decisões o código escreve, e não quão
+difícil é acompanhá-las: na Tabela~\ref{tab:decisoes}, um \texttt{if} e um
+\texttt{watching} que aborta um bloco inteiro contam uma decisão cada um. O
+que cada forma cobra do leitor também é diferente. Na versão Lua, para saber
+o que vale num estado, ele junta os testes espalhados pelos métodos. Na
+versão Atmos, precisa conhecer a semântica de cada construção, como o aborto
+do \texttt{watching}, o filtro do \texttt{until} e a prioridade do
+aninhamento (Seção~\ref{sec:comparacao}), e também as construções que criam
+as tarefas e as fazem reagir, como \texttt{spawn} e \texttt{loop on}, que a
+tabela não conta (Capítulo~\ref{cap:atmos}).
+
+O estado exige mais cuidado, porque as duas versões o guardam em lugares de
+natureza diferente. Na versão Lua, contamos os campos de \texttt{self}
+atribuídos fora do \texttt{init}. Os outros 48 campos, atribuídos só no
+\texttt{init}, são dados fixos de cada objeto, como imagens, retângulos e
+referências a outros objetos, e correspondem às constantes e aos parâmetros
+das tarefas, que também não entram. Na versão Atmos, o \texttt{set} não
+atribui só a campos: atribui a uma variável local, a um campo de
+\texttt{pub} ou, num nome não declarado, a uma variável global
+(Seção~\ref{sec:criterios}). O jogo tem duas globais desse tipo,
+\texttt{moedas} e \texttt{cor\_pinguim}, criadas no programa principal e
+alteradas pela praça e pela personalização; na versão Lua, as duas são
+campos do \texttt{Jogo}, que as outras telas alteram pelos métodos
+\texttt{ganha\_moedas} e \texttt{escolhe\_cor}. A Tabela~\ref{tab:estado}
+conta, na versão Atmos, as locais que atravessam uma espera e são
+alteradas, os campos de \texttt{pub} alterados e as globais, contadas só
+no programa que as cria.
+
+\begin{table}[!htbp]
+\centering
+\caption{Estado que dura mais que uma chamada ou reação e muda depois de
+criado, por programa.}
+\label{tab:estado}
+\small
+\begin{tabular}{lrrrrrrr}
+\toprule
+ & \multicolumn{2}{c}{\textbf{Lua: campos}} &
+ \multicolumn{5}{c}{\textbf{Atmos}} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-8}
+\textbf{Programa} & alterados & controle & locais & \texttt{pub} & globais
+& total & controle \\
+\midrule
+fluxo de telas      &  4 & 2 & 0 & 0 & 2 &  2 & 0 \\
+menu                &  0 & 0 & 0 & 0 & 0 &  0 & 0 \\
+personalização      &  0 & 0 & 0 & 0 & 0 &  0 & 0 \\
+praça               &  9 & 2 & 2 & 5 & 0 &  7 & 0 \\
+Dojo                & 10 & 6 & 2 & 1 & 0 &  3 & 0 \\
+Bean Counters       & 20 & 9 & 5 & 8 & 0 & 13 & 0 \\
+Pega Puffles        &  6 & 1 & 4 & 3 & 0 &  7 & 2 \\
+base e componentes  &  1 & 1 & 0 & 0 & 0 &  0 & 0 \\
+\midrule
+\textbf{total}      & \textbf{50} & \textbf{21} & \textbf{13} &
+\textbf{17} & \textbf{2} & \textbf{32} & \textbf{2} \\
+\bottomrule
+\end{tabular}
+
+\medskip
+\raggedright Fonte: elaborada pelo autor, com o \emph{script} de métricas
+do repositório. Alvos distintos. Lua: campos de \texttt{self} atribuídos
+fora do \texttt{init}. Atmos: locais (\texttt{var}) que atravessam uma
+espera e são alteradas por \texttt{set}; campos de \texttt{pub} alterados
+depois da criação; globais do jogo. Controle: nome do estado, objeto do
+estado corrente, prazo ou relógio, contador de rodadas e marca de fim ou de
+vida. Ficam de fora, nas duas versões, as locais de uma só chamada ou
+reação e as globais de configuração (\texttt{pico} e
+\texttt{package.path}).
+\end{table}
+
+Com essa correspondência, a versão Lua altera 50 campos, e a versão Atmos,
+32 alvos, e a diferença está quase toda no controle de fase. Separando os
+nomes que guardam em que ponto de um comportamento a entidade está, ficam 21
+na versão Lua e 2 na versão Atmos; o resto, 29 e 30, são dados do jogo, como
+posições, placar, vidas e moedas, e é praticamente igual nas duas. Na versão
+Lua, cada máquina de estados tem o seu par de campos, nome e prazo:
+\texttt{estado} e \texttt{prazo\_tonto}, \texttt{acesso} e
+\texttt{prazo\_bloqueio}, \texttt{lancador} e \texttt{prazo\_lancamento},
+\texttt{fase} e \texttt{prazo\_fim} no Bean Counters, \texttt{fase} e
+\texttt{prazo\_resultado} no Dojo, além da tela e da fase correntes, do
+contador de rodadas e da marca \texttt{viva} das entidades que saem do jogo.
+Na versão Atmos, esses papéis são esperas, como \texttt{await 2s} e
+\texttt{await 250ms}, e blocos, como \texttt{watching} e \texttt{toggle}. Os
+dois nomes de controle que restam estão no Pega Puffles, o minigame em que a
+versão Atmos mais se parece com a versão Lua (Seção~\ref{sec:comparacao}):
+o relógio \texttt{decorrido}, que conta os cem segundos da partida e
+aparece na tela, e a marca \texttt{fugiu}, que os outros puffles e a tela
+consultam. A versão Lua tem o mesmo relógio, num \texttt{Temporizador},
+cujo contador é o controle contado em base e componentes; na versão Atmos,
+ele fica explícito, porque a variável existe só para isso.
+
+\section{Comunicação e Depuração}\label{sec:comunicacao}
+
+Nas duas versões, a sinalização é síncrona, e a diferença está em quem
+conhece quem. O aviso ao observador só devolve o controle depois que ele
+retorna (Seção~\ref{sec:padroes}), e o \texttt{emit} do Atmos se comporta
+da mesma forma (Listagem~\ref{lst:emit}), como a difusão dos
+\emph{statecharts} (Seção~\ref{sec:estados}). Por isso, em ambas,
+quem recebe um aviso pode mudar o mundo no meio do passo de quem
+avisou, como o minigame que troca o prazo do lançador no meio das colisões
+do pinguim (Listagem~\ref{lst:bean-lua}, linhas~2 e~3).
+
+Na forma do observador, a versão Atmos dispensa a interface que torna o
+\emph{Observer} clássico pesado e rígido (Seção~\ref{sec:padroes}). Os
+avisos da versão Lua já se aproximam dos observadores como referências a
+funções que Nystrom prefere, com um método por aviso, como
+\texttt{ao\_coletar} e \texttt{ao\_ser\_atingido}. Na versão Atmos, o
+observador não é classe nem função, mas um ponto no código de uma tarefa,
+como o \texttt{await :clicked} do botão (Listagem~\ref{lst:menu}, linha~3).
+Não há interface nem registro, e, quando a origem importa, ela viaja no
+evento, como o campo \texttt{me} do clique (Listagem~\ref{lst:predio},
+linha~16).
+
+O desacoplamento muda de lugar. Pelo alcance padrão, o \texttt{emit} é mais
+desacoplado que o \emph{Observer}: quem emite não conhece quem recebe, e uma
+tarefa deixa de receber quando termina, sem o \emph{lapsed listener}
+(Seção~\ref{sec:concorrencia-estruturada}), a mesma vantagem que o estudo
+do Pingus registra ao trocar os sinais da biblioteca Boost por eventos de
+Céu (Seção~\ref{sec:quadro}). O acoplamento, porém, passa de quem recebe para
+onde o evento chega na árvore de tarefas, custo que o estudo do Pingus não
+discute e que, no jogo, aparece no clique dos prédios
+(Seção~\ref{sec:expressividade}). Onde é preciso pensar nos dois lados da
+comunicação, Nystrom recomenda algo mais explícito (Seção~\ref{sec:padroes}),
+e é o que o jogo faz com o \texttt{emit} dirigido: quem emite guarda uma referência a quem
+recebe, como em \texttt{emit @(jogo)}, e perde parte do desacoplamento em
+troca de um alcance que se lê no código.
+
+A ordem dos avisos é determinística nas duas versões, e a boa disciplina
+seria não depender dela (Seção~\ref{sec:padroes}). Na versão Atmos, essa ordem
+segue o código (Seção~\ref{sec:atmos-escalonamento}), e depender dela é
+seguro, mas a ordem passa a fazer parte do significado do programa, como a
+ordem das chamadas no passo da versão Lua. As fases do Pega Puffles existem
+justamente para que a direção de um puffle não dependa de quais vizinhos já
+andaram.
+
+Seguir uma cadeia de avisos ao depurar é mais difícil na versão Atmos, e a
+linguagem compensa parte disso. Numa cadeia de observadores, só a execução
+mostra quem foi notificado (Seção~\ref{sec:padroes}). Na versão Lua, o observador é uma
+chamada de método, e o rastro de pilha comum mostra a cadeia inteira. Na
+versão Atmos, a cadeia pode ser longa: uma entrega vai do pinguim à
+plataforma, da plataforma à pilha, que avisa a plataforma quando enche, e da
+plataforma ao minigame (Listagem~\ref{lst:plataforma-atmos}, linhas~8, 11
+e~16). Cada elo é um \texttt{emit} entre tarefas, e o rastro bidimensional
+do Atmos segue esses \texttt{emit}s e mostra onde cada tarefa foi criada
+(Seção~\ref{sec:atmos-erros}). O alcance de cada \texttt{emit}, além disso,
+segue a hierarquia das tarefas, que é a estrutura do código, e não uma lista
+montada durante a execução. Uma diferença permanece: o erro sobe para quem
+criou a tarefa, e não para quem emitiu o evento (Listagem~\ref{lst:erro}).
+
+\section{Limites de Expressividade}\label{sec:expressividade}
+
+Cada abordagem tem limites de expressividade próprios: há o que ela obriga a
+escrever à mão (tipo O, na Tabela~\ref{tab:expressividade}) e o que ela não
+deixa dizer diretamente (tipo L). A expressividade, no sentido de Sebesta,
+faz parte da facilidade de escrita e pesa na confiabilidade
+(Seção~\ref{sec:quadro}). A Tabela~\ref{tab:expressividade} reúne esses
+limites. Todos estão no código das duas versões, e não dependem de quem o
+escreveu.
+
+\begin{table}[!htbp]
+\centering
+\caption{Limites de expressividade: o que cada versão obriga a escrever à
+mão ou não deixa dizer diretamente.}\label{tab:expressividade}
+\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{1.5cm}
+                c
+                >{\raggedright\arraybackslash}p{8.4cm}
+                >{\raggedright\arraybackslash}p{3.4cm}}
+\toprule
+\textbf{Versão} & \textbf{Tipo} & \textbf{Limite} & \textbf{Listagens} \\
+\midrule
+Lua & O & a ordem das chamadas no passo e o passo em que cada prazo começa
+a contar & \ref{lst:bean-lua} \\
+\addlinespace
+Lua & O & a saída de quem deixa o jogo: a marca \texttt{viva} e a retirada
+da lista & \ref{lst:bean-lua} \\
+\addlinespace
+Lua & O & o fim de uma máquina de estados, como um teste &
+\ref{lst:plataforma-lua} \\
+\addlinespace
+Lua & O & o nome e o prazo de cada estado, em campos que nada obriga a
+consultar & \ref{lst:dojo-lua}, \ref{lst:pinguim-lua} e~\ref{lst:bean-lua}
+\\
+\addlinespace
+Atmos & L & um estado que outras tarefas precisam conhecer: a posição não
+pode ser consultada, e o estado chega a elas como avisos de entrada e de
+saída ou como cópia num campo de \texttt{pub} & \ref{lst:pinguim-atmos},
+\ref{lst:lancador} e~\ref{lst:puffles} \\
+\addlinespace
+Atmos & L & a prioridade entre as saídas de estados aninhados, dada pelo
+aninhamento & \ref{lst:praca-atmos} \\
+\addlinespace
+Atmos & L & o alcance de um evento, dado pela posição da tarefa na árvore &
+\ref{lst:centro} e~\ref{lst:dojo} \\
+\addlinespace
+as duas & L & decisões simultâneas de várias entidades & \ref{lst:puffles}
+\\
+\bottomrule
+\end{tabular}
+
+\medskip
+\raggedright Fonte: elaborada pelo autor. Tipo: O, obriga a escrever à mão
+o que a outra versão obtém da estrutura; L, limita, isto é, não deixa dizer
+diretamente, e o código contorna.
+\end{table}
+
+Na versão Lua, o que a estrutura não faz fica a cargo do programador, linha
+por linha. A ordem do passo é escrita à mão, e é semântica
+(Seção~\ref{sec:versao-lua}): no teste de sensibilidade da
+Seção~\ref{sec:equivalencia}, cinco das seis mutações detectadas no Bean
+Counters mexiam na ordem das chamadas ou no passo em que um prazo começa a
+contar, linhas que a versão Atmos não tem. A saída de uma entidade também
+se escreve: ela é marcada e retirada da lista depois
+(Listagem~\ref{lst:bean-lua}, linhas~12 e~14), pelo cuidado da
+Seção~\ref{sec:jogos}; cada lista do jogo repete esse
+cuidado, e, na versão Atmos, a tarefa que termina sai da \emph{pool}. O fim
+de uma máquina é um teste, como o \texttt{elseif} que impede a plataforma
+cheia de receber (Listagem~\ref{lst:plataforma-lua}, linha~5), enquanto, na
+versão Atmos, ele é a posição a que a tarefa chega
+(Listagem~\ref{lst:plataforma-atmos}, linha~17). E cada estado vira um par
+de campos, nome e prazo, que nada obriga a manter de acordo, como mostra o
+campo \texttt{lancador} (Seção~\ref{sec:comparacao}). A etapa de um
+comportamento guardada em campos é o caso da árvore binária em vetores
+paralelos de Sebesta (Seção~\ref{sec:quadro}): funciona, mas fica longe da
+sequência que representa.
+
+Na versão Atmos, o limite está no que a estrutura não deixa dizer
+diretamente. Um estado guardado como posição não pode ser consultado por
+outra tarefa. Harel prevê as duas formas de uma região depender de outra, a
+condição de estar num estado, um nível, e os eventos de entrar e de sair
+dele, bordas (Seção~\ref{sec:estados}); no Atmos, o estado guardado como
+posição só oferece a segunda. O pinguim tonto é a espera de uma tarefa, e as
+que dependem dele, o movimento e o lançador, só ficam sabendo pelos avisos
+de entrada e de saída (Seção~\ref{sec:comparacao};
+Figura~\ref{fig:regioes}). Cada dependente mantém o seu espelho do estado, e o espelho só se
+atualiza se a tarefa estiver esperando o aviso no instante em que ele é
+emitido, porque o \texttt{emit} não guarda eventos numa fila
+(Seção~\ref{sec:atmos-eventos}). É o que Harel observa sobre o Esterel, em
+que um processo perde o evento se não estiver atento no instante em que ele
+ocorre (Seção~\ref{sec:sincrona}).
+
+No jogo, isso basta: os dependentes
+existem desde o início do minigame, estão sempre esperando os avisos e no
+alcance deles, e a saída sempre acontece. Fora dessas condições, o espelho
+falha: não ficam sabendo uma tarefa criada com o pinguim já tonto, uma que
+esperava outra coisa no instante do aviso, uma fora do alcance do
+\texttt{emit} e uma que espera a saída de uma tarefa abortada no meio do
+estado.\footnote{As quatro falhas estão no teste
+\texttt{tests/emit/estado\_borda.atm}, e o lado da versão Lua, no
+\texttt{tests/emit/estado\_nivel.lua}.} A última falha tem remédio na
+própria estrutura: um \texttt{defer} que emite o aviso de saída é a ação de
+saída dos \emph{statecharts} e executa tanto no término quanto no aborto da
+tarefa (Seção~\ref{sec:atmos-erros}). Para as outras, o remédio é publicar o
+estado também como dado, num campo de \texttt{pub}, que quem depende lê por
+nível, como as vidas do pinguim, esperadas num \texttt{until}
+(Listagem~\ref{lst:bean-atmos}, linha~10), e a marca \texttt{fugiu} dos
+puffles, publicada ao lado do aviso à tela e testada pelos outros a cada
+passo (Listagem~\ref{lst:puffles}, linhas~14, 21 e~22). O preço é voltar,
+nesse ponto, à forma da versão Lua: o estado passa a existir em dois
+lugares, que quem o escreve precisa manter de acordo, e quem o lê volta a
+testá-lo; a marca \texttt{fugiu} é um dos dois nomes de controle que restam
+na versão Atmos (Tabela~\ref{tab:estado}). Na versão Lua, o
+campo é um nível sempre legível, e essas falhas não existem; em troca, quem
+o lê antes de quem o escreve, na ordem do passo, vê o valor anterior, e cada
+leitor precisa lembrar de testá-lo.
+
+O histórico, que os \emph{statecharts}
+também preveem, não é um limite: o \texttt{watching} reentra pelo estado
+inicial, e o \texttt{toggle} continua de onde parou
+(Seção~\ref{sec:atmos-compostos}). A prioridade entre
+as saídas de estados aninhados não se declara: é a ordem do aninhamento,
+como na praça (Listagem~\ref{lst:praca-atmos}). E o alcance de um evento
+depende de onde a tarefa está na árvore, como no clique dos prédios, que
+chega ao Dojo (Seção~\ref{sec:versao-atmos}). Dizer pela estrutura que os
+prédios só existem na fase da praça exigiria criá-los dentro do laço das
+duas fases, e não antes dele (Listagem~\ref{lst:centro}, linhas~2 a~5), e
+mudaria o que a praça desenha durante o minigame, nas duas
+versões.
+
+Um limite é comum às duas: decisões simultâneas. No Pega Puffles, todos os
+puffles deveriam decidir a direção no mesmo instante, a partir das mesmas
+posições, mas as duas versões executam em sequência, a lista na ordem dos
+elementos e as tarefas na ordem do código, e, num único laço, cada puffle
+veria os anteriores já movidos. As duas recorrem à mesma solução, as duas
+fases da Seção~\ref{sec:comparacao}, que são o \emph{Double Buffer} da
+Seção~\ref{sec:jogos} feito por fases, e não
+com duas cópias do estado. Nenhuma das versões tem um idioma próprio para
+isso. Esterel trata a simultaneidade na própria linguagem, mas proíbe o que
+o Pega Puffles faz, porque um ramo de um paralelo não pode ler a variável
+que outro altera; as posições dos puffles teriam de circular como sinais.
+Céu admite variáveis compartilhadas e rejeita, na compilação, os acessos
+conflitantes (Seção~\ref{sec:sincrona}). As duas fases evitam esse conflito:
+na primeira, cada puffle só lê as posições dos outros; na segunda, cada um
+altera só a própria. O manual do Atmos não descreve verificação desse
+tipo~\cite{atmos-manual}: as tarefas leem e alteram o estado umas das
+outras na ordem do escalonador (Seção~\ref{sec:atmos-escalonamento}), e
+evitar que uma decisão dependa dessa ordem fica a cargo do programador.
+
+\section{Custo de Execução}\label{sec:custo}
+
+A versão Atmos gasta mais por quadro, e, com o passo fixo, isso não muda o
+jogo. O custo de execução é o quarto critério de Sebesta, que o projeto da
+linguagem influencia muito e que conflita com a confiabilidade
+(Seção~\ref{sec:quadro}). Para medi-lo, rodamos os dois roteiros mais longos da Seção~\ref{sec:equivalencia}
+cinco vezes em cada versão, com o desenho feito fora da tela pelo SDL, e
+medimos o tempo de processador num Intel Core i5-1135G7, com Lua 5.4.6. Os
+valores incluem a carga do programa e o módulo de teste, iguais nas duas
+versões. Em três a quatro séries de medições, em momentos diferentes, os
+valores variaram até 12\%, e por isso damos as faixas. No Bean Counters,
+com 3.876 quadros, a média ficou entre 0,75 e 0,84~ms por quadro na versão
+Lua e entre 1,06 e 1,09~ms na versão Atmos, de 30\% a 40\% a mais. No Pega
+Puffles, com 6.250 quadros, ficou entre 0,70 e 0,76~ms e entre 1,50 e 1,70~ms, de
+2 a 2,4 vezes mais. No Pega
+Puffles, cada passo tem mais eventos a percorrer a árvore
+de tarefas: além dos eventos do ambiente, as duas fases dos puffles
+(Listagem~\ref{lst:puffles}), que a versão Lua faz com chamadas diretas.
+
+Nos dois casos, o quadro fica muito abaixo do período de 16~ms. Com o passo
+fixo, o jogo não se atrasa enquanto consegue atualizar em tempo real
+(Seção~\ref{sec:jogos}), e cada passo avança o mesmo tempo nas duas
+versões, que o \emph{replay} mantém iguais. O custo pesou de outro modo,
+pelo relógio do ambiente da distribuição, que deixa de fora o processamento
+do quadro (Listagem~\ref{lst:env-pico}). Com ele, o programa que gasta mais
+anda mais devagar, e o custo do Atmos não aparecia como um quadro mais
+lento, mas como um jogo inteiro mais lento que a versão Lua
+(Seção~\ref{sec:versao-atmos}).
+
+\section{Ameaças à Validade}\label{sec:ameacas}
+
+Os principais limites vêm do tamanho do estudo. A
+comparação usa um jogo só, com cerca de mil linhas em cada versão e três
+minigames; os cinco padrões aparecem, mas com poucas instâncias cada, e um
+jogo maior poderia mudar as proporções da Seção~\ref{sec:metricas}.
+
+As duas versões foram escritas pelo mesmo autor, e as regras passaram de uma
+à outra até a equivalência. O \emph{replay} garante que elas fazem a mesma
+coisa, mas não que cada uma seja a melhor escrita possível na sua
+abordagem. A equivalência também impõe à versão Lua a ordem de reações da
+versão Atmos: o passo do Bean Counters segue a ordem do escalonador
+(Listagem~\ref{lst:bean-lua}), e uma versão Lua escrita sem essa restrição
+teria de escolher alguma ordem, mas não necessariamente esta.
+
+As métricas são léxicas e contam construções, e não o esforço de leitura:
+nenhum leitor além do autor avaliou as duas versões. A correspondência entre
+as categorias de estado da Tabela~\ref{tab:estado} é nossa, e a
+classificação se faz pelo nome e pela posição no texto. Uma local
+redeclarada a cada volta de um laço, como o ponto da caminhada na praça
+(Listagem~\ref{lst:praca-atmos}, linha~11), não é alterada por
+\texttt{set} e não entra, embora mude a cada clique. A separação do
+controle também depende de uma lista de nomes. Também é nossa a correspondência
+entre testes e esperas na Tabela~\ref{tab:decisoes}: uma espera conta como
+uma decisão, como um teste, e algumas esperas, como as do menu, não têm
+teste equivalente na versão Lua. As métricas também deixam de
+fora o estado global da biblioteca gráfica, como a cor do lápis, as camadas
+e o giro compartilhado das imagens, que as duas versões mudam da mesma
+forma. A verificação vê só o que é desenhado, e, no teste de sensibilidade,
+duas mutações dependiam de situações que nenhum roteiro produziu
+(Seção~\ref{sec:equivalencia}). O custo de execução foi medido numa máquina
+só, com o módulo de teste e sem a tela. Por fim, o Atmos é experimental, e
+os resultados valem para a versão usada (Capítulo~\ref{cap:atmos}).
+
+O Capítulo~\ref{cap:relacionados} situa esses resultados entre os trabalhos
+relacionados.

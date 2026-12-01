@@ -1,0 +1,693 @@
+\chapter{FUNDAMENTAÇÃO TEÓRICA}\label{cap:fundamentacao}
+% Reestruturado em 28/11/2026 (alterado_31): todo conceito com fonte que os
+% Caps. 3 a 5 usam nasce aqui, e os capítulos seguintes só o aplicam, com
+% remissões. Ordem: laço e atualização, estados e statecharts, paradigmas,
+% padrões de projeto, eventos e corrotinas, concorrência estruturada,
+% programação síncrona e o quadro de comparação (Pingus e Sebesta). Cada
+% seção termina com uma frase de ponte para a seguinte. Plano em
+% docs/PLANO_REESTRUTURACAO.md.
+
+\section{Jogos: Laço, Tempo e Atualização}\label{sec:jogos}
+
+Para Nystrom, o laço de jogo é o exemplo mais típico de um padrão de
+programação de jogos: quase todo jogo tem um, e poucos programas fora dos
+jogos o usam~\cite{game_program_patters}. A cada volta, o laço trata a
+entrada do jogador sem esperar por ela, atualiza o estado do jogo e desenha
+a cena; uma volta completa é um quadro. A diferença para o laço de eventos
+de uma interface gráfica está na espera: a interface fica parada até a
+próxima entrada, e o jogo continua a avançar sem entradas, porque os seus
+comportamentos dependem do tempo. Nystrom também distingue quem é dono do
+laço: com uma biblioteca, o programa escreve o laço e chama a biblioteca;
+com uma \emph{engine}, ela é dona do laço e chama o código do
+programa~\cite{game_program_patters}. As duas versões do jogo usam a
+biblioteca pico-sdl~\cite{pico-sdl}; na versão Lua, o programa é dono do
+laço, e na versão Atmos, o laço fica no ambiente da linguagem
+(Capítulo~\ref{cap:atmos}).
+
+Além de não bloquear na entrada, o laço precisa manter o tempo do jogo
+acompanhando o tempo real, em qualquer máquina. Com passo variável, cada
+atualização avança o tempo real decorrido desde a anterior: o jogo se adapta
+à máquina, mas deixa de ser determinístico, porque as mesmas entradas passam
+a produzir passos diferentes a cada execução. Com passo fixo, cada
+atualização avança sempre o mesmo intervalo, e o laço executa quantas
+atualizações forem necessárias para alcançar o tempo real antes de
+desenhar; enquanto consegue atualizar em tempo real, o jogo não se
+atrasa~\cite{game_program_patters}. Nystrom chama de determinístico o
+programa que, a cada execução, devolve exatamente as mesmas saídas para as
+mesmas entradas, e observa que o não determinismo entra pelo mundo externo,
+como a rede, o relógio do sistema e o escalonamento de
+\emph{threads}~\cite{game_program_patters}. O jogo usa o passo fixo
+(Listagem~\ref{lst:laco}), e é esse determinismo que permite a verificação
+por \emph{replay} do Capítulo~\ref{cap:metodologia}.
+
+\begin{lstlisting}[language={[5.3]Lua}, caption={Laço de jogo da versão Lua,
+com passo fixo (\texttt{main.lua}, simplificado).}, label={lst:laco}]
+local PERIODO = pico.set.expert(true, 60) -- 16 ms por quadro
+local antes, atraso = pico.get.now(), 0
+
+while not jogo.fim do
+    local e = pico.input.event()  -- espera o quadro ou um evento
+    local agora = pico.get.now()
+    atraso = math.min(atraso + (agora - antes), 5 * PERIODO)
+    antes = agora
+    while atraso >= PERIODO do    -- passos fixos de 16 ms
+        jogo:tempo(PERIODO * 1000)
+        atraso = atraso - PERIODO
+    end
+    if e then jogo:evento(e) end
+    pico.output.clear()
+    jogo:desenha()
+    pico.output.present()
+end
+\end{lstlisting}
+
+A atualização segue o padrão \emph{Update Method}: o jogo mantém uma coleção
+de objetos, cada um com um método que simula um quadro do seu
+comportamento, e a cada quadro o laço chama esse método em
+todos~\cite{game_program_patters}. Na versão Lua, esse método se chama
+\texttt{tempo} e corresponde ao \texttt{update} de Nystrom. O padrão exige
+cuidados~\cite{game_program_patters}. Os objetos não são de fato
+concorrentes, e a ordem das atualizações importa quando um objeto lê o
+estado de outro. Um objeto acrescentado à coleção durante a atualização
+pode agir no mesmo quadro em que foi criado. E retirar um objeto dentro do
+laço que percorre a coleção pode fazer o laço pular o seguinte; por isso,
+Nystrom recomenda marcar o objeto como morto e retirá-lo depois. O cuidado
+mais importante para este trabalho é que cada chamada precisa retornar
+dentro do quadro, para que o laço possa desenhar a cena. Ao retornar, o
+objeto perde a posição em que estava no código, e o que precisa continuar
+no quadro seguinte tem de ser guardado em campos. Nystrom observa que
+haveria outra saída se o código de um objeto pudesse ``pausar e retomar no
+meio do que está fazendo''~\cite[tradução nossa]{game_program_patters} em
+vez de retornar, e cita as corrotinas entre os mecanismos que permitem isso
+(Seção~\ref{sec:corrotinas}).
+
+Quando os objetos leem o estado uns dos outros, a sequência da atualização
+aparece no resultado: cada objeto vê os anteriores já atualizados e os
+seguintes ainda não. O padrão \emph{Double Buffer} serve para que uma série
+de operações sequenciais pareça instantânea ou simultânea: o estado é lido
+de uma cópia e escrito em outra, que trocam de papel ao fim do passo. O
+exemplo de Nystrom é o de atores que, atualizados em sequência, leem o
+estado já alterado pelos anteriores~\cite{game_program_patters}. A
+Seção~\ref{sec:estados} trata do que cada objeto guarda de um quadro para o
+outro.
+
+\section{Estados e Máquinas de Estados}\label{sec:estados}
+
+Entre o que um objeto guarda de um quadro para o outro está, muitas vezes, a
+etapa em que ele se encontra. Nystrom mostra o problema com uma personagem
+controlada por variáveis booleanas, como pulando e abaixada: ramificações
+complexas e estado mutável estão entre os tipos de código mais propensos a
+erro~\cite{game_program_patters}. A máquina de estados finita organiza esse
+estado: há um conjunto fixo de estados, a máquina está em um só de cada vez,
+recebe uma sequência de entradas, e cada estado tem transições, associadas
+a entradas, que levam a outro estado. Quando só uma entre várias variáveis
+booleanas pode ser verdadeira por vez, a indicação é trocá-las por uma
+enumeração~\cite{game_program_patters}. O estudo da reescrita do jogo Pingus
+inclui as máquinas de estados entre os cinco padrões de controle que
+identifica na lógica de jogos (Seção~\ref{sec:quadro}).
+
+Quando cada estado tem comportamento próprio em vários métodos, cabe o padrão
+\emph{State}~\cite{gamma-design-patterns}: o objeto delega o comportamento a
+um objeto de estado e muda de comportamento trocando o objeto a que
+delega~\cite{game_program_patters}. A troca deve acontecer depois que o
+método do estado retorna, para que o estado anterior não seja destruído
+enquanto um método dele ainda executa~\cite{game_program_patters}. Para
+máquinas pequenas, uma classe por estado é excessiva, e Nystrom lembra que
+``às vezes, um \texttt{if} é tudo de que você
+precisa''~\cite[tradução nossa]{game_program_patters}. A versão Lua usa as
+duas formas, descritas no Capítulo~\ref{cap:metodologia}.
+
+Nystrom descreve três extensões comuns da máquina de
+estados~\cite{game_program_patters}. Quando um objeto tem aspectos
+independentes, como o que uma personagem faz e o que ela carrega, juntá-los
+numa só máquina exige $n \times m$ estados, e separá-los em máquinas
+concorrentes exige $n + m$. Onde as máquinas interagem, porém, o código
+acaba fazendo testes grosseiros no estado da outra. Nas máquinas
+hierárquicas, um estado pode ter um superestado, e uma entrada que o
+subestado não trata sobe ao superestado: uma entrada comum a vários estados
+é tratada uma só vez. E o autômato com pilha guarda os estados anteriores
+numa pilha: em vez de trocar o estado corrente, empilha-se um novo, e,
+quando ele termina, o de baixo volta a ser o corrente.
+
+Harel reúne e generaliza essas ideias nos \emph{statecharts}, um formalismo
+visual para especificar sistemas reativos~\cite{harel-statecharts}. O ponto
+de partida é o mesmo problema: numa máquina de estados plana, o número de
+estados cresce exponencialmente, e cada combinação tem de ser desenhada. Os
+\emph{statecharts} estendem os diagramas de estados com profundidade,
+ortogonalidade e comunicação por difusão~\cite{harel-statecharts}. Na
+profundidade, um estado agrupa outros, e uma transição que sai do
+superestado vale para todos os seus subestados, a principal forma de
+economizar transições. Na ortogonalidade, um estado se divide em
+componentes, separados no desenho por uma linha tracejada, e estar nele é
+estar num estado de cada componente ao mesmo tempo. Assim, dois componentes
+de mil estados cada ficam lado a lado, em vez de formar um produto plano de
+um milhão de estados. Na difusão, uma transição pode gerar um evento, e a transição
+que o espera noutro componente ocorre no mesmo instante; as ações são
+instantâneas, sem duração, e podem estar nas transições, na entrada ou na
+saída de um estado~\cite{harel-statecharts}. Harel prevê ainda esperas por
+tempo, como deixar um estado depois de dois segundos nele. Prevê também o
+histórico: ao reentrar num superestado, o conector H leva ao subestado visitado por
+último naquele nível, e o conector H*, aos visitados por último em todos os
+níveis abaixo~\cite{harel-statecharts}.
+
+Os componentes ortogonais não precisam ser isolados: um pode depender do
+outro por eventos comuns ou por condições sobre o estado do outro, como
+``estar em G''~\cite{harel-statecharts}. Harel distingue os dois casos: a
+condição de estar num estado dura um intervalo de tempo, enquanto os eventos
+de entrar e de sair dele são instantes~\cite{harel-statecharts}. Neste
+trabalho, chamamos a primeira forma de \emph{nível} e a segunda de
+\emph{borda}. Os \emph{statecharts} descrevem o controle de um sistema, e
+não são uma linguagem de programação: Harel deixa as atividades
+propriamente ditas para outro formalismo, como uma linguagem
+convencional~\cite{harel-statecharts}.
+
+Mesmo explícita, a máquina de estados não elimina o custo do retorno a cada
+quadro: o estado e os seus prazos continuam em campos do objeto. Nystrom
+observa que as máquinas de estados são comuns em jogos justamente porque
+guardam o que é preciso para continuar de onde o comportamento
+parou~\cite{game_program_patters}. As Seções~\ref{sec:paradigmas}
+e~\ref{sec:eventos} examinam esse efeito.
+
+\section{Programação Estruturada e Orientada a Objetos}
+\label{sec:paradigmas}
+
+Um paradigma de programação é uma abordagem para programar baseada numa
+teoria matemática ou num conjunto coerente de princípios. Os paradigmas se
+distinguem pelos conceitos que oferecem, e cada um é mais adequado a certos
+tipos de problema~\cite{vanroy-paradigms}.
+
+A escolha do paradigma orienta a modelagem do problema e a estrutura do
+código, e essa estrutura afeta a legibilidade, a expressividade e o custo de
+escrita do programa. As decisões de projeto da linguagem também pesam nesses
+critérios: as estruturas de controle que ela oferece, as regras de escopo e de
+tempo de vida das variáveis e os mecanismos para agrupar dados e
+operações~\cite{sebesta}.
+
+Esta seção apresenta a programação estruturada e a orientação a objetos, as
+bases da versão Lua do jogo, e a Seção~\ref{sec:padroes}, os padrões de
+projeto que a acompanham. As Seções~\ref{sec:eventos} a~\ref{sec:sincrona}
+tratam dos eventos e da concorrência, as bases da versão Atmos.
+
+\subsection{Programação Estruturada}\label{sec:estruturada}
+
+Na programação estruturada, o fluxo de execução segue a estrutura do texto do
+programa. O programa combina três formas de controle: a sequência, a seleção
+(\texttt{if}) e a repetição (\texttt{while}, \texttt{for}). Cada forma tem uma
+única entrada e uma única saída, e por isso as formas se aninham umas dentro
+das outras como blocos. Böhm e Jacopini mostraram que essas três formas
+bastam para expressar qualquer programa~\cite{bohm-jacopini}, e Dijkstra
+defendeu abandonar o desvio incondicional (\texttt{goto}) porque ele desfaz a
+correspondência entre o texto e a execução~\cite{dijkstra-goto}.
+
+Os blocos também delimitam as variáveis. Uma variável local existe enquanto o
+bloco que a declara executa e desaparece quando ele termina. Quando um
+procedimento chama outro, a pilha de execução guarda as variáveis locais do
+chamador e o ponto para onde a execução volta. Assim, a posição da execução
+no texto diz quais variáveis existem e o que o programa já fez: o caminho
+percorrido pelos blocos aninhados guarda parte do estado do programa.
+
+\begin{lstlisting}[language={[5.3]Lua}, caption={Resultado de uma rodada do
+Dojo, na versão Lua (\texttt{carta.lua}).}, label={lst:compara}]
+local VENCE = { GELO = "AGUA", AGUA = "FOGO", FOGO = "GELO" }
+
+function Carta:compara (outra)
+    local a, b = self.tipo, outra.tipo
+    if a.elem == b.elem then
+        if a.poder > b.poder then return 1 end
+        if a.poder < b.poder then return -1 end
+        return 0
+    end
+    if VENCE[a.elem] == b.elem then return 1 end
+    return -1
+end
+\end{lstlisting}
+
+A Listagem~\ref{lst:compara} mostra essa organização no jogo. O método
+\texttt{compara} decide o resultado de uma rodada do Dojo com seleções
+aninhadas, e a regra entre elementos diferentes vem da tabela
+\texttt{VENCE}. Cada caminho termina num \texttt{return}, e o leitor
+acompanha os casos de cima para baixo, sem depender de estado fora do
+método.
+
+O modelo estruturado é imperativo: as instruções transformam um estado por
+atribuições, e o estado que uma instrução produz afeta as seguintes. Nisso
+ele se distingue da programação funcional, que compõe expressões sem estado
+mutável. Lua aceita os dois estilos; o jogo usa o imperativo.
+
+Nos jogos, esse modelo encontra um limite. A cada quadro, o laço de jogo
+chama os procedimentos de atualização, e cada chamada precisa retornar dentro
+do quadro para que o laço desenhe a cena (Seção~\ref{sec:jogos}). As
+variáveis locais e a posição no código desaparecem nesse retorno. Tudo o que
+dura mais de um quadro precisa, então, de variáveis que sobrevivam às
+chamadas: a vida de um personagem, a sua posição, o placar e também a etapa
+em que cada comportamento está. No Dojo, os campos \texttt{fase} e
+\texttt{prazo\_resultado} guardam em que ponto da rodada o jogo está,
+informação que um procedimento estruturado guardaria na própria posição do
+código. A máquina de estados da Seção~\ref{sec:estados} dá nome a essas
+etapas, mas continua a guardá-las em campos. A
+Seção~\ref{sec:eventos} retoma esse efeito, e a
+Seção~\ref{sec:concorrencia-estruturada} mostra como a concorrência
+estruturada leva a regra dos blocos às tarefas: uma tarefa vive enquanto o
+bloco que a criou executa.
+
+\subsection{Programação Orientada a Objetos}
+
+A orientação a objetos reúne numa mesma unidade, o objeto, um estado e as
+operações que o consultam e o modificam. O programa restringe o acesso ao
+estado de cada objeto e encaminha as modificações pelas operações do próprio
+objeto, o que se chama encapsulamento. Os objetos se comunicam por chamadas de
+métodos, também chamadas de mensagens, e uma mesma definição dá origem a
+várias instâncias, cada uma com o seu estado. Booch resume essas ideias em
+quatro elementos: abstração, encapsulamento, modularidade e
+hierarquia~\cite{booch-ooad}.
+
+Em jogos, cada entidade da cena vira um objeto: um personagem, uma carta, um
+botão. Cada objeto traz consigo o que precisa para cuidar de si: no exemplo
+de Nystrom, cada estátua de um cenário guarda o seu próprio contador de
+disparos, e acrescentar estátuas não exige mudar o
+laço~\cite{game_program_patters}. O laço de
+jogo se apoia no polimorfismo: a cada quadro, ele chama o mesmo método de
+atualização em todos os objetos, e cada classe responde à sua maneira, como
+no padrão \emph{Update Method} (Seção~\ref{sec:jogos}). Quando um objeto
+precisa reagir ao que acontece com outro, ele recebe um aviso por chamada de
+método, no padrão \emph{Observer}~\cite{gamma-design-patterns}
+(Seção~\ref{sec:padroes}).
+
+A maioria das linguagens orientadas a objetos usa classes para definir
+objetos, mas existem modelos sem classes~\cite{uwaterloo_oo_languages}.
+Para Nystrom, as classes não definem a orientação a objetos: o
+essencial é associar estado e operações num objeto, por qualquer mecanismo,
+como os protótipos~\cite{game_program_patters}. Para reaproveitar código, a
+herança é o mecanismo mais conhecido, mas não o único: Nystrom aceita a
+herança usada com moderação e prefere a composição, em que um objeto é
+montado de partes~\cite{game_program_patters}.
+
+\subsection{Objetos em Lua}
+
+Lua não tem classes. A linguagem oferece tabelas, funções como valores e
+metatabelas, e com elas o programador constrói o modelo de objetos que
+preferir~\cite{programming-in-lua}. Uma tabela guarda os campos de um objeto.
+Quando um campo não existe na tabela, Lua o procura na tabela indicada pelo
+campo \texttt{\_\_index} da metatabela. Esse mecanismo dá a herança por
+delegação: a instância procura os seus métodos na classe, e a classe, na
+classe mãe. Os autores de Lua atribuem essa herança ao Self e às linguagens
+baseadas em protótipos~\cite{lua-hopl}, e Nystrom também apresenta o Self
+como uma linguagem orientada a objetos sem classes~\cite{game_program_patters}. Lua
+oferece o mecanismo, e não uma política: objetos, classes e herança não são
+conceitos da linguagem, e cada aplicação os implementa como
+precisar~\cite{lua-hopl}. A sintaxe \texttt{obj:metodo()} passa o próprio
+objeto como primeiro parâmetro, \texttt{self}.
+
+\begin{lstlisting}[language={[5.3]Lua}, caption={Classe base dos objetos do
+jogo (\texttt{util/objeto.lua}).}, label={lst:objeto}]
+local Objeto = {}
+Objeto.__index = Objeto
+
+function Objeto:extend ()          -- cria uma subclasse
+    local classe = setmetatable({}, self)
+    classe.__index = classe
+    return classe
+end
+
+function Objeto:new (...)          -- cria uma instancia
+    local obj = setmetatable({}, self)
+    obj:init(...)
+    return obj
+end
+
+function Objeto:init () end
+function Objeto:tempo (dt) end     -- o relogio avancou dt
+function Objeto:evento (e) end     -- chegou uma entrada
+function Objeto:desenha () end     -- desenha no quadro
+\end{lstlisting}
+
+A classe base \texttt{Objeto} (Listagem~\ref{lst:objeto}) é a política da
+versão Lua do jogo: cada classe é a metatabela das suas instâncias, e todas
+as instâncias de um tipo a compartilham. O método \texttt{extend} cria uma
+subclasse, e \texttt{new} cria uma instância e chama o construtor
+\texttt{init}. A classe base também define, vazios, os três métodos com que
+cada entidade participa do laço de jogo: \texttt{tempo}, \texttt{evento} e
+\texttt{desenha}. Cada subclasse redefine só os que usa, e a herança permite
+reaproveitar o que já existe: a classe \texttt{Predio}, da praça, herda de
+\texttt{Botao} o construtor e o desenho.
+
+\section{Padrões de Projeto}\label{sec:padroes}
+
+Um padrão de projeto dá nome a um problema que se repete no projeto de
+programas orientados a objetos e descreve o núcleo de uma solução que pode
+ser reaproveitada em situações diferentes~\cite{gamma-design-patterns}.
+Nystrom revisita padrões do catálogo de Gamma et al.\ no contexto dos jogos e
+acrescenta padrões próprios da área, como o laço de jogo e o
+\emph{Update Method} da Seção~\ref{sec:jogos}. Ele adverte que ``o objetivo
+dos padrões de projeto não é enfiar o máximo deles no
+código''~\cite[tradução nossa]{game_program_patters}: cada padrão resolve um
+problema e tem um custo. Além dos padrões das Seções~\ref{sec:jogos}
+e~\ref{sec:estados}, outros importam para este trabalho.
+
+O \emph{Observer} permite que um objeto anuncie que algo aconteceu sem
+depender de quem recebe o aviso: os observadores se registram no objeto
+observado, que os notifica a cada acontecimento~\cite{gamma-design-patterns}.
+Nystrom insiste que o \emph{Observer} não é um sistema de mensagens, mas
+``apenas uma indireção sobre uma chamada de método
+síncrona''~\cite[tradução nossa]{game_program_patters}: o observador executa
+por inteiro antes de o objeto observado continuar. Na versão Lua, é assim
+que o pinguim do Bean Counters avisa o minigame do que lhe acontece.
+
+Nystrom aponta os custos dessa forma~\cite{game_program_patters}. Como o
+aviso é síncrono, um observador lento trava quem avisa. Dois observadores do
+mesmo objeto não deveriam depender da ordem em que são avisados: se
+dependem, há entre eles um acoplamento sutil. Quando um erro atravessa uma
+cadeia de observadores, só a execução mostra quem foi notificado, e Nystrom
+recomenda trocar o \emph{Observer} por algo mais explícito quando é preciso
+pensar nos dois lados da comunicação para entender uma parte do programa.
+Ele critica ainda a forma clássica do padrão, pesada e rígida: o observador
+implementa uma interface com um único método de notificação, e quem
+notifica passa a si mesmo para que o observador saiba a origem; ele prefere
+observadores que sejam apenas referências a
+funções~\cite{game_program_patters}.
+
+O \emph{Flyweight} separa o estado de um objeto em duas partes: o que é
+comum a todas as instâncias de um tipo, guardado num objeto compartilhado e
+quase sempre imutável, e o que é próprio de cada
+instância~\cite{game_program_patters}. Para Nystrom, modelar os tipos de
+entidade como dados, e não como uma classe para cada um, evita as grandes
+hierarquias de classes; ele chama essa organização de \emph{Type
+Object}~\cite{game_program_patters}. Na versão Lua, os tipos de carga do
+Bean Counters e as cartas do Dojo seguem essa forma, detalhada no
+Capítulo~\ref{cap:metodologia}.
+
+O \emph{Component} divide uma entidade em partes independentes, cada uma
+responsável por um aspecto, como a entrada, a física ou o desenho, em vez de
+uma classe monolítica que mistura todos~\cite{game_program_patters}. O preço
+é a complexidade: cada objeto conceitual vira um grupo de objetos que
+precisam ser criados, iniciados e ligados entre si, e Nystrom adverte para
+não aplicar o padrão a um problema que não existe~\cite{game_program_patters}.
+
+Três outros padrões do livro ajudam a dizer o que um jogo pode não
+precisar~\cite{game_program_patters}. O \emph{Command} transforma uma ação
+num objeto, o que permite remapear a entrada, desfazer jogadas e tratar a
+entrada como um fluxo de comandos, que pode ser reproduzido em outra máquina
+ou produzido por uma inteligência artificial no lugar do jogador. O
+\emph{Event Queue} desacopla o momento em que um aviso é enviado do momento
+em que é tratado. E o \emph{Object Pool} reaproveita objetos de uma coleção
+fixa, para evitar alocações, e é menos comum em sistemas com coletor de
+lixo.
+
+Essa organização distribui o jogo entre objetos, cada um com o seu estado e
+os seus métodos, e serve de base para a comparação deste trabalho. O
+Capítulo~\ref{cap:metodologia} detalha a versão Lua, e o
+Capítulo~\ref{cap:resultados} analisa como comportamentos como a rodada do
+Dojo e o tempo em que o pinguim do Bean Counters fica tonto depois de ser
+atingido se espalham entre os campos e os métodos desses objetos.
+
+\section{Eventos, Corrotinas e a Pilha}\label{sec:eventos}
+
+\subsection{Eventos e Inversão de Controle}
+
+Num programa orientado a eventos, o programa não conduz a própria execução:
+ele registra procedimentos, os tratadores, e um laço externo os chama quando
+algo acontece~\cite{adya-cooperative}. Quem chama o código é o laço, o que
+se costuma chamar de inversão de controle~\cite{fowler-ioc}. No jogo, os eventos são a entrada do jogador e a
+passagem do tempo, e na versão Lua cada objeto é, na prática, um conjunto
+de tratadores, \texttt{evento} e \texttt{tempo}, chamados pelo laço. Cada
+tratador roda até o fim e devolve o controle ao laço, e é daí que vem o
+custo descrito nas seções anteriores: o que precisa continuar depois do
+retorno fica guardado em campos.
+
+\subsection{Tarefas e Pilha}
+
+Adya et al.\ separam duas decisões que a expressão ``orientado a eventos''
+costuma juntar~\cite{adya-cooperative}. A primeira é a gerência de tarefas:
+na preemptiva, o sistema pode trocar de tarefa em qualquer ponto; na
+cooperativa, uma tarefa só cede o controle em pontos definidos, e o código
+entre dois desses pontos executa sem interferência das outras. Por isso, na
+multitarefa cooperativa não há condições de corrida, e, com um escalonador
+que segue sempre a mesma ordem, a intercalação é
+determinística~\cite{moura-coroutines}. A segunda é a gerência de pilha: onde
+fica o estado de uma tarefa enquanto ela espera. Com a pilha automática, a
+tarefa é escrita como um único procedimento, e as variáveis locais e o ponto
+em que ela parou ficam na pilha. Com a pilha manual, o programador divide a
+tarefa em tratadores que rodam até o fim e guarda, entre um e outro, o
+estado de onde parou.
+
+\begin{table}[htb]
+\centering
+\caption{As duas dimensões de Adya et al.~\cite{adya-cooperative}, com a
+posição das versões do jogo.}
+\label{tab:adya}
+\begin{tabular}{lll}
+\toprule
+ & \textbf{pilha manual} & \textbf{pilha automática} \\
+\midrule
+\textbf{cooperativa} & eventos (versão Lua) & ``ponto ideal'' (versão Atmos) \\
+\textbf{preemptiva} & --- & \emph{threads} \\
+\bottomrule
+\end{tabular}
+
+\medskip
+\raggedright Fonte: adaptada de Adya et al.~\cite{adya-cooperative}.
+\end{table}
+
+A programação orientada a eventos combina a gerência cooperativa com a
+pilha manual; a programação com \emph{threads}, a preemptiva com a
+automática. Adya et al.\ defendem um terceiro ponto, a gerência cooperativa
+com a pilha automática, que mantém a facilidade de raciocínio dos eventos
+sem perder a legibilidade do código estruturado (Tabela~\ref{tab:adya}).
+Eles chamam de \emph{stack ripping} o custo da pilha manual: uma função
+conceitual vira várias, e as suas variáveis locais têm de ser movidas para
+uma estrutura que sobreviva entre as esperas~\cite{adya-cooperative}. A
+versão Lua do jogo é o caso cooperativo com pilha manual, e a rodada do
+Dojo, descrita na introdução, é um exemplo desse custo.
+
+\subsection{Corrotinas}\label{sec:corrotinas}
+
+A corrotina é um mecanismo para a gerência cooperativa com pilha
+automática: os seus dados locais persistem entre as chamadas, e a sua
+execução é suspensa quando o controle sai dela e continua de onde parou
+quando o controle volta~\cite{moura-coroutines}. Lua oferece corrotinas
+assimétricas, em que \texttt{yield} suspende a corrotina e devolve o
+controle a quem chamou \texttt{resume}, e \emph{stackful}, que podem se
+suspender de dentro de funções aninhadas~\cite{moura-coroutines}. Elas
+entraram na linguagem a pedido de programadores de jogos, que queriam
+``algum modo de suspender um personagem e continuá-lo depois'', a partir das
+mudanças feitas em Lua para o jogo Grim Fandango~\cite[tradução
+nossa]{lua-hopl}. Com corrotinas, um comportamento que atravessa vários
+quadros volta a ser escrito em sequência, com as suas variáveis locais, e
+é essa a saída que Nystrom aponta para o custo do \emph{Update Method}
+(Seção~\ref{sec:jogos}).
+
+As corrotinas devolvem a pilha a cada comportamento, mas não definem quanto
+ele vive. Uma corrotina só avança quando é retomada, e o controle do seu
+tempo de vida fica com quem a retoma. No exemplo de multitarefa cooperativa
+de de Moura e Ierusalimschy, um despachante mantém uma lista das tarefas
+vivas, retoma cada uma e retira da lista as que avisam que
+terminaram~\cite{moura-coroutines}. Uma corrotina que deixa de ser retomada
+também não é encerrada: segundo o manual de Lua, as suas variáveis a fechar
+nunca são fechadas, a menos que se usem finalizadores ou se chame
+\texttt{coroutine.close}~\cite{lua-manual}. Smith aponta o mesmo problema nas
+primitivas que iniciam tarefas sem estrutura, como \emph{threads} e
+\emph{callbacks}: a função parece ter retornado, mas a tarefa que ela
+iniciou pode continuar rodando, e a liberação automática de recursos e o
+tratamento de erros deixam de funcionar~\cite{smith-nurseries}. A
+Seção~\ref{sec:concorrencia-estruturada} trata disso.
+
+\section{Concorrência Estruturada}\label{sec:concorrencia-estruturada}
+
+Toda entidade de um jogo tem um tempo de vida, e as entidades costumam
+formar uma hierarquia: quando uma delas termina, as que ela gerencia terminam
+junto~\cite{pingus-ceu}. Na organização em objetos, essa hierarquia é
+mantida à mão. Um objeto vive enquanto está na coleção que o laço de jogo
+percorre e sai dela quando é marcado e retirado (Seção~\ref{sec:jogos}). Se
+a remoção for esquecida, a entidade continua a ser atualizada a cada quadro,
+mesmo numa linguagem com coletor de lixo, porque a coleção ainda a
+referencia~\cite{pingus-ceu}. O mesmo vale para o \emph{Observer}
+(Seção~\ref{sec:padroes}): um observador que não cancela o registro continua
+a receber avisos, o que Nystrom chama de \emph{lapsed listener}, e ``a parte
+difícil não é fazer, é lembrar de fazer''~\cite[tradução
+nossa]{game_program_patters}. As corrotinas não resolvem o problema, porque
+quem as retoma decide quando elas deixam de existir
+(Seção~\ref{sec:corrotinas}).
+
+As primitivas que iniciam uma tarefa e devolvem o controle imediatamente a
+quem as chamou, como criar uma \emph{thread} ou registrar um
+\emph{callback}, têm o mesmo defeito. Smith as chama de \emph{go statements}
+e as compara ao \texttt{goto} (Seção~\ref{sec:estruturada}): no ponto em que
+a tarefa é criada, o fluxo de controle se divide, e a função pode retornar
+com a tarefa ainda em execução~\cite{smith-nurseries}. A alternativa que ele
+propõe é a \emph{nursery}: as tarefas só podem ser
+iniciadas dentro de um bloco, e ``o bloco da \emph{nursery} não termina até
+que todas as tarefas dentro dele tenham terminado''~\cite[tradução
+nossa]{smith-nurseries}. Assim, uma função só retorna depois que as tarefas
+que iniciou terminaram.
+
+A concorrência estruturada generaliza essa ideia: o tempo de vida das
+tarefas concorrentes fica preso a uma construção sintática com uma única
+entrada e uma única saída~\cite{structured-concurrenc-a-review}. Chen e You
+observam que a literatura a apresenta como continuação da programação
+estruturada~\cite{structured-concurrenc-a-review}. Ela estende às tarefas
+a regra dos blocos da Seção~\ref{sec:estruturada}: uma tarefa não sobrevive
+à construção que a criou, como uma variável local não sobrevive ao bloco que
+a declara. Nas implementações, essa construção é o escopo, um objeto que
+agrupa tarefas relacionadas. Toda tarefa nasce presa a um escopo, escopos e
+tarefas formam uma árvore com as tarefas nas folhas, e um escopo só termina
+depois que todos os seus filhos terminam; cancelar um escopo cancela a
+subárvore inteira~\cite{structured-concurrenc-a-review}. É a hierarquia de
+tempo de vida do início desta seção, agora garantida pela estrutura do
+programa. A árvore também orienta o tratamento de erros: como o pai sempre
+vive mais que os filhos, uma exceção pode subir de escopo em escopo, o que
+bibliotecas como a de Pthreads não garantem, porque nelas o pai pode
+terminar antes do filho~\cite{structured-concurrenc-a-review}.
+
+O problema que motivou essa organização foi o cancelamento. Antes dela, as
+tarefas relacionadas eram canceladas uma a uma, e as que escapavam
+continuavam a alterar o estado do
+sistema~\cite{structured-concurrenc-a-review}. As corrotinas com laço de
+eventos e a sintaxe \texttt{async}/\texttt{await} já tinham eliminado a
+divisão das tarefas em tratadores, levando o modelo de eventos à pilha
+automática (Tabela~\ref{tab:adya}). Mesmo assim, o código de cancelamento
+continuava fragmentado, ``numa forma parecida com uma máquina de estados
+finita''~\cite[tradução nossa]{structured-concurrenc-a-review}, como os
+comportamentos da Seção~\ref{sec:estados}. As implementações
+constroem os escopos sobre corrotinas~\cite{structured-concurrenc-a-review}
+e completam o que faltava na Seção~\ref{sec:corrotinas}: a corrotina guarda
+a pilha de cada tarefa, e o escopo define quanto ela vive. Essas implementações tratam do tempo de vida das tarefas, mas não de como elas
+avançam no tempo. Sant'Anna observa que as linguagens síncronas
+reforçam, desde o começo dos anos 1980, a ideia de tarefas com
+escopo léxico e cancelamento seguro~\cite{sc-sant-anna}. A
+Seção~\ref{sec:sincrona} apresenta essas linguagens, e o
+Capítulo~\ref{cap:atmos}, a hierarquia de tarefas do Atmos.
+
+\section{Programação Síncrona}\label{sec:sincrona}
+
+Nas linguagens síncronas, o programa reage a uma sequência de instantes, e
+cada reação é considerada instantânea e, por isso, atômica: ela não leva
+tempo em relação ao ambiente, e os processos concorrentes reagem
+instantaneamente uns aos outros, comunicando-se por
+difusão~\cite{esterel}. Essa é a hipótese de sincronismo de Esterel,
+criada para programar sistemas reativos, que mantêm uma interação
+permanente com o ambiente, e os jogos estão entre os exemplos de Berry e
+Gonthier~\cite{esterel}. Uma instrução só leva tempo quando diz que leva, e
+o tempo físico é uma entrada como as outras; assim, as mesmas sequências de
+entradas produzem as mesmas saídas, e ``o determinismo não significa
+sequencialidade''~\cite[tradução nossa]{esterel}. É essa propriedade que a
+verificação por \emph{replay} usa (Capítulo~\ref{cap:metodologia}).
+
+Sobre essa hipótese, Esterel compõe comportamentos em sequência e em
+paralelo, e o paralelo só termina quando todos os ramos terminam. A
+preempção, isto é, abortar ou suspender um comportamento, é uma primitiva:
+em \texttt{do} $p$ \texttt{watching} $s$, o corpo $p$ é abortado no
+instante em que o sinal $s$ ocorre~\cite{esterel}. Berry defende que a
+preempção seja ortogonal às outras primitivas, porque ``um processo $p$ não
+deveria saber quando e por que é preemptado'': sem ela, seria preciso
+alterar o código de $p$ com testes por toda parte~\cite[tradução
+nossa]{berry-preemption}. Pichon-Pharabod chama a preempção de conceito
+central dos jogos e mostra esse custo em ambientes como o Scratch, em que o
+comportamento que atravessa vários quadros vira um contador testado a cada
+passo~\cite{pichon-kids}, como as máquinas de estados da
+Seção~\ref{sec:estados}. Em Esterel, o mesmo comportamento dispensa os
+testes (Listagem~\ref{lst:gato}).
+
+\begin{lstlisting}[caption={Um gato que move as patas até tocar o rato, em
+Esterel (adaptado de Pichon-Pharabod~\cite{pichon-kids}).},
+label={lst:gato}]
+do
+    loop
+        move left front leg; move right back leg;
+        move front right leg; move back left leg
+    end
+watching touches mouse
+\end{lstlisting}
+
+Berry argumenta ainda que tratar a preempção com precisão exige um modelo
+dependente do tempo. Num modelo independente do tempo, um pedido de aborto
+pode levar um tempo arbitrário para ter efeito; os sistemas reativos
+precisam de um aborto que aconteça no próprio instante~\cite{berry-preemption}.
+Ele chama de forte o aborto em que o corpo é interrompido no instante do
+sinal, sem reagir a ele~\cite{berry-preemption}. Daí Sant'Anna conclui que
+a concorrência estruturada deve ser síncrona: só se aborta com segurança um
+processo que está num ponto seguro, e, sob a hipótese de sincronismo, os
+processos sempre estão, porque a contabilidade interna de cada reação é
+atômica e instantânea~\cite{sc-sant-anna}.
+
+A difusão também define o que os processos veem dentro de uma reação: todos
+os comandos veem o mesmo estado e o mesmo valor de cada
+sinal~\cite{esterel}. Para garantir isso, Esterel proíbe compartilhar
+variáveis: se um ramo de um paralelo altera uma variável, o outro não pode
+nem lê-la~\cite{esterel}. Harel observa que as decisões de Esterel são
+notavelmente parecidas com as dos \emph{statecharts} da
+Seção~\ref{sec:estados}: transições e emissões de sinais são instantâneas,
+os eventos são difundidos, e um processo perde um evento se não estiver
+atento no instante em que ele ocorre~\cite{harel-statecharts}.
+
+Céu, uma linguagem síncrona mais próxima do Atmos, relaxa essa restrição:
+admite variáveis compartilhadas, executa as trilhas paralelas na ordem em
+que aparecem no código e rejeita, na compilação, os acessos conflitantes de
+trilhas que reagem ao mesmo evento~\cite{ceu-tecs}. A generalidade tem custo:
+os programas Esterel são compilados para autômatos
+eficientes~\cite{esterel}; já em Céu, a pilha de execução e o escalonador
+sequencial impedem a compilação para \emph{hardware} e dificultam o cálculo
+do tempo de reação no pior caso~\cite{ceu-tecs}.
+
+A hipótese tem limites. Computações longas não cabem numa reação e devem
+ficar fora do programa síncrono~\cite{esterel}. Por isso, Esterel não é uma
+linguagem completa: é um gerador de programas para o núcleo reativo de um
+sistema, e a interface e os dados ficam numa linguagem
+hospedeira~\cite{esterel}. Pichon-Pharabod propõe
+combinar uma linguagem síncrona, para os eventos, com uma linguagem comum,
+para o cálculo~\cite{pichon-kids}. A Seção~\ref{sec:quadro} reúne os padrões
+e os critérios com que este trabalho compara as duas abordagens.
+
+\section{Padrões de Controle e Critérios de Comparação}\label{sec:quadro}
+
+Sant'Anna estudou a reescrita da lógica do jogo Pingus, de C++ para Céu, e
+organizou a comparação em cinco padrões de controle comuns em
+jogos~\cite{pingus-ceu}. As máquinas de estados descrevem o comportamento
+de uma entidade como transições entre estados disparadas por eventos
+(Seção~\ref{sec:estados}). Na passagem de continuação, o fim de uma
+atividade longa leva a uma ação seguinte. Nas hierarquias de despacho, um
+contêiner que recebe um estímulo o repassa às entidades que gerencia. Nas
+hierarquias de tempo de vida, quando um contêiner termina, as entidades que
+ele gerencia são destruídas junto. E os mecanismos de sinalização permitem
+que entidades se comuniquem explicitamente, sobretudo quando não há
+hierarquia entre elas~\cite{pingus-ceu}.
+
+No código original, o estudo aponta como sintoma as variáveis de estado,
+cujos nomes revelam um progresso do fluxo de controle que atravessa várias
+chamadas e cujos acessos se espalham pela classe inteira~\cite{pingus-ceu}.
+Em C++, cada entidade de tempo de vida dinâmico exige chamadas para
+acrescentá-la e retirá-la de um contêiner, e uma retirada esquecida vaza
+memória e processamento. Em Céu, as entidades que coexistem são criadas no
+mesmo bloco, como as variáveis locais na pilha, e o tempo de vida léxico
+dispensa contêineres, alocação e referências explícitas~\cite{pingus-ceu}. Em linhas
+de código, sem declarações nem métodos de acesso triviais, a versão em Céu
+tem 3.697 linhas contra 4.135 em C++, uma razão de 0,89, e as razões mais
+baixas ficam nas partes mais suscetíveis à programação reativa
+estruturada~\cite{pingus-ceu}. Nem toda técnica reduz linhas, mas algumas
+eliminam variáveis compartilhadas e dependências entre classes: das 16
+ações do jogo, as 5 que implementam máquinas de estados ficaram bem menores
+em Céu, e nas outras 11 a redução foi desprezível. No despacho, em nove
+arquivos, o código passou de 515 para 173 linhas, sobretudo pela remoção do
+código de repasse, porque em Céu as entidades reagem diretamente aos eventos
+de tempo e de desenho, sem passar pela hierarquia do programa. E os sinais
+da biblioteca Boost foram trocados por eventos internos, cujas conexões se
+desfazem sozinhas quando o corpo que as contém é
+abortado~\cite{pingus-ceu}.
+
+Para avaliar as duas abordagens, este trabalho usa os critérios clássicos de
+avaliação de linguagens de Sebesta: a legibilidade, a facilidade de escrita,
+a confiabilidade e o custo~\cite{sebesta}. A expressividade faz parte da
+facilidade de escrita: uma linguagem expressiva especifica computações de
+forma conveniente, em vez de deselegante~\cite{sebesta}. A naturalidade da
+representação também: uma árvore binária guardada em vetores paralelos
+funciona, mas fica mais longe do problema do que uma classe de nós, e um
+programa que a usa é mais difícil de escrever~\cite{sebesta}. Os critérios se influenciam. A legibilidade
+e a facilidade de escrita pesam na confiabilidade, porque, sem maneiras
+naturais de expressar um algoritmo, o programador recorre a abordagens menos
+naturais, com menos chance de estarem corretas em todas as situações. E a
+confiabilidade e o custo de execução, que o projeto da linguagem influencia
+muito, são critérios conflitantes~\cite{sebesta}.
+
+Os cinco padrões guiam a leitura das duas versões nos
+Capítulos~\ref{cap:metodologia} e~\ref{cap:resultados}, e os critérios, a
+discussão dos resultados. O Atmos, inspirado em Esterel e em
+Céu~\cite{atmos-manual}, é apresentado no Capítulo~\ref{cap:atmos}.

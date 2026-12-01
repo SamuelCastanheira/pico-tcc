@@ -1,0 +1,388 @@
+%\documentclass[a4paper,12pt,oneside,onecolumn]{uerj/uerj}
+\documentclass[titlepage,a4paper,oneside,onecolumn,12pt]{report}
+
+\usepackage[top=2.8cm, bottom=2cm, left=3cm, right=2cm]{geometry}
+
+\usepackage[utf8]{inputenc}
+\usepackage{pgfplotstable}
+\usepackage{pgfplots}
+\usepackage[english,brazil]{babel} % english só para o Abstract
+\usepackage[T1]{fontenc}
+\usepackage{amsmath}
+\usepackage{amsthm}
+\usepackage{amssymb}
+%\usepackage{hyperref}
+\usepackage{dsfont}
+\usepackage[section]{placeins}
+\usepackage{algorithm}
+\usepackage[noend]{algpseudocode}
+\usepackage[singlelinecheck=false, justification=raggedright, labelsep=endash]{caption}
+\usepackage[justification=raggedright, singlelinecheck=false,]{subcaption}
+\usepackage{multirow}
+\usepackage{makecell}
+\usepackage{mathtools}
+\usepackage{fancyhdr}
+\usepackage{relsize}
+\usepackage{setspace}
+\usepackage{icomma}
+\usepackage{silence}
+\usepackage{etoolbox}
+\usepackage{tocloft}
+\usepackage{titlesec}
+\usepackage{chngcntr}
+\usepackage{indentfirst}
+\usepackage[nottoc,notlot,notlof]{tocbibind}
+\usepackage{pdfpages}
+
+\usepackage{booktabs}
+\usepackage{listings}
+\renewcommand{\lstlistingname}{Listagem} % legenda das listagens em português
+\usepackage{xcolor}
+\definecolor{mygrayer}{gray}{0.35} % cor das strings nas listagens (usada pelo uerjformat.sty)
+\usepackage{comment}
+\usepackage[titletoc,title,toc]{appendix}
+\usepackage{cite}
+
+\usepackage{indentfirst}    % Indenta o primeiro paragrafo de cada secao.
+\usepackage{chngcntr}
+\usepackage[num]{abntex2cite}
+\citebrackets{[}{]} %colchetes na citação
+
+\makeatletter
+\ifthenelse{\boolean{ABCIbiblabelonmargin}}
+{
+\renewcommand{\@biblabel}[1]%
+{\ifthenelse{\equal{#1}{}}{}{{\citenumstyle #1\hspace{\biblabelsep}}}}
+}
+{
+\renewcommand{\@biblabel}[1]%
+{%
+\ifthenelse{\equal{#1}{}}
+{}
+{%
+\def\biblabeltext{{\citenumstyle [#1]\hspace{\biblabelsep}}}%
+\settowidth{\ABCIauxlen}{\biblabeltext}%
+\ifthenelse{\lengthtest{\ABCIauxlen<\minimumbiblabelwidth}}
+{\setlength{\ABCIauxlen}{\minimumbiblabelwidth-\ABCIauxlen}}
+{\setlength{\ABCIauxlen}{0cm}}%
+{\biblabeltext\hspace{\ABCIauxlen}}%
+}%
+}%
+}
+\makeatother
+
+% mais opcoes para o sumario
+\renewcommand{\cftchapleader}{\cftdotfill{\cftdotsep}}
+\setcounter{tocdepth}{5} %aparece tudo no sumario
+\setcounter{secnumdepth}{5} %aparece tudo no sumario
+
+\captionsetup[figure]{font=normalsize,labelfont=normalsize} %font 12 em caption
+\captionsetup[table]{font=normalsize,labelfont=normalsize} %font 12 em caption
+\captionsetup[subfigure]{font=normalsize,labelfont=normalsize} %font 10 em subcaption 
+ 
+\MakeRobust{\Call} %algoritmo
+\input{uerj/algptbr.tex}
+\usepackage[frame=no,gride=no,algline=yes,font=default]{uerj/uerjformat}
+
+%configuracao do capitulo para listas
+\titleformat{\chapter}{\bfseries}{\thechapter\MakeUppercase}{5pt}{\MakeUppercase}
+\titlespacing*{\chapter}{0pt}{0pt}{1.5cm}
+
+%configuracao da secao
+\titleformat{\section}{\bfseries}{\thesection}{5pt}{\normalsize}
+
+%configuracao da subsecao
+\titleformat{\subsection}{\normalsize}{\thesubsection}{5pt}{\normalsize}
+
+%configuracao da secao quaternaria
+\titleformat{\subsubsection}{\normalsize}{\thesubsubsection}{5pt}{\normalsize}
+
+%configuracao da secao quintenaria
+\titleformat{\subsubsubsection}{\normalsize}{\thesubsubsubsection}{5pt}{\normalsize}
+
+
+\counterwithout{figure}{chapter} %contador da figura documento todo
+\counterwithout{table}{chapter} %contador da tabela documento todo
+
+\setlength{\headheight}{15.1pt} 
+
+\pgfkeys{/pgf/number format/.cd, use comma, 1000 sep={.}}
+
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancypagestyle{plain}{\fancyfoot[C]{}\fancyhead[R]{\thepage}}
+\pagestyle{plain}
+
+\pgfplotsset{compat=1.9}
+\usepgfplotslibrary{patchplots}
+\usepgfplotslibrary{fillbetween}
+
+% Nome das figuras e tabelas
+\renewcommand{\cftfigpresnum}{Figura }
+\renewcommand{\cfttabpresnum}{Tabela }
+\renewcommand{\cftfigaftersnum}{ -- }
+\renewcommand{\cfttabaftersnum}{ -- }
+\cftsetindents{figure}{0em}{5em}
+\cftsetindents{table}{0em}{5.2em}
+\renewcommand{\cftafterloftitleskip}{1.5cm}
+\renewcommand{\cftafterlottitleskip}{1.5cm}
+
+%colocando a lista de algoritmos no package tocloft
+\makeatletter
+\begingroup
+  \let\newcounter\@gobble
+  \let\setcounter\@gobbletwo
+  \globaldefs\@ne
+  \let\c@loadepth\@ne
+  \newlistof{algorithms}{loa}{\listalgorithmname}
+\endgroup
+\let\l@algorithm\l@algorithms
+\makeatother
+
+%configuracao da lista de algoritmos
+\renewcommand\cftalgorithmsaftersnum{ -- }
+\renewcommand\cftalgorithmspresnum{Algoritmo~}
+\cftsetindents{algorithms}{0em}{6.5em}
+\renewcommand{\cftbeforeloatitleskip}{0cm}
+\renewcommand{\cftafterloatitleskip}{2.0cm}
+
+%configuracao do sumario
+\renewcommand\cfttoctitlefont{\normalsize\bfseries}
+\renewcommand\cftaftertoctitle{\hfill\mbox{}}
+\renewcommand{\cftbeforetoctitleskip}{0cm}
+\renewcommand{\cftaftertoctitleskip}{1.5cm}
+
+%Capitulos
+\renewcommand{\cftchapfont}{\normalfont\bfseries}
+\renewcommand{\cftchappagefont}{\normalfont}
+\renewcommand{\cftchappresnum}{\normalfont}
+
+%Seções
+\renewcommand{\cftsecpagefont}{\normalfont}
+\renewcommand{\cftsecfont}{\normalfont\bfseries}
+\renewcommand{\cftsecpresnum}{\normalfont}
+
+%Subseções
+%\renewcommand{\cftsubsecfont}{\normalfont\uline}
+
+% alinhamento do sumário
+\cftsetindents{chapter}{0em}{3.5em}
+\cftsetindents{section}{0em}{3.5em}
+\cftsetindents{subsection}{0em}{3.5em}
+\cftsetindents{subsubsection}{0em}{3.5em}
+
+\makeatletter
+
+\renewcommand*{\ALG@name}{Algoritmo} %Nome da estrutura
+\renewcommand{\floatpagefraction}{.9}%
+
+\makeatother
+
+
+\newcolumntype{M}[1]{>{\centering\arraybackslash}m{#1}}
+\newcolumntype{N}{@{}m{0pt}@{}}
+
+\logo{uerj/logo_uerj_cinza.png}
+\marcadagua{uerj/marcadagua_uerj_cinza.png}{1}{160}{255}
+
+\instituicao{Universidade do Estado do Rio de Janeiro}
+            {Centro de Tecnologia e Ciências}
+            {Instituto de Matemática e Estatística}
+            %{Programa de Pós-Graduação em Ciências Computacionais}
+
+\autor{Samuel}{Rocha Castanheira}
+\titulo{Título do trabalho}
+
+% TODO: o desenvolvimento envolve multiparadigmas ao mesmo tempo?
+% caso contrario, sugiro
+% Desenvolvimento de Jogos: Uma Análise Comparativa entre Orientação a Objetos e Concorrência Estruturada
+% ou
+% Uma Análise Comparativa entre Orientação a Objetos e Concorrência Estruturada no Desenvolvimento de Jogos
+% ou
+% Desenvolvimento de Jogos: Orientação a Objetos vs Concorrência Estruturada
+
+
+\tituloshow{Desenvolvimento de Jogos: Uma Análise Comparativa entre Orientação a Objetos com Laço de Atualização e Concorrência Estruturada Síncrona}
+
+\orientador{Prof.} % rotulo
+            {Francisco}{Sant'Anna} % {nome}{sobrenome}
+           {Instituto de Matemática e Estatística - UERJ} % afiliacao
+
+%\coorientador{Prof. Dr.} % rotulo
+           %{Fulano de}{Tal} % {nome}{sobrenome}
+           %{Instituto de Matemática e Estatística - UERJ} % afiliacao
+
+\grau{Bacharel} 
+%\grau{Doutor}
+
+\curso{Ciência da Computação}
+
+\local{Rio de Janeiro}
+\data{12}{Dezembro}{2026} % {dia}{mes}{ano} da sua defesa
+
+\begin{document}
+
+%\frontmatter
+\capa
+\folhaderosto
+
+%\includepdf{Ficha.pdf} %retirar até a finalização completa do trabalho  %imprimir a ficha no verso da folha de rosto!!! %pagina 3 da versao digital 
+
+\begin{folhadeaprovacao}
+  \assinatura{Membro Banca \\ Instituto de Matemática e Estatística - UERJ}
+  \assinatura{Membro Banca \\ Universidade Federal do Rio de Janeiro}
+  \assinatura{Membro Banca \\ Universidade Federal Fluminense}
+\end{folhadeaprovacao}
+
+\cleardoublepage
+
+\thispagestyle{empty}%
+  \begin{center}{\bfseries AGRADECIMENTOS}\par\end{center}
+    \vspace{1em}
+\hspace{\parindent}
+
+Agradeço com muita humildade à minha família, especialmente à minha mãe, Iêda, que me incentiva e apoia nessa jornada. Se vejo valor na educação, na curiosidade e na busca por conhecimento, devo a ela.
+Agradeço também o companheirismo dos meus amigos de curso, com os quais nos ajudamos mutuamente durante a graduação.
+À Rebeca, minha namorada, agradeço por me acompanhar diariamente tanto em momentos felizes como estressantes. Graças a vocês, esse momento se torna mais leve.
+
+% ----------------------------------------------------------
+% Abstract
+% ----------------------------------------------------------
+
+\chapter*{\textbf{\normalsize\centerline{Resumo}}}
+Jogos digitais combinam um laço contínuo de atualização com comportamentos
+que se estendem por muitos quadros, como animações, temporizadores e
+sequências de jogadas. 
+Este trabalho compara duas formas de organizar esses comportamentos: orientação a objetos com um laço de atualização, em Lua, e a concorrência estruturada síncrona da linguagem experimental Atmos, que compila para Lua e
+organiza o programa em tarefas hierárquicas que reagem a eventos.
+Implementamos o mesmo jogo, a Ilha Geladeira, com três minigames, nas duas
+abordagens e verificamos, por replay determinístico de roteiros de entrada,
+que as duas versões produzem exatamente a mesma saída, quadro a quadro. 
+Sobre essa base, analisamos o código segundo padrões de controle recorrentes em jogos, como máquinas de estados, continuações, hierarquias de tempo de vida e sinalização, e por métricas de tamanho, de decisões e de estado.
+Os resultados mostram que, com versões equivalentes, o tamanho total é
+próximo (1041 linhas em Lua e 905 em Atmos), mas o controle de fase muda de
+forma: em Lua, ele fica em campos dos objetos testados a cada quadro; em
+Atmos, na posição do código, onde os testes viram esperas e preempções. O
+número de decisões não diminui (84 em Lua e 99 em Atmos), mas o estado que
+guarda a fase de cada comportamento cai de 21 nomes para 2. 
+Cada abordagem mostrou limites próprios de expressividade: em Lua, a ordem
+das atualizações dentro do quadro e a saída das entidades são escritas à
+mão; em Atmos, o estado guardado na posição de uma tarefa não pode ser
+consultado pelas outras e chega a elas por eventos, cujo alcance depende da
+posição na árvore de tarefas, ou por uma cópia publicada; e nenhuma das duas
+expressa diretamente decisões simultâneas.
+
+\vspace{1em}
+\noindent {Palavras-chave}: Concorrência Estruturada; Programação Síncrona;
+Desenvolvimento de Jogos; Orientação a Objetos; Atmos.
+
+\clearpage
+
+% Abstract: tradução do resumo (27/11/2026, revista em 28/11 com as decisões)
+\chapter*{\textbf{\normalsize\centerline{Abstract}}}
+\begin{otherlanguage}{english}
+
+Digital games combine a continuous update loop with behaviors that span
+many frames, such as animations, timers, and sequences of moves.
+This work compares two ways of organizing these behaviors: object
+orientation with an update loop, in Lua, and the synchronous structured
+concurrency of the experimental language Atmos, which compiles to Lua and
+organizes the program into hierarchical tasks that react to events.
+We implemented the same game, Ilha Geladeira, with three minigames, in both
+approaches and verified, through deterministic replay of input scripts, that
+the two versions produce exactly the same output, frame by frame.
+On this basis, we analyze the code according to control patterns that recur
+in games, such as state machines, continuations, lifespan hierarchies, and
+signaling, and through metrics of size, decisions, and state.
+The results show that, with equivalent versions, the total size is similar
+(1041 lines in Lua and 905 in Atmos), but phase control changes form: in
+Lua, it lives in object fields tested every frame; in Atmos, in the position
+in the code, where tests become waits and preemptions. The number of
+decisions does not decrease (84 in Lua and 99 in Atmos), but the state that
+keeps the phase of each behavior drops from 21 names to 2.
+Each approach showed its own limits of expressiveness: in Lua, the order of
+the updates within a frame and the removal of entities are written by hand;
+in Atmos, the state kept in a task's position cannot be queried by other
+tasks and reaches them through events, whose reach depends on the position
+in the task tree, or through a published copy; and neither expresses
+simultaneous decisions directly.
+
+\vspace{1em}
+\noindent {Keywords}: Structured Concurrency; Synchronous Programming; Game
+Development; Object-Oriented Programming; Atmos.
+\end{otherlanguage}
+
+\clearpage
+
+% Sumário (NBR 14724: depois do resumo, do abstract e das listas)
+\tableofcontents
+\clearpage
+%espaçamento dos demais capitulos
+\titlespacing*{\chapter}{0pt}{0pt}{3cm}
+
+\pagenumbering{arabic} %padrao da uerj -- numeracao de paginas começa na introdução -- volta numero das paginas
+\setcounter{page}{01} %coloque o numero da pagina de introducao antes de mandar para a biblioteca
+
+\include{00-Introducao}
+\include{01-Background}
+\include{02-Atmos}
+\include{03-Metodologia}
+\include{04-Resultados}
+\include{05-Relacionados}
+\include{06-Conclusao}
+
+%\cleardoublepage
+
+%configuracao do capitulo para referencia
+%\titleformat{\chapter}{\normalsize}{\thechapter}{5pt}{\normalsize}
+\titlespacing*{\chapter}{0pt}{0pt}{1.5cm}
+
+\addcontentsline{toc}{chapter}{\textbf{\hspace{3.1em}REFERÊNCIAS}} %adiciona referencias não bugada no sumário
+
+\singlespacing
+
+\citeoption{abnt-options4=yes}
+
+\let\oldaddcontentsline\addcontentsline
+\renewcommand{\addcontentsline}[3]{}%retira uma linha bugada de referencias do sumário
+
+\bibliography{ref}
+
+\begin{comment}
+
+\newcommand{\appendixnumberline}[1]{Appendix\space}
+
+\appendix
+
+\begin{appendices}
+
+
+
+    \renewcommand\thechapter{\appendixname\space\Alph{chapter}}
+    
+    \renewcommand\thesection{\Alph{chapter}.\arabic{section}} 
+    
+    \titleformat{\chapter}
+    {\bfseries}
+    {\thechapter}{5pt}{\normalfont}
+
+   % \addtocontents{toc}{\protect\setcounter{tocdepth}{0}}
+    
+
+        \renewcommand{\ttdefault}{pcr}
+   % \addtocontents{toc}{\protect\setcounter{tocdepth}{1}}   
+    
+    
+\end{appendices}
+
+
+\let\addcontentsline\oldaddcontentsline
+\end{comment}
+
+\let\addcontentsline\oldaddcontentsline
+
+%refaz o chapter para o apendice e anexos
+\titleformat{\chapter}{\bfseries}{\thechapter}{5pt}{}
+
+
+\end{document}

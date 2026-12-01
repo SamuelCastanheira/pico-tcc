@@ -1,0 +1,68 @@
+\chapter*{CONCLUSÃO}\label{cap.conclusao}
+
+\addcontentsline{toc}{chapter}{\hspace{3.1em}\textbf{CONCLUSÃO}}
+
+\subsection*{Tabelas~\texttt{\symbol{92}table} e Figuras~\texttt{\symbol{92}figure}:}
+
+A Tabela~\ref{tab.bubble}...
+
+\begin{table}[H]
+\centering
+\caption{Número de execuções do Algoritmo~\ref{alg.bubble}.}
+\label{tab.bubble}
+\vspace{0.2cm}
+\begin{tabular}{cl}
+\hline
+\textbf{Linha} & \multicolumn{1}{c}{\textbf{Nº de execuções}} \\ \hline
+$2$            & $ = N+1$                                      \\ 
+$3$            & $=N(N+1)/2$                                   \\ 
+$4$            & $= N(N-1)/2$                                  \\ 
+$5$            & $\leq N(N-1)/2$                               \\ 
+$6$            & $\leq N(N-1)/2$                                \\ 
+$7$            & $\leq N(N-1)/2$                                \\ \hline
+\end{tabular}
+\end{table}
+
+A Figura~\ref{fig.bubble}...
+
+\begin{figure}[H]
+  \centering
+    \caption{Gráfico tempo vs. tamanho de entrada, resultante de uma análise empírica de um algoritmo.}
+    \includegraphics[scale=0.6]{figuras/strassen.eps}
+    \label{fig.bubble}
+\end{figure}
+
+\subsection*{Códigos~\texttt{\symbol{92}lstlisting} e Algoritmos~\texttt{\symbol{92}algorithm}:}
+
+O Código~\ref{lst.c}...
+
+\begin{lstlisting} [
+    language = C,
+    caption = "Programa em C",
+    label = {lst.c}
+]
+int main (void) {
+    return 0;
+}
+\end{lstlisting} 
+
+O Algoritmo~\ref{alg.bubble}...
+
+\begin{algorithm}[H]
+  \caption{BubbleSort. Complexidade de Tempo: $\Theta(N^2)$.}
+  \label{alg.bubble}
+  \begin{algorithmic}[1]
+    \Statex
+    \Procedure{Ordenar}{B[ ], N}   
+        \For{$i \gets N \textrm{ até } 1 \textrm{ passo } -1$}
+        	\For{$j \gets 1 \textrm{ até } i-1$}
+        		\If {$B[j] > B[j+1]$}
+                	\Let{$t$}{$B[j]$}
+                    \Let{$B[j]$}{$B[j+1]$}
+                    \Let{$B[j+1]$}{$t$}
+               \EndIf 
+        	\EndFor
+        \EndFor
+    \EndProcedure
+  \end{algorithmic}
+\end{algorithm}

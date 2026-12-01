@@ -1,0 +1,62 @@
+\chapter{INTRODUÇÃO}\label{cap:introducao}
+Jogos digitais são sistemas interativos regidos por regras e orientados a
+objetivos. Um jogo recebe as entradas do jogador, atualiza o seu estado e
+responde de acordo com essas regras \cite{game-cycle}.
+% TODO: trocar \cite{game-cycle} por uma fonte de game studies
+% (ex.: Salen e Zimmerman, Rules of Play, 2004); Ramadan e Widyani tratam do
+% ciclo de desenvolvimento de jogos, não da definição de jogo.
+
+Essas respostas dependem de dois mecanismos. As ações do jogador chegam como
+eventos: um clique, uma tecla pressionada. Muito do que acontece num jogo,
+porém, avança com o tempo e não com os eventos: uma animação, um
+temporizador, um personagem que caminha até um destino. Por isso os jogos
+executam um laço contínuo, o \emph{laço de jogo}, que a cada quadro trata os
+eventos que chegaram, avança o tempo de todos os elementos e desenha a cena
+\cite{game_program_patters}. Neste trabalho, chamamos de
+\emph{comportamento} cada sequência de ações de uma entidade do jogo que se
+estende por vários quadros, como o personagem que caminha até o destino ou
+uma rodada de um jogo de cartas. Tratar eventos, portanto, não dispensa o
+laço: os comportamentos precisam dele para avançar.
+
+Lua é uma das linguagens mais usadas no desenvolvimento de jogos, pela leveza, pela portabilidade e pela facilidade de integração com outras linguagens \cite{evolution-off-lua}. Em Lua, o programador representa os elementos do jogo como objetos que reúnem estado e operações, e o laço de jogo chama, a cada quadro, um método de atualização de cada objeto. Os objetos se comunicam por chamadas de método e por padrões como o \emph{Observer} \cite{game_program_patters}.
+
+Essa organização tem um custo para os comportamentos que atravessam muitos
+quadros. Considere uma rodada do minigame de cartas do jogo que implementamos
+neste trabalho: o jogo espera o clique numa carta, mostra o resultado por dois
+segundos e só então passa à rodada seguinte. Para o programador, essa rodada
+é uma sequência de três passos. No laço de atualização, porém, a sequência
+desaparece do código. O método que trata o clique cria um temporizador; o
+método de atualização avança esse temporizador a cada quadro e decide quando
+a rodada acabou; um campo com a fase da rodada, um contador de rodadas e o
+resultado guardado em cada carta completam o estado. Para entender a rodada, o leitor precisa reconstruí-la a
+partir de campos espalhados por vários métodos. Adya et al.~\cite{adya-cooperative} chamam esse efeito de \emph{stack ripping}: o que seria uma variável local de uma sequência vira estado guardado entre as
+chamadas.
+
+A concorrência estruturada propõe outra organização. Cada comportamento vira
+uma tarefa com começo, meio e fim no próprio código, e o tempo de vida de cada
+tarefa segue a estrutura do programa: uma tarefa termina junto com o bloco
+que a criou \cite{structured-concurrenc-a-review}. A linguagem Atmos, de caráter experimental, combina concorrência estruturada e orientação a eventos em um modelo síncrono. Nesse modelo, as tarefas progridem de maneira determinística, seguindo uma ordem de execução definida pela semântica da linguagem, podendo suspender seu progresso até a ocorrência de eventos ou a passagem de determinado intervalo de tempo~\cite{atmos-manual}. Em Atmos, a rodada de cartas é um laço com duas esperas, uma pelo clique e outra de dois segundos, e a fase atual da rodada passa a ser a
+posição no código, não uma variável.
+
+Neste trabalho, comparamos essas duas formas de organizar a lógica de um jogo. A pergunta que orienta a comparação é: como a orientação a objetos com laço de atualização e a concorrência estruturada síncrona diferem na forma de expressar os comportamentos que atravessam vários quadros, segundo os padrões de controle de jogos e os critérios de legibilidade, facilidade de escrita, confiabilidade e custo com que se avaliam as linguagens~\cite{sebesta}? 
+
+A comparação não pretende avaliar a orientação a objetos e a concorrência estruturada em toda a sua abrangência, mas investigar duas formas específicas de organizar comportamentos que atravessam vários quadros em jogos digitais. Na primeira, baseada no padrão \emph{Update Method}, objetos mantêm seu estado entre chamadas de atualização realizadas pelo laço de jogo. Na segunda, implementada na linguagem Atmos, tarefas hierárquicas preservam seu contexto de execução enquanto aguardam eventos ou intervalos de tempo. Como o Atmos imita a semântica de Lua e compila para essa linguagem, a comparação não se dá entre duas linguagens de base, mas entre duas formas de organizar o programa. O estudo se restringe aos mecanismos utilizados nas implementações: não abrange outros recursos oferecidos pelo Atmos, como \emph{streams} funcionais e \emph{threads} do sistema operacional, nem a programação reativa funcional. Esta última fica fora do escopo porque o jogo redesenha a cena inteira a cada quadro, não tendo como problema central a atualização da interface em resposta a mudanças de estado. Assim, o objeto da comparação é a forma como cada abordagem representa o fluxo de execução, o estado e a comunicação entre comportamentos, e não uma avaliação geral da superioridade de um paradigma sobre o outro.
+
+Para responder à pergunta, temos quatro objetivos. O primeiro é implementar o mesmo jogo, a Ilha Geladeira, composto por três minigames, em Lua, com orientação a objetos, e em Atmos, as duas sobre a mesma biblioteca gráfica, a pico-sdl~\cite{pico-sdl}. O segundo é verificar a equivalência das implementações por meio de um mecanismo de \emph{replay} determinístico: submetidas às mesmas entradas e às mesmas condições de tempo, as duas versões devem produzir as mesmas cenas em cada quadro. O terceiro é examinar como cada abordagem organiza o fluxo de execução, o estado e a comunicação entre comportamentos. Para isso, usamos padrões de controle recorrentes na lógica de jogos, como máquinas de estados, continuações, hierarquias de tempo de vida e sinalização~\cite{pingus-ceu}, e métricas de tamanho do código, de decisões e de estado. O quarto é discutir os limites de expressividade e o custo de execução de cada abordagem.
+
+A comparação revelou que as implementações têm tamanhos próximos e que a versão Atmos não toma menos decisões, mas as toma de outra forma. Onde o comportamento é organizado em fases, os testes da versão Lua viram esperas e preempções na versão Atmos, e o estado que guarda a fase de cada comportamento quase desaparece. Cada abordagem tem também limites próprios de expressividade. Em Lua, a ordem das atualizações dentro de um quadro e a saída das entidades precisam ser escritas à mão; em Atmos, o estado guardado na posição de uma tarefa não pode ser consultado pelas outras, e chega a elas por eventos, cujo alcance depende da posição das tarefas na árvore, ou por uma cópia num campo publicado. E nenhuma das duas expressa diretamente decisões simultâneas, como as de vários personagens que reagem uns aos outros no mesmo quadro.
+
+O restante do texto está organizado da seguinte forma. O
+Capítulo~\ref{cap:fundamentacao} apresenta a fundamentação teórica: o laço de
+jogo e a atualização, as máquinas de estados e os \emph{statecharts}, a
+programação estruturada e a orientação a objetos, os padrões de projeto, os
+eventos e as corrotinas, a concorrência estruturada, a programação síncrona
+e o quadro da comparação, com os padrões de controle do estudo do Pingus e
+os critérios de avaliação de linguagens. O
+Capítulo~\ref{cap:atmos} descreve a linguagem Atmos. O
+Capítulo~\ref{cap:metodologia} apresenta o jogo, as duas implementações, o
+método de equivalência e as métricas. O
+Capítulo~\ref{cap:resultados} apresenta e discute os resultados. O
+Capítulo~\ref{cap:relacionados} discute os trabalhos relacionados. Por fim,
+o Capítulo~\ref{cap:conclusao} retoma os objetivos, as limitações e os
+trabalhos futuros.
