@@ -690,7 +690,12 @@ coisa, mas não que cada uma seja a melhor escrita possível na sua
 abordagem. A equivalência também impõe à versão Lua a ordem de reações da
 versão Atmos: o passo do Bean Counters segue a ordem do escalonador
 (Listagem~\ref{lst:bean-lua}), e uma versão Lua escrita sem essa restrição
-teria de escolher alguma ordem, mas não necessariamente esta.
+teria de escolher alguma ordem, mas não necessariamente esta. O desenho
+também não isola as diferenças entre as abordagens: no Atmos, a pilha
+automática, o tempo de vida estruturado e o modelo síncrono, com a ordem do
+escalonador e o aborto, vêm juntos, e os resultados medem o efeito dos
+três. A versão com corrotinas proposta no Capítulo~\ref{cap:conclusao}
+separaria a pilha dos outros dois.
 
 As métricas são léxicas e contam construções, e não o esforço de leitura:
 nenhum leitor além do autor avaliou as duas versões. A correspondência entre

@@ -87,7 +87,9 @@ os testes e o \emph{script} de métricas estão no repositório do trabalho~\cit
 
 O trabalho tem limites, discutidos na Seção~\ref{sec:ameacas}. A comparação
 usa um jogo pequeno, escrito por um único autor, e a equivalência impõe à
-versão Lua a ordem de reações da versão Atmos. As métricas são léxicas, as
+versão Lua a ordem de reações da versão Atmos. O desenho também não separa a
+pilha automática, o tempo de vida estruturado e o modelo síncrono, que vêm
+juntos no Atmos. As métricas são léxicas, as
 correspondências entre as categorias são nossas, e nenhum leitor além do
 autor avaliou a legibilidade. A verificação vê só o que é desenhado, o custo
 foi medido numa única máquina, e, como o Atmos é experimental, os
@@ -100,7 +102,7 @@ e pela análise do próprio autor. O segundo é repetir a comparação num jogo
 maior, com mais instâncias de cada padrão de controle e um custo de
 modificar que se possa medir; uma possibilidade é o próprio autor fazer um
 \emph{port} do Doom. Outra direção é uma terceira versão em Lua, com corrotinas mas sem
-concorrência estruturada, separaria o efeito da pilha automática, que as
+concorrência estruturada, que separaria o efeito da pilha automática, que as
 corrotinas já oferecem (Seção~\ref{sec:corrotinas}), do efeito do tempo de
 vida estruturado. No Atmos, valeria estudar uma forma de consultar o estado
 de uma tarefa, o nível de Harel, e uma verificação dos acessos conflitantes
