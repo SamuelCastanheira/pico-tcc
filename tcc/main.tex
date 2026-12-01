@@ -178,6 +178,8 @@
 \renewcommand{\cftaftertoctitleskip}{1.5cm}
 
 %Capitulos
+% menos espaço antes de cada capítulo no sumário, para ele caber numa página
+\setlength{\cftbeforechapskip}{0.4em plus 1pt}
 \renewcommand{\cftchapfont}{\normalfont\bfseries}
 \renewcommand{\cftchappagefont}{\normalfont}
 \renewcommand{\cftchappresnum}{\normalfont}
@@ -243,7 +245,7 @@
 \curso{Ciência da Computação}
 
 \local{Rio de Janeiro}
-\data{12}{Dezembro}{2026} % {dia}{mes}{ano} da sua defesa
+\data{12}{dezembro}{2026} % {dia}{mes}{ano} da sua defesa
 
 \begin{document}
 
@@ -356,7 +358,9 @@ Development; Object-Oriented Programming; Atmos.
 \titlespacing*{\chapter}{0pt}{0pt}{3cm}
 
 \pagenumbering{arabic} %padrao da uerj -- numeracao de paginas começa na introdução -- volta numero das paginas
-\setcounter{page}{01} %coloque o numero da pagina de introducao antes de mandar para a biblioteca
+\setcounter{page}{12} %coloque o numero da pagina de introducao antes de mandar para a biblioteca
+% (12: a Introdução é a 12ª folha, contando da folha de rosto; se as páginas
+% antes dela mudarem, atualizar este número)
 
 \include{00-Introducao}
 \include{01-Background}
