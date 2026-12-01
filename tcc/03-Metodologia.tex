@@ -672,7 +672,8 @@ conferida à parte.
 
 Um módulo de teste substitui, dentro do processo, as poucas funções do
 pico-sdl que trazem não determinismo ou produzem saída, sem mudar o código
-dos jogos: a semente dos sorteios é fixa, o relógio é virtual, a entrada vem
+dos jogos: a semente dos sorteios é fixa, o relógio é virtual e avança um
+período a cada quadro, a entrada vem
 de um roteiro, com no máximo um evento por quadro, e cada desenho entra no
 traço. Uma última fonte apareceu no próprio jogo: a ordem em que
 \texttt{pairs} percorre uma tabela não é especificada em
