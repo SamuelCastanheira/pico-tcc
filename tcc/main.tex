@@ -146,6 +146,31 @@
 \renewcommand{\cftbeforeloatitleskip}{0cm}
 \renewcommand{\cftafterloatitleskip}{2.0cm}
 
+%colocando a lista de listagens no package tocloft, como a de algoritmos
+\makeatletter
+\begingroup
+  \let\newcounter\@gobble
+  \let\setcounter\@gobbletwo
+  \globaldefs\@ne
+  \let\c@loldepth\@ne
+  \newlistof{listings}{lol}{\textbf{\centerline{\normalsize{LISTA DE LISTAGENS}}}}
+\endgroup
+\let\l@lstlisting\l@listings
+% nas listas: sem o espaço que cada capítulo abre entre as entradas, e
+% com a margem direita livre, para quebrar antes de um caminho longo
+\newcommand{\semespacos}{\renewcommand{\addvspace}[1]{}}
+\newcommand{\margemlivre}{\renewcommand{\@tocrmarg}{2.55em plus1fil}}
+\makeatother
+
+%configuracao das listas de figuras, de listagens e de tabelas
+\renewcommand\cftlistingsaftersnum{ -- }
+\renewcommand\cftlistingspresnum{Listagem~}
+\cftsetindents{listings}{0em}{8em}
+\renewcommand{\cftafterloltitleskip}{1.5cm}
+\renewcommand\cftloftitlefont{\normalsize\bfseries}
+\renewcommand\cftlottitlefont{\normalsize\bfseries}
+\renewcommand\cftloltitlefont{\normalsize\bfseries}
+
 %configuracao do sumario
 \renewcommand\cfttoctitlefont{\normalsize\bfseries}
 \renewcommand\cftaftertoctitle{\hfill\mbox{}}
@@ -312,6 +337,14 @@ simultaneous decisions directly.
 Development; Object-Oriented Programming; Atmos.
 \end{otherlanguage}
 
+\clearpage
+
+% Listas (NBR 14724: as de ilustrações, uma por tipo, e depois a de tabelas)
+{\semespacos\margemlivre\listoffigures}
+\clearpage
+{\semespacos\margemlivre\listoflistings}
+\clearpage
+{\semespacos\margemlivre\listoftables}
 \clearpage
 
 % Sumário (NBR 14724: depois do resumo, do abstract e das listas)
