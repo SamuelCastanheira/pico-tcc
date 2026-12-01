@@ -420,10 +420,13 @@ Adya et al.\ separam duas decisões que a expressão ``orientado a eventos''
 costuma juntar~\cite{adya-cooperative}. A primeira é a gerência de tarefas:
 na preemptiva, o sistema pode trocar de tarefa em qualquer ponto; na
 cooperativa, uma tarefa só cede o controle em pontos definidos, e o código
-entre dois desses pontos executa sem interferência das outras. Por isso, na
-multitarefa cooperativa não há condições de corrida, e, com um escalonador
-que segue sempre a mesma ordem, a intercalação é
-determinística~\cite{moura-coroutines}. A segunda é a gerência de pilha: onde
+entre dois desses pontos executa como uma operação
+atômica~\cite{adya-cooperative}. Por isso, entre dois desses pontos não há
+condições de corrida, e, com um escalonador que segue sempre a mesma ordem,
+a intercalação é determinística~\cite{moura-coroutines}. A atomicidade,
+porém, acaba em cada ponto: o estado que uma tarefa leu antes de ceder o
+controle pode já não valer quando ela continua~\cite{adya-cooperative}. A
+segunda é a gerência de pilha: onde
 fica o estado de uma tarefa enquanto ela espera. Com a pilha automática, a
 tarefa é escrita como um único procedimento, e as variáveis locais e o ponto
 em que ela parou ficam na pilha. Com a pilha manual, o programador divide a
