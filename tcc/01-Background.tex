@@ -273,8 +273,10 @@ precisa reagir ao que acontece com outro, ele recebe um aviso por chamada de
 método, no padrão \emph{Observer}~\cite{gamma-design-patterns}
 (Seção~\ref{sec:padroes}).
 
-A maioria das linguagens orientadas a objetos usa classes para definir
-objetos, mas existem modelos sem classes~\cite{uwaterloo_oo_languages}.
+Muitas linguagens orientadas a objetos, como o Smalltalk, definem os
+objetos por classes, mas há modelos sem elas: o Self não tem classes, e um
+objeto é criado pela cópia de um protótipo, e não pela instanciação de uma
+classe~\cite{self-power}.
 Para Nystrom, as classes não definem a orientação a objetos: o
 essencial é associar estado e operações num objeto, por qualquer mecanismo,
 como os protótipos~\cite{game_program_patters}. Para reaproveitar código, a
@@ -291,8 +293,7 @@ Quando um campo não existe na tabela, Lua o procura na tabela indicada pelo
 campo \texttt{\_\_index} da metatabela. Esse mecanismo dá a herança por
 delegação: a instância procura os seus métodos na classe, e a classe, na
 classe mãe. Os autores de Lua atribuem essa herança ao Self e às linguagens
-baseadas em protótipos~\cite{lua-hopl}, e Nystrom também apresenta o Self
-como uma linguagem orientada a objetos sem classes~\cite{game_program_patters}. Lua
+baseadas em protótipos~\cite{lua-hopl}. Lua
 oferece o mecanismo, e não uma política: objetos, classes e herança não são
 conceitos da linguagem, e cada aplicação os implementa como
 precisar~\cite{lua-hopl}. A sintaxe \texttt{obj:metodo()} passa o próprio
